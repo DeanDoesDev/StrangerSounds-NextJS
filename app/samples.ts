@@ -1,7 +1,18 @@
+import { playLead } from "./lead";
 
-import {playLead} from "./lead";
-
+import { leadRoots, synthLoops } from "./leadBank";
+// Presets 0..2 keep their existing recordings and IDs.
+const bankFor: Record<number, string> = {
+  3: "trumpet",
+  4: "sax",
+  5: "violin",
+  6: "synth",
+  7: "flute",
+  8: "clean",
+  9: "jazz",
+};
 type Sample = {
+  bank?: string;
   root: number;
   url: string;
   meta?: boolean;
@@ -47,9 +58,7 @@ async function loadManifest() {
 }
 
 function nearest(p: number, roots: number[]) {
-  return roots.reduce((a, b) =>
-    Math.abs(p - a) <= Math.abs(p - b) ? a : b,
-  );
+  return roots.reduce((a, b) => (Math.abs(p - a) <= Math.abs(p - b) ? a : b));
 }
 
 function metaFolder(i: number, k: number) {
@@ -62,10 +71,24 @@ function metaFolder(i: number, k: number) {
 }
 
 function usesSamples(i: number, k: number) {
-  return i === 3 ? k >= 0 && k < guitarRoots.length : k === 0;
+  return i === 3 ? (k >= 0 && k < guitarRoots.length) || !!bankFor[k] : k === 0;
 }
 
 function sample(i: number, p: number, k: number): Sample {
+  if (i === 3 && bankFor[k]) {
+    const bank = bankFor[k],
+      root = nearest(p, leadRoots[bank]);
+    return {
+      root,
+      bank,
+      url:
+        "/sounds/lead/" +
+        bank +
+        "/" +
+        root +
+        (bank === "synth" ? ".wav" : ".mp3"),
+    };
+  }
   const folder = metaFolder(i, k);
 
   if (folder && manifest?.[folder]?.length) {
@@ -81,11 +104,7 @@ function sample(i: number, p: number, k: number): Sample {
   return legacySample(i, p, k);
 }
 
-function legacySample(
-  i: number,
-  p: number,
-  k: number,
-): Sample {
+function legacySample(i: number, p: number, k: number): Sample {
   if (i === 3) {
     const root = nearest(p, guitarRoots[k]);
 
@@ -99,29 +118,16 @@ function legacySample(
     i === 0
       ? p
       : i === 1
-        ? Math.min(
-            73,
-            Math.max(25, 25 + 3 * Math.round((p - 25) / 3)),
-          )
-        : Math.min(
-            101,
-            Math.max(37, 37 + 4 * Math.round((p - 37) / 4)),
-          );
+        ? Math.min(73, Math.max(25, 25 + 3 * Math.round((p - 25) / 3)))
+        : Math.min(101, Math.max(37, 37 + 4 * Math.round((p - 37) / 4)));
 
   return {
     root,
-    url:
-      "/sounds/" +
-      ["d", "b", "p"][i] +
-      root +
-      (i ? ".mp3" : ".wav"),
+    url: "/sounds/" + ["d", "b", "p"][i] + root + (i ? ".mp3" : ".wav"),
   };
 }
 
-async function loadBuffer(
-  c: BaseAudioContext,
-  info: Sample,
-) {
+async function loadBuffer(c: BaseAudioContext, info: Sample) {
   const { url } = info;
 
   if (loaded.has(url)) {
@@ -139,9 +145,7 @@ async function loadBuffer(
 
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-          const buffer = await c.decodeAudioData(
-            await res.arrayBuffer(),
-          );
+          const buffer = await c.decodeAudioData(await res.arrayBuffer());
 
           let peak = 0;
 
@@ -154,10 +158,9 @@ async function loadBuffer(
           }
 
           // Avoid amplifying quiet background noise excessively.
-          const gain = Math.min(
-            info.meta ? 4 : 55,
-            0.83 / Math.max(peak, 0.001),
-          );
+          const gain = info.bank
+            ? 1
+            : Math.min(info.meta ? 4 : 55, 0.83 / Math.max(peak, 0.001));
 
           for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
             const data = buffer.getChannelData(ch);
@@ -214,7 +217,6 @@ export function sampled(
   t: number,
   d: number,
 ) {
-  if (i === 3 && k >= guitarRoots.length) return playLead(c, out, p, k, t, d);
   if (!usesSamples(i, k)) return false;
 
   let info = sample(i, p, k);
@@ -227,6 +229,7 @@ export function sampled(
 
   if (!buffer) {
     void preload(c, i, p, k);
+    if (info.bank) return playLead(c, out, p, k, t, d);
     return false;
   }
 
@@ -239,18 +242,23 @@ export function sampled(
 
   const g = c.createGain();
 
-  const volume =
-    i === 3
+  if (info.bank === "synth") {
+    const [start, end] = synthLoops[info.root];
+    source.loop = true;
+    source.loopStart = start;
+    source.loopEnd = end;
+  }
+  const volume = info.bank
+    ? 0.73
+    : i === 3
       ? 0.56
       : i === 1
         ? 0.77
         : i === 2
           ? 0.46
           : [
-              0.95, 0.64, 0.55, 0.33,
-              0.31, 0.2, 0.63, 0.63,
-              0.68, 0.36, 0.33, 0.28,
-              0.3, 0.28, 0.27, 0.24,
+              0.95, 0.64, 0.55, 0.33, 0.31, 0.2, 0.63, 0.63, 0.68, 0.36, 0.33,
+              0.28, 0.3, 0.28, 0.27, 0.24,
             ][p];
 
   g.gain.setValueAtTime(volume, t);
@@ -258,27 +266,21 @@ export function sampled(
   source.connect(g).connect(out);
 
   // Meta samples retain their natural recorded attack.
-  const offset = info.meta
-    ? 0
-    : i === 3
-      ? k === 1
-        ? 0.044
-        : 0.024
-      : i === 1
-        ? 0.026
-        : 0;
+  const offset =
+    info.meta || info.bank
+      ? 0
+      : i === 3
+        ? k === 1
+          ? 0.044
+          : 0.024
+        : i === 1
+          ? 0.026
+          : 0;
 
-  source.start(
-    t,
-    Math.min(offset, buffer.duration / 2),
-  );
+  source.start(t, Math.min(offset, buffer.duration / 2));
 
   if (i) {
-    const release = i === 2
-      ? 0.09
-      : i === 3
-        ? 0.065
-        : 0.035;
+    const release = i === 2 ? 0.09 : i === 3 ? 0.065 : 0.035;
 
     g.gain.setTargetAtTime(0, t + d, release);
 

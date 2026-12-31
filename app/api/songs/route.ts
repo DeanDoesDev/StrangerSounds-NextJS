@@ -43,7 +43,7 @@ function valid(s: Song) {
       !t ||
       !Number.isInteger(t.preset) ||
       t.preset < 0 ||
-      t.preset > (i === 3 ? 7 : 2) ||
+      t.preset > (i === 3 ? 9 : 2) ||
       !Number.isFinite(t.volume) ||
       t.volume < 0 ||
       t.volume > 100 ||

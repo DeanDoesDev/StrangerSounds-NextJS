@@ -1,0 +1,113 @@
+StrangerSounds lead multisamples | CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+Clean + jazz electric guitars | FreePats FSBS Clean #1 and #2 bridge small, 2026-08-07
+https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html
+Synth Bass & Lead | Elf of Happy and Love, FreePats, 2020-05-22
+https://freepats.zenvoid.org/Synthesizer/synth-lead.html
+Trumpet, solo violin and flute | Versilian Studios, VSCO 2 Community Edition
+https://github.com/sgossner/VSCO-2-CE
+Tenor saxophone | Versilian Studios, VCSL
+https://github.com/sgossner/VCSL
+Isolated notes converted to mono, trimmed, gain adjusted, pitch mapped and encoded for web playback.
+Numbered filenames use MIDI note numbers, with C4 = 60. Synth loop points derive from the source SFZ.
+
+clean/36 <- packs/EGuitarFSBS-clean bridge small SFZ+WAV-20260807/samples/bridge/small/C2_s1_01.wav
+clean/41 <- packs/EGuitarFSBS-clean bridge small SFZ+WAV-20260807/samples/bridge/small/F2_s1_01.wav
+clean/45 <- packs/EGuitarFSBS-clean bridge small SFZ+WAV-20260807/samples/bridge/small/A2_s2_01.wav
+clean/48 <- packs/EGuitarFSBS-clean bridge small SFZ+WAV-20260807/samples/bridge/small/C3_s2_02.wav
+clean/52 <- packs/EGuitarFSBS-clean bridge small SFZ+WAV-20260807/samples/bridge/small/E3_s3_01.wav
+clean/55 <- packs/EGuitarFSBS-clean bridge small SFZ+WAV-20260807/samples/bridge/small/G3_s4_01.wav
+clean/59 <- packs/EGuitarFSBS-clean bridge small SFZ+WAV-20260807/samples/bridge/small/B3_s5_01.wav
+clean/64 <- packs/EGuitarFSBS-clean bridge small SFZ+WAV-20260807/samples/bridge/small/E4_s6_01.wav
+clean/67 <- packs/EGuitarFSBS-clean bridge small SFZ+WAV-20260807/samples/bridge/small/G4_s6_01.wav
+clean/71 <- packs/EGuitarFSBS-clean bridge small SFZ+WAV-20260807/samples/bridge/small/B4_s6_01.wav
+clean/74 <- packs/EGuitarFSBS-clean bridge small SFZ+WAV-20260807/samples/bridge/small/D5_s6_01.wav
+clean/80 <- packs/EGuitarFSBS-clean bridge small SFZ+WAV-20260807/samples/bridge/small/G#5_s6_03.wav
+clean/85 <- packs/EGuitarFSBS-clean bridge small SFZ+WAV-20260807/samples/bridge/small/C#6_s6_01.wav
+flute/60 <- flute/LDFlute_susNV_C3_v3_1.wav
+flute/64 <- flute/LDFlute_susNV_E3_v3_1.wav
+flute/69 <- flute/LDFlute_susNV_A3_v3_1.wav
+flute/72 <- flute/LDFlute_susNV_C4_v3_1.wav
+flute/76 <- flute/LDFlute_susNV_E4_v3_1.wav
+flute/81 <- flute/LDFlute_susNV_A4_v3_1.wav
+flute/84 <- flute/LDFlute_susNV_C5_v2_1.wav
+flute/88 <- flute/LDFlute_susNV_E5_v2_1.wav
+flute/93 <- flute/LDFlute_susNV_A5_v3_1.wav
+flute/96 <- flute/LDFlute_susNV_C6_v1_1.wav
+jazz/36 <- packs/EGuitarFSBS-jazz bridge small SFZ+WAV-20260807/samples/bridge/small/C2_s1_01.wav
+jazz/41 <- packs/EGuitarFSBS-jazz bridge small SFZ+WAV-20260807/samples/bridge/small/F2_s1_01.wav
+jazz/45 <- packs/EGuitarFSBS-jazz bridge small SFZ+WAV-20260807/samples/bridge/small/A2_s2_01.wav
+jazz/48 <- packs/EGuitarFSBS-jazz bridge small SFZ+WAV-20260807/samples/bridge/small/C3_s2_02.wav
+jazz/52 <- packs/EGuitarFSBS-jazz bridge small SFZ+WAV-20260807/samples/bridge/small/E3_s3_01.wav
+jazz/55 <- packs/EGuitarFSBS-jazz bridge small SFZ+WAV-20260807/samples/bridge/small/G3_s4_01.wav
+jazz/59 <- packs/EGuitarFSBS-jazz bridge small SFZ+WAV-20260807/samples/bridge/small/B3_s5_01.wav
+jazz/64 <- packs/EGuitarFSBS-jazz bridge small SFZ+WAV-20260807/samples/bridge/small/E4_s6_01.wav
+jazz/67 <- packs/EGuitarFSBS-jazz bridge small SFZ+WAV-20260807/samples/bridge/small/G4_s6_01.wav
+jazz/71 <- packs/EGuitarFSBS-jazz bridge small SFZ+WAV-20260807/samples/bridge/small/B4_s6_01.wav
+jazz/74 <- packs/EGuitarFSBS-jazz bridge small SFZ+WAV-20260807/samples/bridge/small/D5_s6_01.wav
+jazz/80 <- packs/EGuitarFSBS-jazz bridge small SFZ+WAV-20260807/samples/bridge/small/G#5_s6_03.wav
+jazz/85 <- packs/EGuitarFSBS-jazz bridge small SFZ+WAV-20260807/samples/bridge/small/C#6_s6_01.wav
+sax/44 <- sax/BrettTenor_NV_Main_G#1_vl2_rr1.wav
+sax/46 <- sax/BrettTenor_NV_Main_A#1_vl2_rr1.wav
+sax/48 <- sax/BrettTenor_NV_Main_C2_vl2_rr1.wav
+sax/50 <- sax/BrettTenor_NV_Main_D2_vl2_rr1.wav
+sax/52 <- sax/BrettTenor_NV_Main_E2_vl2_rr1.wav
+sax/54 <- sax/BrettTenor_NV_Main_F#2_vl2_rr1.wav
+sax/56 <- sax/BrettTenor_NV_Main_G#2_vl2_rr1.wav
+sax/58 <- sax/BrettTenor_NV_Main_A#2_vl2_rr1.wav
+sax/60 <- sax/BrettTenor_NV_Main_C3_vl2_rr1.wav
+sax/62 <- sax/BrettTenor_NV_Main_D3_vl2_rr1.wav
+sax/64 <- sax/BrettTenor_NV_Main_E3_vl2_rr1.wav
+sax/66 <- sax/BrettTenor_NV_Main_F#3_vl2_rr1.wav
+sax/68 <- sax/BrettTenor_NV_Main_G#3_vl2_rr1.wav
+sax/70 <- sax/BrettTenor_NV_Main_A#3_vl2_rr1.wav
+sax/72 <- sax/BrettTenor_NV_Main_C4_vl2_rr1.wav
+sax/74 <- sax/BrettTenor_NV_Main_D4_vl2_rr1.wav
+sax/76 <- sax/BrettTenor_NV_Main_E4_vl2_rr1.wav
+sax/78 <- sax/BrettTenor_NV_Main_F#4_vl2_rr1.wav
+sax/80 <- sax/BrettTenor_NV_Main_G#4_vl2_rr1.wav
+sax/82 <- sax/BrettTenor_NV_Main_A#4_vl2_rr1.wav
+sax/84 <- sax/BrettTenor_NV_Main_C5_vl2_rr1.wav
+sax/86 <- sax/BrettTenor_NV_Main_D5_vl2_rr1.wav
+sax/88 <- sax/BrettTenor_NV_Main_E5_vl2_rr1.wav
+synth/36 <- packs/SynthBassLead SFZ+WAV-20200522/samples/C2.wav
+synth/40 <- packs/SynthBassLead SFZ+WAV-20200522/samples/E2.wav
+synth/44 <- packs/SynthBassLead SFZ+WAV-20200522/samples/G#2.wav
+synth/48 <- packs/SynthBassLead SFZ+WAV-20200522/samples/C3.wav
+synth/52 <- packs/SynthBassLead SFZ+WAV-20200522/samples/E3.wav
+synth/56 <- packs/SynthBassLead SFZ+WAV-20200522/samples/G#3.wav
+synth/60 <- packs/SynthBassLead SFZ+WAV-20200522/samples/C4.wav
+synth/64 <- packs/SynthBassLead SFZ+WAV-20200522/samples/E4.wav
+synth/68 <- packs/SynthBassLead SFZ+WAV-20200522/samples/G#4.wav
+synth/72 <- packs/SynthBassLead SFZ+WAV-20200522/samples/C5.wav
+synth/76 <- packs/SynthBassLead SFZ+WAV-20200522/samples/E5.wav
+synth/80 <- packs/SynthBassLead SFZ+WAV-20200522/samples/G#5.wav
+synth/84 <- packs/SynthBassLead SFZ+WAV-20200522/samples/C6.wav
+synth/88 <- packs/SynthBassLead SFZ+WAV-20200522/samples/E6.wav
+synth/92 <- packs/SynthBassLead SFZ+WAV-20200522/samples/G#6.wav
+synth/96 <- packs/SynthBassLead SFZ+WAV-20200522/samples/C7.wav
+trumpet/53 <- trumpet/Sum_SHTrumpet_sus_F2_v3_rr1.wav
+trumpet/57 <- trumpet/Sum_SHTrumpet_sus_A2_v3_rr1.wav
+trumpet/60 <- trumpet/Sum_SHTrumpet_sus_C3_v3_rr1.wav
+trumpet/63 <- trumpet/Sum_SHTrumpet_sus_D#3_v3_rr1.wav
+trumpet/67 <- trumpet/Sum_SHTrumpet_sus_G3_v3_rr1.wav
+trumpet/70 <- trumpet/Sum_SHTrumpet_sus_A#3_v3_rr1.wav
+trumpet/74 <- trumpet/Sum_SHTrumpet_sus_D4_v3_rr1.wav
+trumpet/77 <- trumpet/Sum_SHTrumpet_sus_F4_v3_rr1.wav
+trumpet/81 <- trumpet/Sum_SHTrumpet_sus_A4_v3_rr1.wav
+trumpet/84 <- trumpet/Sum_SHTrumpet_sus_C5_v3_rr1.wav
+violin/55 <- violin/LLVln_ArcoVib_G3_f.wav
+violin/57 <- violin/LLVln_ArcoVib_A3_f.wav
+violin/60 <- violin/LLVln_ArcoVib_C4_f.wav
+violin/64 <- violin/LLVln_ArcoVib_E4_f.wav
+violin/67 <- violin/LLVln_ArcoVib_G4_f.wav
+violin/69 <- violin/LLVln_ArcoVib_A4_f.wav
+violin/72 <- violin/LLVln_ArcoVib_C5_f.wav
+violin/76 <- violin/LLVln_ArcoVib_E5_f.wav
+violin/79 <- violin/LLVln_ArcoVib_G5_f.wav
+violin/81 <- violin/LLVln_ArcoVib_A5_f.wav
+violin/84 <- violin/LLVln_ArcoVib_C6_f.wav
+violin/88 <- violin/LLVln_ArcoVib_E6_f.wav
+violin/91 <- violin/LLVln_ArcoVib_G6_f.wav
+violin/93 <- violin/LLVln_ArcoVib_A6_f.wav
+violin/96 <- violin/LLVln_ArcoVib_C7_f.wav

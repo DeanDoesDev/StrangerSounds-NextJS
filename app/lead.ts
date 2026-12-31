@@ -74,6 +74,8 @@ export const leadNames = [
   "Steel acoustic",
   "Nylon guitar",
   ...voices.map((v) => v.name),
+  "Clean Fender",
+  "Jazz electric",
 ];
 const waves = new WeakMap<BaseAudioContext, Map<number, PeriodicWave>>();
 const noise = new WeakMap<BaseAudioContext, AudioBuffer>();
