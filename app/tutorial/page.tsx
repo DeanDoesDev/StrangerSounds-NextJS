@@ -453,7 +453,7 @@ export default function Tutorial() {
           {last ? (
             <button
               className="advance"
-              onClick={() => location.assign("/dashboard")}
+              onClick={() => location.assign("/bands")}
             >
               My bands <ArrowRight />
             </button>

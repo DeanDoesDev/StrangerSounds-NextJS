@@ -135,7 +135,7 @@ export function TurnNotice({
           <button
             disabled={waiting}
             onClick={() => {
-              if (canExit()) exit("/dashboard");
+              if (canExit()) exit("/bands");
             }}
           >
             <ArrowLeft />
@@ -179,7 +179,7 @@ export function TurnNotice({
             <button
               disabled={waiting}
               onClick={() => {
-                if (canExit()) exit("/dashboard");
+                if (canExit()) exit("/bands");
               }}
             >
               Return to My bands

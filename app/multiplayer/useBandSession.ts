@@ -189,7 +189,7 @@ export function useBandSession(member: string | undefined) {
       });
       if (active.current !== b) return;
       if (action === "leave" || leaving) {
-        exit(goToBands || action === "leave" ? "/dashboard" : "/solo");
+        exit(goToBands || action === "leave" ? "/bands" : "/solo");
         return;
       }
       if (

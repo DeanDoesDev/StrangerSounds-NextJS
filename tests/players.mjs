@@ -68,7 +68,7 @@ for (const path of [
   "/",
   "/solo",
   "/tutorial",
-  "/dashboard",
+  "/bands",
   "/multiplayer",
   "/multiplayer?band=" + room,
   "/admin",
@@ -78,10 +78,17 @@ for (const path of [
   assert.match(response.headers.get("content-type"), /text\/html/);
   const html = await response.text();
   if (path === "/tutorial") assert.match(html, /Place a kick/);
-  if (path === "/dashboard") assert.match(html, /My bands/);
+  if (path === "/bands") assert.match(html, /My bands/);
   if (path !== "/") assert.ok(!html.includes("Try the 30-second tutorial"));
 }
-assert.equal((await fetch(url + "/bands")).url, url + "/dashboard");
+assert.equal((await fetch(url + "/dashboard")).url, url + "/");
+const home = await fetch(url + "/", {headers: {cookie: cookies[0]}});
+assert.equal(home.url, url + "/dashboard");
+assert.match(await home.text(), /New solo song/);
+const history = (await api(0, "history")).history[0];
+assert.equal(history.genre, song.genre);
+assert.equal(history.bpm, song.bpm);
+assert.ok(history.joined > 0);
 console.log(
   "Home, solo, tutorial, dashboard, multiplayer, song and admin routes passed.",
 );

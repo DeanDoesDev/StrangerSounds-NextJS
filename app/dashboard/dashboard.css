@@ -1,0 +1,416 @@
+.hub {
+  max-width: 1170px;
+  padding: 0 4vw 36px;
+  margin: auto;
+  min-height: 100svh;
+  color: #f8f6f1;
+  --soft: #a8a9b3;
+}
+.hub nav,
+.hubLinks,
+.hubLinks a,
+.hubTitle,
+.hubHeading,
+.hubBetween,
+.hubFoot,
+.hubSongs a,
+.hubBand em,
+.hubTitle a,
+.hubHeading a,
+.hubFoot a {
+  display: flex;
+  align-items: center;
+}
+.hub nav {
+  gap: 32px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--line);
+  justify-content: space-between;
+}
+.hubLinks {
+  gap: 30px;
+  color: #babac4;
+  font-weight: bold;
+}
+.hubLinks a[aria-current],
+.hub a:hover {
+  color: var(--gold);
+}
+.hubLinks b {
+  background: var(--gold);
+  color: #17181a;
+  border-radius: 20px;
+  padding: 1px 6px;
+  margin-left: 5px;
+}
+.hubAccount {
+  background: #222329;
+  border: 1px solid #34363d;
+  max-width: 180px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+  padding: 9px 14px;
+  font-weight: 600;
+}
+.hubAccount svg {
+  display: inline;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.hubTitle,
+.hubBetween,
+.hubHeading,
+.hubFoot {
+  justify-content: space-between;
+  gap: 10px;
+}
+.hubTitle {
+  margin: clamp(28px, 5.5vh, 65px) 0 28px;
+}
+.hubTitle h1 {
+  font-size: clamp(30px, 4vw, 48px);
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.hubTitle h1 span {
+  color: var(--gold);
+}
+.hubTitle a,
+.hubHeading a,
+.hubFoot a,
+.hubBand em {
+  gap: 5px;
+  color: var(--soft);
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.hub a:not(.brand) svg {
+  width: 16px;
+  height: 16px;
+}
+.hubGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+.hub .hubCard {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: start;
+  overflow: hidden;
+  padding: 28px 30px;
+  min-height: 214px;
+  background: #ffbf59;
+  color: #19181a;
+  border-radius: 20px;
+  gap: 0;
+  text-align: left;
+}
+.hub .hubCard.soloCard {
+  background: #bdb1fa;
+}
+.hub .hubCard:hover:not(:disabled) {
+  filter: brightness(1.06);
+  color: #17171a;
+}
+.hubCard .hubArt {
+  position: absolute;
+  right: -1%;
+  bottom: -3%;
+  width: 45%;
+  height: auto;
+  z-index: -1;
+  transition: transform 0.25s;
+}
+.hubCard:hover .hubArt {
+  transform: translate(-4px, -3px) rotate(4deg);
+}
+.hubCard > svg:not(.hubArt) {
+  width: 24px;
+  height: 24px;
+  margin-bottom: 14px;
+}
+.hubCard strong {
+  font-size: clamp(22px, 2.25vw, 30px);
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+  max-width: 70%;
+}
+.hubCard span {
+  font-size: 15px;
+  margin: 5px 0 20px;
+  color: #302838;
+  max-width: 65%;
+  overflow-wrap: anywhere;
+}
+.hubCard i,
+.hubSongs i {
+  display: grid;
+  place-items: center;
+  background: #1b1b20;
+  color: white;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  margin-top: auto;
+}
+.hubLower {
+  margin-top: 34px;
+}
+.hubHeading {
+  margin-bottom: 14px;
+}
+.hub h2 {
+  font-size: 21px;
+  font-weight: bold;
+  letter-spacing: -0.65px;
+}
+.hubPanel {
+  background: #1a1b20;
+  border: 1px solid #303138;
+  min-height: 202px;
+  border-radius: 17px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.hubPanel span {
+  font-size: 14px;
+  color: var(--soft);
+}
+.hubPanel strong {
+  overflow-wrap: anywhere;
+  font-size: 17px;
+}
+.hubBand {
+  padding: 24px;
+}
+.hubBand:hover,
+.hubSongs a:hover {
+  background: #212229;
+}
+.hubBand strong {
+  font-size: 24px;
+  letter-spacing: -0.7px;
+}
+.hubBand b {
+  background: #203930;
+  color: #82e8bd;
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+.hubBand > span {
+  margin-top: 4px;
+}
+.hubSteps {
+  display: flex;
+  gap: 6px;
+  margin: 29px 0 14px;
+}
+.hubSteps i {
+  height: 8px;
+  background: #373941;
+  border-radius: 4px;
+  flex: 1;
+}
+.hubSteps .filled {
+  background: #69d9b3;
+}
+.hubBand em {
+  color: var(--gold);
+  font-style: normal;
+}
+.hubSongs {
+  padding: 0 18px;
+  justify-content: start;
+}
+.hubSongs a {
+  min-height: 66px;
+  gap: 12px;
+}
+.hubSongs a + a {
+  border-top: 1px solid #303138;
+}
+.hubSongs i {
+  border-radius: 9px;
+  margin: 0;
+  flex-shrink: 0;
+  color: #beb1ff;
+  background: #37304c;
+}
+.hubSongs a:nth-child(2) i {
+  background: #413329;
+  color: #ffc265;
+}
+.hubSongs a:nth-child(3) i {
+  background: #223d38;
+  color: #77e4be;
+}
+.hubSongs strong {
+  font-size: 15px;
+  flex: 1;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.hubSongs a > svg {
+  color: var(--soft);
+}
+.hubEmpty {
+  padding: 22px;
+  text-align: center;
+  align-items: center;
+  gap: 7px;
+}
+.hubEmpty > svg {
+  width: 30px;
+  height: 30px;
+  margin-bottom: 5px;
+  color: var(--gold);
+}
+.hubEmpty span {
+  max-width: 295px;
+}
+.hubLower section + section .hubEmpty svg {
+  color: #bdb1fa;
+}
+.hubFoot {
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.hubFoot a {
+  font-size: 13px;
+}
+.hub [role="alert"] {
+  color: #ff9c91;
+  padding: 10px 0;
+}
+.hub dialog {
+  margin: auto;
+  background: #1e1f25;
+  color: inherit;
+  padding: 26px;
+  border-radius: 18px;
+  border: 1px solid #393a40;
+  width: min(92vw, 420px);
+}
+.hub dialog::backdrop {
+  background: #05050abd;
+}
+.hub dialog label {
+  display: block;
+  margin: 22px 0 15px;
+  color: #c3c3cb;
+}
+.hub dialog input {
+  display: block;
+  background: #101114;
+  border: 1px solid #414249;
+  color: white;
+  margin-top: 7px;
+  width: 100%;
+  border-radius: 7px;
+  padding: 12px;
+}
+.hub dialog .gold {
+  padding: 12px;
+  width: 100%;
+  background: var(--gold);
+  color: #16171c;
+  font-weight: bold;
+}
+.hub :focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+@media (max-width: 850px) {
+  .hub nav {
+    flex-wrap: wrap;
+    gap: 20px;
+    padding: 18px 0;
+  }
+  .hubLinks {
+    order: 3;
+    width: 100%;
+    gap: 22px;
+  }
+  .hubGrid {
+    gap: 14px;
+  }
+  .hub .hubCard {
+    padding: 21px;
+  }
+  .hubPanel {
+    padding: 16px;
+  }
+  .hubSongs {
+    padding: 0 14px;
+  }
+  .hubHeading a,
+  .hubPanel span {
+    font-size: 12px;
+  }
+  .hub h2 {
+    font-size: 18px;
+  }
+  .hubCard span {
+    font-size: 13px;
+  }
+}
+@media (max-width: 720px) {
+  .hubGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hubAccount {
+    max-width: 107px;
+    padding: 7px;
+  }
+  .hub .brand {
+    font-size: 17px;
+  }
+  .hub .hubCard {
+    min-height: 170px;
+    padding: 19px 22px;
+  }
+  .hubCard .hubArt {
+    max-width: 200px;
+    width: 42%;
+  }
+  .hubCard span {
+    margin: 4px 0 10px;
+  }
+  .hubTitle {
+    flex-wrap: wrap;
+    margin: 24px 0 18px;
+  }
+  .hubLower {
+    margin-top: 25px;
+    gap: 23px;
+  }
+  .hubPanel {
+    min-height: 155px;
+  }
+  .hubSongs a {
+    min-height: 58px;
+  }
+  .hubTitle a {
+    font-size: 13px;
+  }
+  .hubLinks {
+    font-size: 13px;
+  }
+}
+
+.hubLower > section {
+  padding: 0;
+}

@@ -28,6 +28,9 @@ export type Band = {
 };
 export type Item = {
   updated: number;
+  joined: number;
+  genre: string;
+  bpm: number;
   unread: number;
   room: string;
   pool: number;

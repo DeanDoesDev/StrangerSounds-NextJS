@@ -313,7 +313,7 @@ export default function Solo() {
       modal={modal}
       toast={
         alert && (
-          <button className="toast" onClick={() => go("/dashboard")}>
+          <button className="toast" onClick={() => go("/bands")}>
             {alert}
           </button>
         )

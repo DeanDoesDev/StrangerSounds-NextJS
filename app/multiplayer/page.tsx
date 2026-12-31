@@ -247,7 +247,7 @@ export default function Multiplayer() {
           )}
           <button
             disabled={loading}
-            onClick={() => location.assign("/dashboard")}
+            onClick={() => location.assign("/bands")}
           >
             My bands
           </button>

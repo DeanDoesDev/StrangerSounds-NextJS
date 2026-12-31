@@ -165,7 +165,7 @@ export default function MySongs() {
           </span>
           StrangerSounds
         </a>
-        <a href="/dashboard">
+        <a href="/bands">
           <Disc3 size={17} /> My bands
         </a>
         <a href="/">
