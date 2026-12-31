@@ -1,4 +1,5 @@
 "use client";
+import { hasTakes, worldRows } from "../../lib/drumKits.mjs";
 import type { Band } from "./bandClient";
 import type { ReactNode } from "react";
 import { useState, useRef, useEffect, CSSProperties } from "react";
@@ -194,6 +195,7 @@ export default function Editor({
   const track = song.tracks[idx],
     offset = bar * 16,
     base = [0, 24, 48, 60][idx] + 12 * oct[idx];
+  const drumNames = track.preset === 7 ? worldRows : drums;
   const rows = Array.from({ length: idx ? 25 : 16 }, (_, j) =>
     idx ? base + 24 - j : j,
   );
@@ -892,7 +894,10 @@ export default function Editor({
                 value={track.preset}
                 onChange={(e) => {
                   const choice = Number(e.target.value);
-                  change((t) => (t.preset = choice));
+                  change((t) => {
+                    t.preset = choice;
+                    if (idx === 0 && !hasTakes(choice)) delete t.roundRobin;
+                  });
                   if (idx === 3 && !playing && !locked)
                     void audio
                       .preview(3, 69)
@@ -906,6 +911,16 @@ export default function Editor({
                 ))}
               </select>
             </label>
+            {idx === 0 && hasTakes(track.preset) && (
+              <label className="takeToggle" title="Cycle through alternate recordings of the same drum. Leave off for identical hits.">
+                <input type="checkbox" checked={track.roundRobin === true}
+                  disabled={locked} onChange={e => {
+                    const enabled = e.currentTarget.checked;
+                    change(t => { t.roundRobin = enabled; });
+                  }} />
+                Round robin
+              </label>
+            )}
             <div className="buttons">
               <button
                 title="Undo"
@@ -1196,7 +1211,7 @@ export default function Editor({
                   >
                     <button
                       className="label"
-                      aria-label={idx ? pitchName(p) : drums[p]}
+                      aria-label={idx ? pitchName(p) : drumNames[p]}
                       onClick={() => audio.preview(idx, p)}
                     >
                       {idx ? (
@@ -1206,7 +1221,7 @@ export default function Editor({
                       ) : (
                         <>
                           <DrumIcon p={p} />
-                          {drums[p]}
+                          {drumNames[p]}
                         </>
                       )}
                     </button>
@@ -1243,7 +1258,7 @@ export default function Editor({
                           <button
                             key={j}
                             aria-label={
-                              (idx ? pitchName(p) : drums[p]) +
+                              (idx ? pitchName(p) : drumNames[p]) +
                               " step " +
                               (j + 1)
                             }

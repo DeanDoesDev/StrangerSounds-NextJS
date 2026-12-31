@@ -68,7 +68,7 @@ export function TurnNotice({
       // Include late local edits that may never have reached autosave.
       const copy = await songs("recover", {
         lease: band.lease,
-        part: { preset: t.preset, notes: t.notes, linked: t.linked },
+        part: { preset: t.preset, roundRobin: t.roundRobin, notes: t.notes, linked: t.linked },
       });
       saved(copy.id);
     } catch (e) {

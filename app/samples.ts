@@ -1,3 +1,4 @@
+import { takeCount } from "../lib/drumKits.mjs";
 import { playLead } from "./lead";
 
 import { leadRoots, synthLoops } from "./leadBank";
@@ -71,10 +72,14 @@ function metaFolder(i: number, k: number) {
 }
 
 function usesSamples(i: number, k: number) {
+  if (i === 0 && k >= 3) return true;
   return i === 3 ? (k >= 0 && k < guitarRoots.length) || !!bankFor[k] : k === 0;
 }
 
-function sample(i: number, p: number, k: number): Sample {
+function sample(i: number, p: number, k: number, take = 0): Sample {
+  if (i === 0 && k >= 3) {
+    return { root: p, url: `/sounds/kits/${k}-${p}-${take}.mp3` };
+  }
   if (i === 3 && bankFor[k]) {
     const bank = bankFor[k],
       root = nearest(p, leadRoots[bank]);
@@ -158,7 +163,7 @@ async function loadBuffer(c: BaseAudioContext, info: Sample) {
           }
 
           // Avoid amplifying quiet background noise excessively.
-          const gain = info.bank
+          const gain = info.bank || url.startsWith("/sounds/kits/")
             ? 1
             : Math.min(info.meta ? 4 : 55, 0.83 / Math.max(peak, 0.001));
 
@@ -191,6 +196,7 @@ export async function preload(
   i: number,
   p: number,
   k: number,
+  roundRobin = false,
 ) {
   if (!usesSamples(i, k)) return;
 
@@ -198,6 +204,11 @@ export async function preload(
     await loadManifest();
   }
 
+  if (i === 0 && roundRobin && takeCount(k, p) > 1) {
+    const hits = await Promise.all(Array.from({length: takeCount(k, p)},
+      (_, n) => loadBuffer(c, sample(i, p, k, n))));
+    return hits[0];
+  }
   const info = sample(i, p, k);
   const buffer = await loadBuffer(c, info);
 
@@ -216,12 +227,18 @@ export function sampled(
   k: number,
   t: number,
   d: number,
+  take = 0,
 ) {
   if (!usesSamples(i, k)) return false;
 
-  let info = sample(i, p, k);
+  let info = sample(i, p, k, take);
   let buffer = loaded.get(info.url);
 
+  if (!buffer && take) {
+    void preload(c, i, p, k, true);
+    info = sample(i, p, k);
+    buffer = loaded.get(info.url);
+  }
   if (!buffer && info.meta) {
     info = legacySample(i, p, k);
     buffer = loaded.get(info.url);
@@ -238,7 +255,7 @@ export function sampled(
 
   source.playbackRate.value = i
     ? 2 ** ((p - info.root) / 12)
-    : ({ 5: 0.79, 15: 1.35 } as Record<number, number>)[p] || 1;
+    : k >= 3 ? 1 : ({ 5: 0.79, 15: 1.35 } as Record<number, number>)[p] || 1;
 
   const g = c.createGain();
 

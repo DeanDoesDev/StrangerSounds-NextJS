@@ -6,7 +6,7 @@ import { useStudio, current, initial, type Song } from "../store";
 // This hook owns the server draft and lease. Solo saves never pass through here.
 function partAt(i: number) {
   const t = current().tracks[i];
-  return { notes: t.notes, preset: t.preset, linked: t.linked };
+  return { notes: t.notes, preset: t.preset, roundRobin: t.roundRobin, linked: t.linked };
 }
 function reset(song: Song) {
   useStudio.setState({ song, back: [], forward: [] });
@@ -80,6 +80,7 @@ export function useBandSession(member: string | undefined) {
         t.linked = b.bars === 8 && (p?.linked ?? !p?.notes.length);
         t.notes = p?.notes ?? [];
         t.preset = p?.preset ?? 0;
+        t.roundRobin = p?.roundRobin;
       });
       return s;
     };

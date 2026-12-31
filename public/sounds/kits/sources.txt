@@ -1,0 +1,209 @@
+StrangerSounds / Sampled drum kits
+MuldjordKit by Lars Muldjord, stereo FreePats version by Roberto (2020-10-18).
+https://freepats.zenvoid.org/Percussion/acoustic-drum-kit.html
+Creative Commons Attribution 4.0 https://creativecommons.org/licenses/by/4.0/
+World Percussion by Xavimart, Gonzalo, Roberto and Versilian Studios.
+https://freepats.zenvoid.org/Percussion/world-and-rare-percussion.html
+Synthesizer Percussion by Roberto, FreePats.
+https://freepats.zenvoid.org/Percussion/electric-percussion.html
+Both percussion collections CC0 https://creativecommons.org/publicdomain/zero/1.0/
+808 rimshot and cowbell from existing StrangerSounds kit. See /credits.txt.
+Adaptations include trimming, fades, gain matching, mono mixdown on non-cymbals,
+MP3 encoding, damped closed hats for pedal, saturation, filtering and resampling.
+Each file is kit-row-take. 3 Studio Acoustic, 4 Heavy Rock, 5 Vintage Machine,
+6 Dusty Lo-Fi, 7 World Percussion. All retain separate crash, ride and bell.
+
+3-0-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/KdrumR/18-KdrumR.flac
+3-0-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/KdrumR/19-KdrumR.flac
+3-0-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/KdrumR/20-KdrumR.flac
+3-1-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Snare1/40-Snare.flac
+3-1-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Snare1/41-Snare.flac
+3-1-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Snare1/42-Snare.flac
+3-2-0.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/HandClap/01_02.wav
+3-2-1.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/HandClap/01_03.wav
+3-2-2.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/HandClap/01_05.wav
+3-3-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatClosed/20-HihatClosed.flac
+3-3-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatClosed/21-HihatClosed.flac
+3-3-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatClosed/22-HihatClosed.flac
+3-4-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatOpen/18-HihatOpen.flac
+3-4-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatOpen/19-HihatOpen.flac
+3-4-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatOpen/20-HihatOpen.flac
+3-5-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatClosed/12-HihatClosed.flac
+3-5-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatClosed/13-HihatClosed.flac
+3-5-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatClosed/14-HihatClosed.flac
+3-6-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom1/7-Tom1.flac
+3-6-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom1/8-Tom1.flac
+3-6-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom1/9-Tom1.flac
+3-7-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom2/9-Tom2.flac
+3-7-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom2/10-Tom2.flac
+3-7-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom2/11-Tom2.flac
+3-8-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom4/15-Tom4.flac
+3-8-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom4/16-Tom4.flac
+3-8-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom4/17-Tom4.flac
+3-9-0.mp3   public/sounds/d9.wav
+3-10-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/CrashL/6-CrashL.flac
+3-10-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/CrashL/7-CrashL.flac
+3-10-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/CrashL/8-CrashL.flac
+3-11-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideR/6-RideR.flac
+3-11-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideR/7-RideR.flac
+3-11-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideR/8-RideR.flac
+3-12-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideRBell/5-RideRBell.flac
+3-12-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideRBell/6-RideRBell.flac
+3-12-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideRBell/7-RideRBell.flac
+3-13-0.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/EggShaker/fast_01.wav
+3-13-1.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/EggShaker/fast_02.wav
+3-13-2.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/EggShaker/fast_03.wav
+3-14-0.mp3   public/sounds/d14.wav
+3-15-0.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Tambourine/01_01.wav
+3-15-1.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Tambourine/02_01.wav
+3-15-2.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Tambourine/03_01.wav
+4-0-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/KdrumL/23-KdrumL.flac
+4-0-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/KdrumL/24-KdrumL.flac
+4-0-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/KdrumL/25-KdrumL.flac
+4-1-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Snare2/54-Snare.flac
+4-1-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Snare2/55-Snare.flac
+4-1-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Snare2/56-Snare.flac
+4-2-0.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/HandClap/01_02.wav
+4-2-1.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/HandClap/01_03.wav
+4-2-2.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/HandClap/01_05.wav
+4-3-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatClosed/27-HihatClosed.flac
+4-3-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatClosed/28-HihatClosed.flac
+4-3-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatClosed/29-HihatClosed.flac
+4-4-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatOpen/27-HihatOpen.flac
+4-4-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatOpen/28-HihatOpen.flac
+4-4-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatOpen/29-HihatOpen.flac
+4-5-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatClosed/17-HihatClosed.flac
+4-5-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatClosed/18-HihatClosed.flac
+4-5-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatClosed/19-HihatClosed.flac
+4-6-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom1/9-Tom1.flac
+4-6-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom1/10-Tom1.flac
+4-6-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom1/11-Tom1.flac
+4-7-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom3/13-Tom3.flac
+4-7-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom3/14-Tom3.flac
+4-7-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom3/15-Tom3.flac
+4-8-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom4/18-Tom4.flac
+4-8-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom4/19-Tom4.flac
+4-8-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom4/20-Tom4.flac
+4-9-0.mp3   public/sounds/d9.wav
+4-10-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/CrashR/10-CrashR.flac
+4-10-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/CrashR/11-CrashR.flac
+4-10-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/CrashR/12-CrashR.flac
+4-11-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideL/8-RideL.flac
+4-11-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideL/9-RideL.flac
+4-11-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideL/10-RideL.flac
+4-12-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideLBell/1-RideLBell.flac
+4-12-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideLBell/2-RideLBell.flac
+4-12-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideLBell/3-RideLBell.flac
+4-13-0.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/EggShaker/fast_01.wav
+4-13-1.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/EggShaker/fast_02.wav
+4-13-2.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/EggShaker/fast_03.wav
+4-14-0.mp3   public/sounds/d14.wav
+4-15-0.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Tambourine/01_01.wav
+4-15-1.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Tambourine/02_01.wav
+4-15-2.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Tambourine/03_01.wav
+5-0-0.mp3   retro/SynthesizerPercussion-SFZ-20220718/samples/Kick06.wav
+5-1-0.mp3   retro/SynthesizerPercussion-SFZ-20220718/samples/Snare14.wav
+5-2-0.mp3   retro/SynthesizerPercussion-SFZ-20220718/samples/Clap01.wav
+5-3-0.mp3   retro/SynthesizerPercussion-SFZ-20220718/samples/ClosedHiHat02-01.wav
+5-4-0.mp3   retro/SynthesizerPercussion-SFZ-20220718/samples/OpenHiHat02-01.wav
+5-5-0.mp3   retro/SynthesizerPercussion-SFZ-20220718/samples/ClosedHiHat01-01.wav
+5-6-0.mp3   retro/SynthesizerPercussion-SFZ-20220718/samples/HighTom02-01.wav
+5-7-0.mp3   retro/SynthesizerPercussion-SFZ-20220718/samples/MidTom02-01.wav
+5-8-0.mp3   retro/SynthesizerPercussion-SFZ-20220718/samples/LowTom02-01.wav
+5-9-0.mp3   public/sounds/d9.wav
+5-10-0.mp3   retro/SynthesizerPercussion-SFZ-20220718/samples/Cymbal02.wav
+5-11-0.mp3   retro/SynthesizerPercussion-SFZ-20220718/samples/Cymbal01-02.wav
+5-12-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideRBell/5-RideRBell.flac
+5-13-0.mp3   retro/SynthesizerPercussion-SFZ-20220718/samples/Shaker04.wav
+5-14-0.mp3   public/sounds/d14.wav
+5-15-0.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Tambourine/01_01.wav
+6-0-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/KdrumR/18-KdrumR.flac
+6-0-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/KdrumR/19-KdrumR.flac
+6-0-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/KdrumR/20-KdrumR.flac
+6-1-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Snare1/40-Snare.flac
+6-1-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Snare1/41-Snare.flac
+6-1-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Snare1/42-Snare.flac
+6-2-0.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/HandClap/01_02.wav
+6-2-1.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/HandClap/01_03.wav
+6-2-2.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/HandClap/01_05.wav
+6-3-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatClosed/20-HihatClosed.flac
+6-3-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatClosed/21-HihatClosed.flac
+6-3-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatClosed/22-HihatClosed.flac
+6-4-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatOpen/18-HihatOpen.flac
+6-4-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatOpen/19-HihatOpen.flac
+6-4-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatOpen/20-HihatOpen.flac
+6-5-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatClosed/12-HihatClosed.flac
+6-5-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatClosed/13-HihatClosed.flac
+6-5-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/HihatClosed/14-HihatClosed.flac
+6-6-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom1/7-Tom1.flac
+6-6-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom1/8-Tom1.flac
+6-6-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom1/9-Tom1.flac
+6-7-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom2/9-Tom2.flac
+6-7-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom2/10-Tom2.flac
+6-7-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom2/11-Tom2.flac
+6-8-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom4/15-Tom4.flac
+6-8-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom4/16-Tom4.flac
+6-8-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/Tom4/17-Tom4.flac
+6-9-0.mp3   public/sounds/d9.wav
+6-10-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/CrashL/6-CrashL.flac
+6-10-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/CrashL/7-CrashL.flac
+6-10-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/CrashL/8-CrashL.flac
+6-11-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideR/6-RideR.flac
+6-11-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideR/7-RideR.flac
+6-11-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideR/8-RideR.flac
+6-12-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideRBell/5-RideRBell.flac
+6-12-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideRBell/6-RideRBell.flac
+6-12-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideRBell/7-RideRBell.flac
+6-13-0.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/EggShaker/fast_01.wav
+6-13-1.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/EggShaker/fast_02.wav
+6-13-2.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/EggShaker/fast_03.wav
+6-14-0.mp3   public/sounds/d14.wav
+6-15-0.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Tambourine/01_01.wav
+6-15-1.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Tambourine/02_01.wav
+6-15-2.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Tambourine/03_01.wav
+7-0-0.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/CajonFlamenco/101.wav
+7-0-1.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/CajonFlamenco/102.wav
+7-0-2.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/CajonFlamenco/103.wav
+7-1-0.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Darbuka/tak_02_01.wav
+7-1-1.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Darbuka/tak_02_02.wav
+7-1-2.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Darbuka/tak_02_03.wav
+7-2-0.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/HandClap/01_02.wav
+7-2-1.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/HandClap/01_03.wav
+7-2-2.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/HandClap/01_05.wav
+7-3-0.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/MutedConga/High_v2_01_01.wav
+7-3-1.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/MutedConga/High_v2_01_02.wav
+7-3-2.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/MutedConga/High_v2_02_01.wav
+7-4-0.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Bongos/1_01.wav
+7-4-1.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Bongos/1_02.wav
+7-4-2.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Bongos/1_03.wav
+7-5-0.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Castanets/01.wav
+7-5-1.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Castanets/02.wav
+7-5-2.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Castanets/03.wav
+7-6-0.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/HighConga/v3_01_01.wav
+7-6-1.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/HighConga/v3_01_02.wav
+7-6-2.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/HighConga/v3_02_01.wav
+7-7-0.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Conga/v3_01_01.wav
+7-7-1.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Conga/v3_01_02.wav
+7-7-2.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Conga/v3_02_01.wav
+7-8-0.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/LowConga/v3_01_01.wav
+7-8-1.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/LowConga/v3_01_02.wav
+7-8-2.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/LowConga/v3_02_01.wav
+7-9-0.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Claves/01.wav
+7-9-1.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Claves/02.wav
+7-9-2.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Claves/03.wav
+7-10-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/CrashL/6-CrashL.flac
+7-10-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/CrashL/7-CrashL.flac
+7-10-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/CrashL/8-CrashL.flac
+7-11-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideR/6-RideR.flac
+7-11-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideR/7-RideR.flac
+7-11-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideR/8-RideR.flac
+7-12-0.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideRBell/5-RideRBell.flac
+7-12-1.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideRBell/6-RideRBell.flac
+7-12-2.mp3   muldjordkit/MuldjordKit SFZ+FLAC-20201018/samples/RideRBell/7-RideRBell.flac
+7-13-0.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Maracas/01_01.wav
+7-13-1.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Maracas/01_02.wav
+7-13-2.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Maracas/01_03.wav
+7-14-0.mp3   public/sounds/d14.wav
+7-15-0.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Tambourine/01_01.wav
+7-15-1.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Tambourine/02_01.wav
+7-15-2.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Tambourine/03_01.wav

@@ -1,3 +1,4 @@
+import { validSound } from "../../../lib/drumKits.mjs";
 import { recovery } from "../../../lib/turnRecovery";
 import { Problem } from "../../../db/bands";
 import { auth } from "../../../lib/auth";
@@ -41,9 +42,7 @@ function valid(s: Song) {
   return s.tracks.every((t, i) => {
     if (
       !t ||
-      !Number.isInteger(t.preset) ||
-      t.preset < 0 ||
-      t.preset > (i === 3 ? 9 : 2) ||
+      !validSound(i, t) ||
       !Number.isFinite(t.volume) ||
       t.volume < 0 ||
       t.volume > 100 ||

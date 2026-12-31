@@ -1,3 +1,4 @@
+import { validSound } from "../lib/drumKits.mjs";
 // Initial catalog. After first launch edit band_genres in SQLite.
 // These are creative prompts, not required tempos for an entire genre.
 const genres = [
@@ -101,9 +102,7 @@ export function validate(raw: any, seat: number, final: boolean, bars: number) {
     throw new Problem("Check your notes and sound preset.", 400);
   };
   if (
-    !Number.isInteger(raw?.preset) ||
-    raw.preset < 0 ||
-    raw.preset > (seat === 3 ? 9 : 2) ||
+    !validSound(seat, raw) ||
     !Array.isArray(raw.notes) ||
     raw.notes.length > bars * 16 * (seat ? 109 : 16)
   )
@@ -139,13 +138,13 @@ export function validate(raw: any, seat: number, final: boolean, bars: number) {
         ...first,
         ...first.map((n: { step: number }) => ({ ...n, step: n.step + 64 })),
       ],
-      preset: raw.preset,
+      preset: raw.preset, roundRobin: raw.roundRobin,
       linked,
     });
   }
   return JSON.stringify({
     notes,
-    preset: raw.preset,
+    preset: raw.preset, roundRobin: raw.roundRobin,
     ...(bars === 8 ? { linked: false } : {}),
   });
 }
@@ -189,8 +188,8 @@ export async function perform(
           HAVING count(*)<4 AND min(done)=1 AND max(uid=?)=0
           ORDER BY count(*) DESC,min(since),room LIMIT 1),?)
         ), roles(n) AS (VALUES(0),(1),(2),(3))
-        INSERT INTO seats(room,seat,uid,pool,since,until,lease)
-        SELECT id,n,?,1,?,?,? FROM target CROSS JOIN roles
+        INSERT INTO seats(room,seat,uid,pool,since,until,lease,part)
+        SELECT id,n,?,1,?,?,?,json_object('notes',json_array(),'preset',CASE WHEN n=0 THEN 3 ELSE 0 END) FROM target CROSS JOIN roles
         WHERE NOT EXISTS (SELECT 1 FROM seats WHERE room=id AND (done=0 OR seat=n))
         AND NOT EXISTS (SELECT 1 FROM seats WHERE uid=? AND done=0 AND pool=1)
         ORDER BY random() LIMIT 1`,

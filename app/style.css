@@ -959,3 +959,9 @@ output {
     margin: 0;
   }
 }
+
+.tools:has(.takeToggle) { flex-wrap: wrap; row-gap: 8px; }
+.takeToggle { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; white-space: nowrap; cursor: pointer; }
+.takeToggle input { appearance: auto; accent-color: var(--accent); width: 16px; height: 16px; cursor: inherit; }
+.takeToggle:has(:disabled) { opacity: .6; cursor: default; }
+@media (max-width: 520px) { .takeToggle { order: 4; } }

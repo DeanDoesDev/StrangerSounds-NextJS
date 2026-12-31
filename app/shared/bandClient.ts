@@ -4,6 +4,7 @@ type Part = {
   seat: number;
   done: boolean;
   preset: number;
+  roundRobin?: boolean;
   notes: Note[];
 };
 export class TurnExpired extends Error {}

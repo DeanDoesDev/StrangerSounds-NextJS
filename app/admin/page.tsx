@@ -62,6 +62,7 @@ type Part = {
   bpm: number;
   seat: number;
   preset: number;
+  roundRobin?: boolean;
   notes: Note[];
 };
 type Task = {
@@ -122,6 +123,7 @@ function Listen({ room, solo }: { room: string; solo: number }) {
         const part = parts.find((p) => p.seat === i);
         t.notes = part && (solo < 0 || i === solo) ? part.notes : [];
         t.preset = part?.preset ?? 0;
+        t.roundRobin = part?.roundRobin;
       }
       if (!song.tracks.some((t) => t.notes.length)) throw Error();
       const blob = await audio.renderWav(song);

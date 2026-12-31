@@ -85,6 +85,7 @@ export function recovery(owner: string, b: any) {
       tracks: [0, 1, 2, 3].map((i) => ({
         notes: i === seat ? part.notes : [],
         preset: i === seat ? part.preset : 0,
+        roundRobin: i === seat ? part.roundRobin : undefined,
         volume: 75,
         mute: false,
         solo: false,

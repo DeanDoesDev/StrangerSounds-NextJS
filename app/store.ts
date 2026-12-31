@@ -1,3 +1,4 @@
+import { kitNames } from "../lib/drumKits.mjs";
 import { leadNames } from "./lead";
 import { create } from "zustand";
 export const drums = [
@@ -21,7 +22,7 @@ export const drums = [
 export const names = ["Drums", "Bass", "Piano", "Lead"];
 export const colors = ["#ffbe55", "#5cdebc", "#b59aff", "#ff858e"];
 export const presets = [
-  ["Classic 808", "Warehouse", "Dusty kit"],
+  kitNames,
   ["Electric bass", "Fuzz bass", "Deep sub"],
   ["Upright piano", "Glass piano", "Mellow keys"],
   leadNames,
@@ -34,6 +35,7 @@ export type Song = {
     linked?: boolean;
     notes: Note[];
     preset: number;
+    roundRobin?: boolean;
     volume: number;
     mute: boolean;
     solo: boolean;
@@ -61,7 +63,7 @@ export const initial: Song = {
   bars: 4,
   bpm: 120,
   tracks: names.map((_, i) => ({
-    preset: 0,
+    preset: i === 0 ? 3 : 0,
     volume: 75,
     mute: false,
     solo: false,

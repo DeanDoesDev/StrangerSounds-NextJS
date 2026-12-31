@@ -1,4 +1,5 @@
 
+import { takeCount } from "../lib/drumKits.mjs";
 import { frame } from "./transport";
 import { preload, sampled } from "./samples";
 import * as Tone from "tone";
@@ -70,6 +71,8 @@ class Rack {
   noise: AudioBuffer;
   buses: GainNode[];
   hat?: GainNode;
+  // Separate counters keep a snare or cymbal from advancing the kick.
+  takes = new Map<number, number>();
 
   master: DynamicsCompressorNode;
   masterGain: GainNode;
@@ -209,7 +212,8 @@ class Rack {
     p: number,
     t: number,
     dur: number,
-    k: number
+    k: number,
+    roundRobin = false
   ) {
     const c = this.c;
     const out = c.createGain();
@@ -218,7 +222,7 @@ class Rack {
 
     // Hi-hat choking.
 
-    if (!i && p >= 3 && p <= 5) {
+    if (!i && k !== 7 && p >= 3 && p <= 5) {
       this.hat?.gain.setTargetAtTime(
         0,
         t,
@@ -230,7 +234,13 @@ class Rack {
 
     // Prefer recorded samples, including Meta.
 
-    if (sampled(c, out, i, p, k, t, dur)) {
+    let take = 0;
+    if (!i && roundRobin) {
+      const key = k * 16 + p;
+      take = this.takes.get(key) ?? 0;
+      this.takes.set(key, (take + 1) % takeCount(k, p));
+    }
+    if (sampled(c, out, i, p, k, t, dur, take)) {
       return;
     }
 
@@ -315,6 +325,7 @@ class Rack {
     // ─── Drums ───────────────────────────────
 
     if (!i) {
+      if (k >= 3) k = 0; // Safe fallback if a sample is unavailable.
       const tune = [1, 0.84, 1.14][k];
       const tail = [1, 1.5, 0.72][k];
 
@@ -510,7 +521,7 @@ class Rack {
                 s.bars * 16 - n
               ) * 15
             ) / s.bpm,
-            track.preset
+            track.preset, track.roundRobin
           );
         }
       })
@@ -543,6 +554,12 @@ export async function ready() {
 
 export function sync() {
   if (rack) {
+    const drums = current().tracks[0];
+    if (drums.preset >= 3 && Tone.getTransport().state === "started") {
+      for (const row of new Set(drums.notes.map(n => n.pitch))) {
+        void preload(rack.c, 0, row, drums.preset, drums.roundRobin);
+      }
+    }
     rack.mix(current());
 
     Tone.getTransport().bpm.value =
@@ -556,9 +573,9 @@ export async function preview(
 ) {
   const r = await ready();
 
-  const preset = current().tracks[i].preset;
+  const { preset, roundRobin } = current().tracks[i];
 
-  await preload(r.c, i, p, preset);
+  await preload(r.c, i, p, preset, roundRobin);
 
   // The rack may have been disposed while loading.
   if (rack !== r) return;
@@ -568,7 +585,7 @@ export async function preview(
     p,
     r.c.currentTime,
     0.24,
-    preset
+    preset, roundRobin
   );
 }
 
@@ -600,6 +617,7 @@ export async function start(
     event = undefined;
   }
 
+  r.takes.clear();
   let tick = resumeTick;
   let pickup = true;
 
@@ -671,7 +689,7 @@ async function loadSong(
   await Promise.all(
     s.tracks.flatMap((track, i) =>
       track.notes.map((n) =>
-        preload(c, i, n.pitch, track.preset)
+        preload(c, i, n.pitch, track.preset, track.roundRobin)
       )
     )
   );
@@ -689,7 +707,9 @@ export async function renderWav(s: Song) {
   // Extra time for instrument releases and reverb.
 
   const duration =
-    steps * dt + MIX.exportTail;
+    steps * dt + Math.max(MIX.exportTail,
+      ...s.tracks[0].notes.map(n => s.tracks[0].preset >= 3 && [10,11,12].includes(n.pitch)
+        ? [6,4.6,4][n.pitch-10] - (steps-n.step)*dt : 0));
 
   const ctx = new OfflineAudioContext(
     channels,
