@@ -67,9 +67,9 @@ export async function perform(
   const live = "(done=1 OR until>?)";
   if (action === "history") {
     const r = await q(
-      `SELECT NOT EXISTS(SELECT 1 FROM seen WHERE room=a.room AND uid=a.uid) AS unread,a.room,a.seat,a.done,a.pool,count(*) AS players,sum(b.done) AS finished
+      `SELECT NOT EXISTS(SELECT 1 FROM seen WHERE room=a.room AND uid=a.uid) AS unread,max(b.since) AS updated,a.room,a.seat,a.done,a.pool,count(*) AS players,sum(b.done) AS finished
     FROM seats a JOIN seats b ON a.room=b.room WHERE a.uid=? AND a.room NOT IN (SELECT room FROM hidden) AND (a.done=1 OR a.until>?) AND (b.done=1 OR b.until>?)
-    GROUP BY a.room ORDER BY max(b.since) DESC LIMIT 80`,
+    GROUP BY a.room ORDER BY max(b.since) DESC,a.room`,
       uid,
       now,
       now,

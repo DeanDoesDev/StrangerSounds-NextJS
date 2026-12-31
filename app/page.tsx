@@ -19,6 +19,7 @@ import {
   EyeOff,
   Check,
   Repeat2,
+  LockKeyhole,
   Volume2,
   ChevronDown,
   SlidersHorizontal,
@@ -37,7 +38,7 @@ import {
   Song,
 } from "./store";
 import * as audio from "./audio";
-const icons = [Drum, Guitar, Piano, AudioWaveform];
+const icons = [Drum, AudioWaveform, Piano, Guitar];
 const accent = (i: number) => ({ "--accent": colors[i] }) as CSSProperties;
 const pitchName = (p: number) =>
   ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"][p % 12] +
@@ -136,7 +137,14 @@ export default function Studio() {
   useEffect(() => {
     try {
       const data = localStorage.getItem(key);
-      if (data) useStudio.setState({ song: JSON.parse(data) });
+      if (data) {
+        const song: Song = JSON.parse(data);
+        // Retain the full original for legacy eight-bar projects.
+        if (song.bars > 4 && !localStorage.getItem(key + "-legacy"))
+          localStorage.setItem(key + "-legacy", data);
+        song.bars = Math.max(4, song.bars);
+        useStudio.setState({ song });
+      }
       save(true);
     } catch {}
     const unsub = useStudio.subscribe(({ song }) => {
@@ -168,12 +176,14 @@ export default function Studio() {
       return () => clearTimeout(id);
     }
   }, [msg]);
+  const [loop, setLoop] = useState<number | null>(null);
   const [layer, setLayer] = useState(0);
   const order = useRef<number[]>([]);
   function halt(reset = true) {
     audio.stop(reset);
     run(false);
     if (reset) {
+      setLoop(null);
       setLayer(0);
       order.current = [];
       seek(-1);
@@ -193,17 +203,46 @@ export default function Studio() {
         false,
       );
     } else if (playing) return halt(false);
+    launch(reveal ? null : loop);
+  }
+  function launch(range: number | null) {
     run(true);
     audio
-      .start((n, layer) => {
-        setLayer(layer);
-        seek(n);
-        setBar(Math.floor(n / 16));
-      }, order.current)
+      .start(
+        (n, layer) => {
+          setLayer(layer);
+          seek(n);
+          setBar(Math.floor(n / 16));
+        },
+        order.current,
+        range,
+      )
       .catch(() => {
         halt();
         say("Audio unavailable. Try reopening in Chrome.");
       });
+  }
+  function reposition(n: number, range: number | null) {
+    if (playing) audio.stop(false);
+    order.current = [];
+    setLayer(0);
+    setLoop(range);
+    setBar(Math.floor(n / 16));
+    seek(n);
+    audio.cue(n);
+    if (playing) launch(range);
+  }
+  function pickBar(j: number) {
+    reposition(j * 16, loop === null ? null : j);
+  }
+  function scrub(e: React.PointerEvent<HTMLDivElement>) {
+    if (playing) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const j = Math.max(
+      0,
+      Math.min(15, Math.floor((16 * (e.clientX - r.left)) / r.width)),
+    );
+    reposition(offset + j, loop);
   }
   const inside = (a: Note) => a.step >= offset && a.step < offset + 16;
   function duplicate() {
@@ -230,6 +269,27 @@ export default function Studio() {
       if (modal || loading || welcome) return;
       if (["INPUT", "SELECT"].includes((e.target as HTMLElement).tagName))
         return;
+      if (
+        !playing &&
+        ["ArrowLeft", "ArrowRight"].includes(e.key) &&
+        !e.metaKey &&
+        !e.ctrlKey
+      ) {
+        e.preventDefault();
+        const base = loop === null ? 0 : loop * 16;
+        const end = loop === null ? song.bars * 16 - 1 : base + 15;
+        reposition(
+          Math.max(
+            base,
+            Math.min(
+              end,
+              (pos < 0 ? offset : pos) + (e.key === "ArrowLeft" ? -1 : 1),
+            ),
+          ),
+          loop,
+        );
+        return;
+      }
       if (e.code === "Space") {
         e.preventDefault();
         if (!e.repeat) toggle();
@@ -402,6 +462,12 @@ export default function Studio() {
                   </span>
                   <strong>
                     {names[i]}
+                    {band && (band.locked || i !== band.mine) && (
+                      <LockKeyhole
+                        className="trackLock"
+                        aria-label="Read only"
+                      />
+                    )}
                     <small>{presets[i][t.preset]}</small>
                   </strong>
                   <Wave i={i} />
@@ -445,7 +511,7 @@ export default function Studio() {
             <Headphones /> Headphones recommended
           </div>
         </aside>
-        <section>
+        <section className={locked ? "readonly" : ""}>
           {band && (
             <div className="partinfo">
               {band.finished === 4 ? (
@@ -484,6 +550,22 @@ export default function Studio() {
                 "You’re on " +
                 names[idx] +
                 ". Only you hear your draft. Submit when you’re ready."
+              )}
+            </div>
+          )}
+          {locked && band && (
+            <div className="readNotice" role="status">
+              <LockKeyhole size={18} />
+              <strong>View only</strong>
+              <span>
+                {band.locked
+                  ? "Submitted tracks are locked."
+                  : names[idx] + " belongs to another player."}
+              </span>
+              {!band.locked && (
+                <button onClick={() => select(band.mine)}>
+                  Edit my {names[band.mine]}
+                </button>
               )}
             </div>
           )}
@@ -548,32 +630,23 @@ export default function Studio() {
             </div>
           </div>
           <div className="timeline">
-            <label className="box">
+            <button
+              className="box loopButton"
+              aria-pressed={loop !== null}
+              title="Repeat just the current bar. Export always includes the full song."
+              onClick={() =>
+                reposition(pos < 0 ? offset : pos, loop === null ? bar : null)
+              }
+            >
               <Repeat2 />
-              {song.bars} bar{song.bars > 1 ? "s" : ""}
-              <ChevronDown />
-              <select
-                aria-label="Loop length"
-                disabled={!!band}
-                value={song.bars}
-                onChange={(e) => {
-                  halt();
-                  edit((s) => (s.bars = +e.target.value));
-                }}
-              >
-                {[1, 2, 4, 8].map((n) => (
-                  <option key={n} value={n}>
-                    {n} bar{n > 1 ? "s" : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
+              {loop === null ? "Loop this bar" : "Looping bar " + (loop + 1)}
+            </button>
             <div className="tabs">
               {Array.from({ length: song.bars }, (_, j) => (
                 <button
                   key={j}
                   aria-pressed={bar === j}
-                  onClick={() => setBar(j)}
+                  onClick={() => pickBar(j)}
                 >
                   Bar {j + 1}
                 </button>
@@ -613,16 +686,38 @@ export default function Studio() {
                     "SOUND"
                   )}
                 </div>
-                <div className="steps">
+                <div
+                  className="steps scrub"
+                  title={
+                    playing
+                      ? "Pause to move the playhead"
+                      : "Click or drag to move the playhead"
+                  }
+                  onPointerDown={(e) => {
+                    if (e.button === 0 && !playing) {
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      scrub(e);
+                    }
+                  }}
+                  onPointerMove={(e) => {
+                    if (e.currentTarget.hasPointerCapture(e.pointerId))
+                      scrub(e);
+                  }}
+                >
                   {Array.from({ length: 16 }, (_, j) => (
-                    <span
+                    <button
+                      type="button"
+                      disabled={playing}
+                      onClick={() => reposition(offset + j, loop)}
+                      aria-label={`Bar ${bar + 1} step ${j + 1}`}
+                      aria-current={j === playingStep ? "step" : undefined}
                       className={j === playingStep ? "current" : ""}
                       key={j}
                     >
                       {j % 4
                         ? ["", "e", "&", "a"][j % 4]
                         : 1 + Math.floor(j / 4)}
-                    </span>
+                    </button>
                   ))}
                 </div>
               </div>
@@ -757,6 +852,11 @@ export default function Studio() {
             </div>
           </div>
           <footer>
+            <span>
+              {playing
+                ? "Pause to seek"
+                : "Click or drag the beat ruler to seek"}
+            </span>
             <span>
               {idx
                 ? "Drag to draw a note · Tap to erase"

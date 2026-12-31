@@ -1,6 +1,20 @@
 const cache = new Map<string, Promise<AudioBuffer | null>>();
 const loaded = new Map<string, AudioBuffer>();
-function sample(i: number, p: number) {
+const guitarRoots = [
+  [37, 40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84],
+  [38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74],
+  [
+    35, 38, 40, 42, 44, 45, 47, 49, 50, 52, 54, 55, 57, 59, 61, 63, 64, 66, 68,
+    69, 71, 73, 74, 76, 78, 79, 80, 81, 82,
+  ],
+];
+function sample(i: number, p: number, k: number) {
+  if (i === 3) {
+    const root = guitarRoots[k].reduce((a, b) =>
+      Math.abs(p - a) <= Math.abs(p - b) ? a : b,
+    );
+    return { root, url: "/sounds/g" + k + "-" + root + ".mp3" };
+  }
   const root =
     i === 0
       ? p
@@ -18,8 +32,8 @@ export async function preload(
   p: number,
   k: number,
 ) {
-  if (i > 2 || k !== 0) return;
-  const { url } = sample(i, p);
+  if (i !== 3 && k !== 0) return;
+  const { url } = sample(i, p, k);
   if (!cache.has(url))
     cache.set(
       url,
@@ -55,8 +69,8 @@ export function sampled(
   t: number,
   d: number,
 ) {
-  if (k !== 0 || i > 2) return false;
-  const { url, root } = sample(i, p),
+  if (i !== 3 && k !== 0) return false;
+  const { url, root } = sample(i, p, k),
     buffer = loaded.get(url);
   if (!buffer) {
     void preload(c, i, p, k);
@@ -69,18 +83,20 @@ export function sampled(
     : ({ 5: 0.79, 15: 1.35 } as Record<number, number>)[p] || 1;
   const g = c.createGain();
   g.gain.value =
-    i === 1
-      ? 0.77
-      : i === 2
-        ? 0.46
-        : [
-            0.95, 0.64, 0.55, 0.33, 0.31, 0.2, 0.63, 0.63, 0.68, 0.36, 0.33,
-            0.28, 0.3, 0.28, 0.27, 0.24,
-          ][p];
+    i === 3
+      ? 0.56
+      : i === 1
+        ? 0.77
+        : i === 2
+          ? 0.46
+          : [
+              0.95, 0.64, 0.55, 0.33, 0.31, 0.2, 0.63, 0.63, 0.68, 0.36, 0.33,
+              0.28, 0.3, 0.28, 0.27, 0.24,
+            ][p];
   source.connect(g).connect(out);
-  source.start(t, i === 1 ? 0.026 : 0);
+  source.start(t, i === 3 ? (k === 1 ? 0.044 : 0.024) : i === 1 ? 0.026 : 0);
   if (i) {
-    g.gain.setTargetAtTime(0, t + d, i === 2 ? 0.055 : 0.022);
+    g.gain.setTargetAtTime(0, t + d, i >= 2 ? 0.055 : 0.022);
     source.stop(t + d + 0.35);
   }
   return true;

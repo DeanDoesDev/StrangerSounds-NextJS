@@ -1,3 +1,4 @@
+import { frame } from "./transport";
 import { preload, sampled } from "./samples";
 import * as Tone from "tone";
 import { audible, current, Song } from "./store";
@@ -148,27 +149,22 @@ class Rack {
       voice("sine", f * [3, 5, 1.005][k], 0.085, k === 2 ? d : 0.34);
       voice("sine", f * 6, 0.04, 0.07);
     } else {
-      voice(
-        k === 2 ? "square" : "triangle",
-        f,
-        0.16,
-        4 * d,
-        f,
-        0,
-        k === 1 ? 0.085 : 0.008,
-      );
-      voice(k === 0 ? "sawtooth" : "sine", f * 1.006, 0.08, 4 * d);
+      // Plucked fallback while a new guitar sample loads.
+      voice("triangle", f, 0.28, d * 1.6);
+      voice("sine", 2 * f, 0.14, d);
+      voice("sine", 3 * f, 0.06, 0.16);
+      voice("noise", 1700, 0.028, 0.018);
     }
   }
-  step(s: Song, n: number, t: number) {
+  step(s: Song, n: number, t: number, pickup = false) {
     s.tracks.forEach((track, i) =>
       track.notes.forEach((a) => {
-        if (a.step === n)
+        if (a.step === n || (pickup && a.step < n && a.step + a.length > n))
           this.play(
             i,
             a.pitch,
             t,
-            (Math.min(a.length, s.bars * 16 - n) * 15) / s.bpm,
+            (Math.min(a.step + a.length - n, s.bars * 16 - n) * 15) / s.bpm,
             track.preset,
           );
       }),
@@ -176,7 +172,7 @@ class Rack {
   }
 }
 let rack: Rack | undefined,
-  tick = 0,
+  resumeTick = 0,
   event: number | undefined,
   epoch = 0;
 export async function ready() {
@@ -198,22 +194,26 @@ export async function preview(i: number, p: number) {
   await preload(r.c, i, p, current().tracks[i].preset);
   r.play(i, p, r.c.currentTime, 0.24, current().tracks[i].preset);
 }
+export function cue(step: number) {
+  resumeTick = step;
+}
 export async function start(
   draw: (n: number, layer: number) => void,
   order: number[] = [],
+  loop: number | null = null,
 ) {
   const id = ++epoch,
     r = await ready();
   await loadSong(r.c, current());
   if (id !== epoch) return;
   const clock = Tone.getTransport();
+  let tick = resumeTick,
+    pickup = true;
   event = clock.scheduleRepeat((time) => {
     const s = current(),
-      n = tick % (16 * s.bars);
-    const layer = order.length
-      ? Math.min(4, 1 + Math.floor(tick / (16 * s.bars)))
-      : 0;
-    tick++;
+      scheduled = tick++;
+    const { step: n, layer: pass } = frame(scheduled, s.bars, loop);
+    const layer = order.length ? pass : 0;
     r.step(
       layer && layer < 4
         ? {
@@ -225,9 +225,14 @@ export async function start(
         : s,
       n,
       time,
+      pickup,
     );
+    pickup = false;
     Tone.getDraw().schedule(() => {
-      if (id === epoch) draw(n, layer);
+      if (id === epoch) {
+        resumeTick = scheduled + 1;
+        draw(n, layer);
+      }
     }, time);
   }, "16n");
   clock.start();
@@ -240,7 +245,7 @@ export function stop(reset: boolean) {
     clock.clear(event);
     event = undefined;
   }
-  if (reset) tick = 0;
+  if (reset) resumeTick = 0;
   rack?.buses.forEach((b) => b.disconnect());
   rack = undefined;
 }
@@ -251,9 +256,8 @@ async function loadSong(c: BaseAudioContext, s: Song) {
     ),
   );
 }
-export async function exportWav() {
-  const s = current(),
-    rate = 44100,
+export async function renderWav(s: Song) {
+  const rate = 44100,
     steps = s.bars * 16,
     dt = 15 / s.bpm;
   const ctx = new OfflineAudioContext(1, Math.round(rate * steps * dt), rate),
@@ -288,8 +292,12 @@ export async function exportWav() {
   samples.forEach((v, j) =>
     view.setInt16(44 + j * 2, 32767 * Math.max(-1, Math.min(1, v)), true),
   );
+  return new Blob([bytes], { type: "audio/wav" });
+}
+export async function exportWav() {
+  const blob = await renderWav(current());
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
+  a.href = URL.createObjectURL(blob);
   a.download = "StrangerSounds.wav";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);

@@ -1,17 +1,7 @@
 "use client";
 import { Welcome, Login, Tutorial, Report, authClient } from "./Welcome";
 import { useState, useEffect, useRef } from "react";
-import {
-  Users,
-  Link2,
-  ArrowLeft,
-  Check,
-  Radio,
-  Lock,
-  ChevronRight,
-  X,
-  Shuffle,
-} from "lucide-react";
+import { Users, Link2, ArrowLeft, Check, Radio, Lock, X } from "lucide-react";
 import {
   useStudio,
   current,
@@ -34,7 +24,8 @@ type Band = {
   rev: number;
   finished: number;
 };
-type Item = {
+export type Item = {
+  updated: number;
   unread: number;
   room: string;
   pool: number;
@@ -43,7 +34,7 @@ type Item = {
   finished: number;
   players: number;
 };
-async function call(action: string, fields: object = {}) {
+export async function call(action: string, fields: object = {}) {
   const response = await fetch("/api/bands", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -71,7 +62,6 @@ function reset(song: Song) {
 }
 export function useBand(select: (i: number) => void, halt: () => void) {
   const [band, setBand] = useState<Band | null>(null),
-    [dialog, show] = useState(false),
     [history, list] = useState<Item[]>([]);
   const [error, report] = useState(""),
     [loading, busy] = useState(false),
@@ -106,8 +96,7 @@ export function useBand(select: (i: number) => void, halt: () => void) {
     [login, setLogin] = useState(0),
     [lesson, teach] = useState(false),
     [flag, flagging] = useState(false);
-  const [alert, flash] = useState(""),
-    [permission, permissions] = useState("");
+  const [alert, flash] = useState("");
   const member = session?.user.email;
   const unread = history.filter((item) => item.unread && item.finished === 4);
   const lastNotified = useRef(new Set<string>());
@@ -152,9 +141,6 @@ export function useBand(select: (i: number) => void, halt: () => void) {
       return () => clearTimeout(t);
     }
   }, [alert]);
-  useEffect(() => {
-    if ("Notification" in window) permissions(Notification.permission);
-  }, []);
   const activity = useRef(0);
   useEffect(() => {
     function touch() {
@@ -220,31 +206,12 @@ export function useBand(select: (i: number) => void, halt: () => void) {
     notify(false);
     window.history.replaceState(null, "", location.pathname);
   }
-  const [sub, setSub] = useState<boolean | null>(null);
-  async function subscribe(on?: boolean) {
-    try {
-      const r = await call("subscription", { on });
-      setSub(r.available ? !!r.subscribed : null);
-    } catch {
-      report("Could not update email alerts.");
-    }
-  }
-  async function lobby() {
+  function lobby() {
     if (!member) {
       setLogin(2);
       return;
     }
-    void subscribe();
-    show(true);
-    report("");
-    busy(true);
-    try {
-      list((await call("history")).history);
-    } catch (e) {
-      report((e as Error).message);
-    } finally {
-      busy(false);
-    }
+    location.assign("/bands");
   }
   const linked = useRef(false);
   useEffect(() => {
@@ -257,7 +224,8 @@ export function useBand(select: (i: number) => void, halt: () => void) {
     }
     const token = params.get("band");
     if (token) setInvite(token);
-    if (token || params.has("bands")) void lobby();
+    if (token && member) void open("read", token);
+    else if (token || params.has("bands")) lobby();
   }, [isPending]);
   async function open(action: string, room?: string) {
     busy(true);
@@ -266,11 +234,12 @@ export function useBand(select: (i: number) => void, halt: () => void) {
       receive(await call(action, { room }), true);
       setHome(false);
       flash("");
-      show(false);
+
       setInvite("");
       statusSet("Connected");
     } catch (e) {
-      report((e as Error).message);
+      flash((e as Error).message);
+      window.history.replaceState(null, "", "/");
     } finally {
       busy(false);
     }
@@ -290,7 +259,8 @@ export function useBand(select: (i: number) => void, halt: () => void) {
             Date.now() - renew.current > 60000
           ? "renew"
           : "read";
-    const leaving = action === "exit";
+    const goToBands = action === "bands";
+    const leaving = action === "exit" || goToBands;
     if (leaving) action = dirty ? "save" : "read";
     if (action === "save") statusSet("Saving…");
     try {
@@ -303,6 +273,7 @@ export function useBand(select: (i: number) => void, halt: () => void) {
       if (active.current !== b) return;
       if (action === "leave" || leaving) {
         exit();
+        if (goToBands) location.assign("/bands");
         return;
       }
       if (
@@ -448,18 +419,13 @@ export function useBand(select: (i: number) => void, halt: () => void) {
           </button>
         </>
       )}
-      {band.locked && band.finished < 4 && !band.waiting && (
-        <button
-          className="gold"
-          disabled={loading}
-          onClick={async () => {
-            exit();
-            await lobby();
-          }}
-        >
-          My bands
-        </button>
-      )}
+      <button
+        className={band.locked ? "gold" : ""}
+        disabled={loading}
+        onClick={() => control("bands")}
+      >
+        My bands
+      </button>
       {band.parts.some((p) => p.done && p.seat !== band.mine) && (
         <button onClick={() => flagging(true)}>Report</button>
       )}
@@ -495,159 +461,53 @@ export function useBand(select: (i: number) => void, halt: () => void) {
       </button>
     </div>
   );
-  const modal =
-    dialog || confirm ? (
-      <div
-        className="veil"
-        onMouseDown={(e) => {
-          if (e.target === e.currentTarget && !loading) {
-            show(false);
+  const modal = confirm ? (
+    <div
+      className="veil"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && !loading) {
+          ask("");
+        }
+      }}
+    >
+      <div className="lobby" role="dialog" aria-label="Bands">
+        <button
+          className="close"
+          disabled={loading}
+          onClick={() => {
             ask("");
-          }
-        }}
-      >
-        <div className="lobby" role="dialog" aria-label="Bands">
-          <button
-            className="close"
-            disabled={loading}
-            onClick={() => {
-              show(false);
-              ask("");
-            }}
-          >
-            <X />
-          </button>
-          {dialog ? (
-            <>
-              <h2>Play with others</h2>
-              <p>
-                Four players take turns building one song. Listen to the parts
-                already locked in, then add your instrument. Later parts stay
-                hidden until all four are in.
-              </p>
-              {invite && (
-                <button
-                  className="gold"
-                  disabled={loading}
-                  onClick={() => open("read", invite)}
-                >
-                  Open song · {invite.slice(0, 6)}
-                  <ChevronRight />
-                </button>
-              )}
-              <div className="choices">
-                <button
-                  className="gold"
-                  disabled={loading}
-                  onClick={() => open("match")}
-                >
-                  <Shuffle />
-                  {history.some((h) => !h.done && h.pool)
-                    ? "Resume my turn"
-                    : "Find a song"}
-                </button>
-              </div>
-              <p>
-                Four bars · 120 BPM · Random instrument. Your draft is private
-                and expires after 15 minutes of inactivity. Submitting passes
-                the song on permanently.
-              </p>
-              {sub !== null && (
-                <button onClick={() => subscribe(!sub)}>
-                  {sub
-                    ? "Stop completion emails"
-                    : "Email me when a song is finished"}
-                </button>
-              )}
-              {permission === "default" && (
-                <button
-                  onClick={async () => {
-                    try {
-                      permissions(await Notification.requestPermission());
-                    } catch {
-                      permissions("denied");
-                    }
-                  }}
-                >
-                  Enable browser alerts while open
-                </button>
-              )}
-              <small>
-                {permission === "granted"
-                  ? "Browser alerts on while open. "
-                  : ""}
-                Finished songs appear in My bands.
-              </small>
-              <h3>
-                My bands {unread.length > 0 && " · " + unread.length + " new"}
-              </h3>
-              {error && <p className="warn">{error}</p>}
-              {loading ? (
-                <p>Connecting…</p>
-              ) : !history.length && !error ? (
-                <p>Your bands and finished songs will appear here.</p>
-              ) : (
-                history.map((h) => (
-                  <button
-                    className="history"
-                    key={h.room}
-                    disabled={loading}
-                    onClick={() => open("read", h.room)}
-                  >
-                    <span style={{ color: colors[h.seat] }}>
-                      {names[h.seat]}
-                    </span>
-                    {h.room.slice(0, 6)} · {h.finished}/4
-                    <small>
-                      {h.finished === 4
-                        ? h.unread
-                          ? "New · Play"
-                          : "Play song"
-                        : h.done
-                          ? h.players > h.finished
-                            ? "Composing"
-                            : "Waiting"
-                          : "Resume"}
-                    </small>
-                    <ChevronRight />
-                  </button>
-                ))
-              )}
-            </>
-          ) : (
-            <>
-              <h2>
-                {confirm === "discard"
-                  ? "Exit without syncing?"
-                  : confirm === "submit"
-                    ? "Lock your track?"
-                    : "Release your seat?"}
-              </h2>
-              <p>
-                {confirm === "discard"
-                  ? "Any unsaved edits will be lost. Close this dialog to keep retrying."
-                  : confirm === "submit"
-                    ? "You can’t edit your part after submission. Come back to My bands to hear the finished song."
-                    : "Your draft will be removed and another player can take your instrument."}
-              </p>
-              <button
-                className="gold"
-                disabled={loading}
-                onClick={() =>
-                  confirm === "discard" ? exit() : control(confirm)
-                }
-              >
-                {confirm === "discard"
-                  ? "Discard unsaved edits"
-                  : confirm === "submit"
-                    ? "Submit and lock"
-                    : "Leave band"}
-              </button>
-            </>
-          )}
-        </div>
+          }}
+        >
+          <X />
+        </button>
+        <h2>
+          {confirm === "discard"
+            ? "Exit without syncing?"
+            : confirm === "submit"
+              ? "Lock your track?"
+              : "Release your seat?"}
+        </h2>
+        <p>
+          {confirm === "discard"
+            ? "Any unsaved edits will be lost. Close this dialog to keep retrying."
+            : confirm === "submit"
+              ? "You can’t edit your part after submission. Come back to My bands to hear the finished song."
+              : "Your draft will be removed and another player can take your instrument."}
+        </p>
+        <button
+          className="gold"
+          disabled={loading}
+          onClick={() => (confirm === "discard" ? exit() : control(confirm))}
+        >
+          {confirm === "discard"
+            ? "Discard unsaved edits"
+            : confirm === "submit"
+              ? "Submit and lock"
+              : "Leave band"}
+        </button>
       </div>
-    ) : null;
+    </div>
+  ) : null;
   const overlay = login ? (
     <Login
       member={member}
@@ -655,7 +515,7 @@ export function useBand(select: (i: number) => void, halt: () => void) {
       close={() => setLogin(0)}
       complete={() =>
         location.assign(
-          invite ? "/?band=" + encodeURIComponent(invite) : "/?bands=1",
+          invite ? "/?band=" + encodeURIComponent(invite) : "/bands",
         )
       }
     />
@@ -685,7 +545,8 @@ export function useBand(select: (i: number) => void, halt: () => void) {
       className="toast"
       onClick={() => {
         flash("");
-        if (!band) void lobby();
+        if (!band) lobby();
+        else void control("bands");
       }}
     >
       {alert}

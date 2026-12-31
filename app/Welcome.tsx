@@ -20,7 +20,7 @@ import {
 import { colors, names } from "./store";
 import * as audio from "./audio";
 export const authClient = createAuthClient();
-const icons = [Drum, Guitar, Piano, AudioWaveform];
+const icons = [Drum, AudioWaveform, Piano, Guitar];
 export function Welcome({
   join,
   practice,
@@ -52,7 +52,7 @@ export function Welcome({
           {member && (
             <button onClick={join}>
               <Bell />
-              {inbox || "My bands"}
+              My bands {inbox > 0 && "(" + inbox + ")"}
             </button>
           )}
           <button className="account" onClick={account}>
@@ -244,7 +244,7 @@ export function Login({
                       err(
                         "This link is invalid or expired. Request another link.",
                       );
-                    else location.assign("/?bands=1");
+                    else location.assign("/bands");
                     return;
                   }
                   if (reset) {
@@ -265,7 +265,7 @@ export function Login({
                         email,
                         password,
                         callbackURL:
-                          location.origin + (location.search || "/?bands=1"),
+                          location.origin + (location.search || "/bands"),
                         name: email.split("@")[0].slice(0, 44),
                       })
                     : await authClient.signIn.email({ email, password });
@@ -348,7 +348,7 @@ export function Login({
                   authClient.signIn.social({
                     provider: "google",
                     callbackURL:
-                      location.origin + (location.search || "/?bands=1"),
+                      location.origin + (location.search || "/bands"),
                   })
                 }
               >

@@ -87,3 +87,17 @@ assert.equal((await call(99, "read", { room })).finished, 4);
 console.log(
   "Passed handoffs, no repeats, isolation, stale edits, expiry, locking, replay order and history.",
 );
+import { frame } from "../app/transport.ts";
+for (let tick = 0; tick < 256; tick++) {
+  assert.equal(frame(tick, 4, null).step, tick % 64);
+  assert.equal(frame(tick, 4, null).layer, 1 + Math.floor(tick / 64));
+  for (let i = 0; i < 4; i++)
+    assert.equal(frame(tick, 4, i).step, i * 16 + (tick % 16));
+}
+const insert = sql.prepare(
+  "INSERT INTO seats(room,uid,seat,pool,since,until,done,lease) VALUES(?, '101',3,0,?,0,1,'test')",
+);
+for (let i = 0; i < 90; i++) insert.run("test" + i, now + i);
+assert.equal((await call(101, "history")).history.length, 90);
+assert.equal((await call(99, "history")).history.length, 0);
+console.log("Passed full history, account separation and four-bar transport.");

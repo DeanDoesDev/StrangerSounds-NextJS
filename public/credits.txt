@@ -13,3 +13,10 @@ Renamed by MIDI pitch, gain matched and transposed during playback.
 TR-808 Rhythm Composer Sound Sample Set 1.0.0 (1994) • Michael Fischer / Technopolis
 Selected one-shots via @fluid-music/tr-808 0.0.2 (ISC). https://github.com/fluid-music/open-drums
 For the pedal hat and tambourine rows, a hat and maraca are repitched.
+
+Guitars • Tone.js Instruments by nbrosowsky and sample contributors via Makefully Studios.
+https://github.com/nbrosowsky/tonejs-instruments
+https://github.com/Makefully-Studios/tonejs-instruments
+tonejs-instrument-guitar-electric-mp3, tonejs-instrument-guitar-acoustic-mp3 and tonejs-instrument-guitar-nylon-mp3.
+Samples CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+Selected individual recordings renamed by preset and MIDI pitch. Playback adjusts start times, level and pitch.

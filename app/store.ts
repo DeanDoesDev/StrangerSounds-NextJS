@@ -17,13 +17,13 @@ export const drums = [
   "Cowbell",
   "Tambourine",
 ];
-export const names = ["Drums", "Bass", "Piano", "Synth"];
+export const names = ["Drums", "Bass", "Piano", "Guitar"];
 export const colors = ["#ffbe55", "#5cdebc", "#b59aff", "#ff858e"];
 export const presets = [
   ["Classic 808", "Warehouse", "Dusty kit"],
   ["Electric bass", "Fuzz bass", "Deep sub"],
   ["Upright piano", "Glass piano", "Mellow keys"],
-  ["Solar lead", "Velvet pad", "Pulse wave"],
+  ["Clean electric", "Steel acoustic", "Nylon strings"],
 ];
 export type Note = { step: number; pitch: number; length: number };
 export type Song = {
@@ -56,7 +56,7 @@ const beat = [
   [],
 ];
 export const initial: Song = {
-  bars: 1,
+  bars: 4,
   bpm: 120,
   tracks: names.map((_, i) => ({
     preset: 0,
@@ -66,7 +66,13 @@ export const initial: Song = {
     notes: i
       ? []
       : beat.flatMap((steps, pitch) =>
-          steps.map((step) => ({ step, pitch, length: 1 })),
+          steps.flatMap((step) =>
+            Array.from({ length: 4 }, (_, i) => ({
+              step: step + i * 16,
+              pitch,
+              length: 1,
+            })),
+          ),
         ),
   })),
 };

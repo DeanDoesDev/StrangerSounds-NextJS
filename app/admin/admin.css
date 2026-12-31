@@ -1,0 +1,358 @@
+.ops {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 232px 1fr;
+  background: #101114;
+  color: #f2f2f6;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.ops .rail {
+  background: #16171b;
+  border-right: 1px solid #303239;
+  padding: 32px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ops .rail a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 750;
+  font-size: 18px;
+  letter-spacing: -0.8px;
+  padding: 0 9px;
+}
+.ops .rail a svg,
+.ops h1 + svg,
+.ops.gate > svg {
+  color: var(--gold);
+}
+.ops .rail small {
+  padding: 30px 12px 2px;
+}
+.ops .rail .back {
+  margin-top: auto;
+  color: #b2b2c0;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+.ops .rail button {
+  width: 100%;
+  background: none;
+  justify-content: flex-start;
+  padding: 13px 14px;
+  margin: 3px 0;
+  gap: 12px;
+  color: #b9bac4;
+}
+.ops .rail button b {
+  margin-left: auto;
+  color: #ff999e;
+}
+.ops .workspace {
+  width: 100%;
+  max-width: 1260px;
+  min-width: 0;
+  padding: 48px 5vw;
+  margin: auto;
+  margin-top: 0;
+}
+.ops h1 {
+  font-size: clamp(30px, 4vw, 46px);
+  font-weight: 750;
+  line-height: 1.16;
+  letter-spacing: -0.05em;
+  margin: 6px 0;
+}
+.ops h2 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  margin: 0 0 16px;
+}
+.ops p,
+.ops small,
+.ops code {
+  color: #acafbd;
+}
+.ops p {
+  margin: 10px 0 20px;
+}
+.ops small {
+  font-size: 12px;
+  display: block;
+}
+.ops .grow > small,
+.ops .rail > small {
+  font-size: 10px;
+  color: var(--gold);
+  font-weight: 750;
+  letter-spacing: 2px;
+}
+.ops button {
+  padding: 10px 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  background: #2a2b32;
+  text-align: left;
+  min-height: 38px;
+}
+.ops button svg,
+.ops .back svg {
+  width: 17px;
+  height: 17px;
+}
+.ops button:hover:not(:disabled) {
+  background: #383a44;
+}
+.ops button[aria-pressed="true"] {
+  background: #3c3020;
+  color: var(--gold);
+}
+.ops button.primary,
+.ops button.primary:hover {
+  background: var(--gold);
+  color: #201707;
+}
+.ops button.danger,
+.ops [role="alert"] {
+  color: #ff9398;
+}
+.ops [role="status"] {
+  color: #6ee0c1;
+}
+.ops .opsrow {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ops .grow {
+  flex: 1;
+  min-width: 110px;
+}
+.ops .metrics,
+.ops .pair {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 24px 0;
+}
+.ops .pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+.ops .metrics button,
+.ops .panel,
+.ops dialog {
+  background: #1a1b20;
+  border: 1px solid #303138;
+  padding: clamp(15px, 2vw, 26px);
+  border-radius: 16px;
+  min-width: 0;
+}
+.ops .metrics button {
+  display: block;
+  border-top: 3px solid;
+  font-weight: 500;
+  color: #bcbfcb;
+}
+.ops .metrics b {
+  display: block;
+  font-size: 36px;
+  letter-spacing: -1.5px;
+  color: white;
+}
+.ops .panel {
+  margin-bottom: 18px;
+}
+.ops .panel:empty:after {
+  content: "No results";
+  color: #b4b5bf;
+}
+.ops .entry {
+  border-top: 1px solid #303138;
+  padding: 14px 0;
+  gap: 16px;
+}
+.ops .entry:last-child {
+  padding-bottom: 0;
+}
+.ops .entry button.grow {
+  justify-content: flex-start;
+  background: none;
+  padding: 0;
+  font-size: 15px;
+}
+.ops .entry button.grow:hover {
+  color: var(--gold);
+}
+.ops .entry small {
+  font-weight: 400;
+  margin-top: 3px;
+}
+.ops .entry svg {
+  color: var(--gold);
+}
+.ops .meter {
+  margin: 14px 0 20px;
+}
+.ops .meter > div:first-child {
+  display: flex;
+  justify-content: space-between;
+}
+.ops .meter > div:last-child {
+  height: 7px;
+  border-radius: 6px;
+  background: #303139;
+  margin-top: 7px;
+  overflow: hidden;
+}
+.ops .meter i {
+  display: block;
+  height: 100%;
+}
+.ops .indicators {
+  display: flex;
+  gap: 3px;
+}
+.ops .indicators i {
+  height: 15px;
+  width: 6px;
+  border-radius: 3px;
+}
+.ops .filters {
+  margin: 26px 0 18px;
+}
+.ops .filters label,
+.ops dialog input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #18191e;
+  border: 1px solid #3a3c46;
+  border-radius: 10px;
+  padding: 11px 14px;
+  flex: 1;
+  min-width: 200px;
+}
+.ops input {
+  width: 100%;
+  min-width: 0;
+  color: white;
+}
+.ops .detail {
+  border-color: #7b6239;
+}
+.ops .detail code {
+  display: block;
+  margin-bottom: 18px;
+}
+.ops .detail audio {
+  width: 100%;
+  margin: 18px 0;
+}
+.ops .close {
+  float: right;
+}
+.ops .bars {
+  display: flex;
+  align-items: end;
+  min-height: 160px;
+  gap: 1.5%;
+}
+.ops .bars div {
+  flex: 1;
+  text-align: center;
+}
+.ops .bars i {
+  display: block;
+  background: var(--gold);
+  border-radius: 5px 5px 0 0;
+  margin: 6px 0;
+}
+.ops dialog {
+  margin: auto;
+  color: white;
+  width: min(430px, 92vw);
+}
+.ops dialog input {
+  margin-bottom: 20px;
+}
+.ops dialog::backdrop {
+  background: #050509c9;
+}
+.ops dialog .opsrow {
+  justify-content: flex-end;
+}
+.ops.gate {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 25px;
+  text-align: center;
+}
+.ops.gate a {
+  color: var(--gold);
+  margin: 12px;
+}
+@media (max-width: 1000px) {
+  .ops .metrics,
+  .ops .pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ops .pair {
+    display: block;
+  }
+}
+@media (max-width: 800px) {
+  .ops {
+    display: block;
+  }
+  .ops .rail {
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .ops .rail > small {
+    display: none;
+  }
+  .ops .rail > div {
+    display: flex;
+    overflow: auto;
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .ops .rail button {
+    width: auto;
+    flex-shrink: 0;
+  }
+  .ops .rail .back {
+    font-size: 12px;
+    align-self: center;
+    margin: 0;
+  }
+  .ops .workspace {
+    padding: 26px 4vw;
+  }
+  .ops .entry {
+    gap: 9px;
+  }
+  .ops .entry .indicators {
+    display: none;
+  }
+  .ops .metrics {
+    gap: 8px;
+  }
+  .ops .bars small {
+    font-size: 10px;
+  }
+  .ops .rail a {
+    padding: 0;
+    font-size: 15px;
+  }
+}

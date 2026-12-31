@@ -63,3 +63,74 @@ assert.equal((await api(0, "history")).history[0].unread, 0);
 await api(0, "report", { room, seat: song.parts[1].seat, reason: "Spam" });
 await api(0, "report", { room, seat: song.parts[0].seat, reason: "Spam" }, 403);
 console.log("HTTP handoffs, reveal, inbox and report checks passed");
+assert.equal((await fetch(url + "/bands")).status, 200);
+import { DatabaseSync } from "node:sqlite";
+import { writeFileSync, rmSync } from "node:fs";
+const db = new DatabaseSync("data/temporary-test.sqlite");
+const player = (i) =>
+  db
+    .prepare("select id,email from user where email=?")
+    .get("player" + i + rand + "@example.com");
+const owner = player(0).id,
+  target = player(1);
+const adm = (action, id, fields = {}, status = 200) =>
+  post(0, "admin", { action, id, ...fields }, status);
+await post(9, "admin", { action: "overview" }, 401);
+await adm("overview", null, {}, 403);
+db.prepare("INSERT INTO studio_admin VALUES(?)").run(owner);
+await post(2, "admin", { action: "backup", confirm: "BACKUP" }, 403);
+await post(2, "admin", { action: "block", id: owner }, 403);
+const snapshot = await adm("overview");
+assert.equal(snapshot.users.length, 4);
+assert.equal(snapshot.reports.length, 1);
+assert.ok(!isNaN(new Date(snapshot.users[0].joined)));
+assert.equal(snapshot.tracks.length, 4);
+assert.equal((await adm("parts", room)).length, 4);
+await adm("resolve", room, { reporter: owner });
+assert.ok((await adm("overview")).reports[0].reviewed);
+await adm("reopen", room, { reporter: owner });
+await adm("hide", room);
+await api(2, "read", { room }, 404);
+await adm("restore", room);
+await adm("rename", target.id, { name: "Updated" });
+await adm("block", owner, {}, 409);
+await adm("delete", owner, { confirm: player(0).email }, 409);
+await adm("delete", target.id, { confirm: "wrong" }, 409);
+const current = await api(1, "match");
+const draft = (await adm("overview")).tracks.find((t) => !t.done);
+await adm("release", current.room, { uid: target.id, until: draft.until }, 409);
+await adm("block", target.id);
+await api(1, "history", {}, 403);
+await adm("unblock", target.id);
+assert.equal((await api(1, "history")).history.length, 1);
+await adm("backup", null, {}, 400);
+const download = await fetch(url + "/api/admin", {
+  method: "POST",
+  headers: {
+    origin: url,
+    "Content-Type": "application/json",
+    cookie: cookies[0],
+  },
+  body: JSON.stringify({ action: "backup", confirm: "BACKUP" }),
+});
+assert.equal(download.status, 200);
+const file = "data/test-" + rand + ".sqlite";
+writeFileSync(file, new Uint8Array(await download.arrayBuffer()));
+const copy = new DatabaseSync(file, { readOnly: true });
+assert.equal(
+  copy.prepare("PRAGMA integrity_check").get().integrity_check,
+  "ok",
+);
+assert.equal(copy.prepare("SELECT count(*) AS n FROM user").get().n, 4);
+copy.close();
+for (const ext of ["", "-wal", "-shm"]) rmSync(file + ext, { force: true });
+await adm("delete", target.id, { confirm: target.email });
+await api(1, "history", {}, 401);
+assert.equal((await api(3, "read", { room })).parts.length, 4);
+assert.equal((await adm("overview")).users.length, 3);
+db.exec("DELETE FROM studio_admin");
+await adm("overview", null, {}, 403);
+db.close();
+console.log(
+  "Admin access, moderation, protected users, backup integrity, deletion, replay and revocation passed.",
+);
