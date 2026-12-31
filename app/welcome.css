@@ -365,21 +365,6 @@ button.sun:hover:not(:disabled) {
 .lobby .eyebrow {
   margin-bottom: 15px;
 }
-.practiceRow {
-  display: grid;
-  grid-template-columns: 52px repeat(8, 1fr);
-  gap: 5px;
-  align-items: center;
-}
-.lesson .practiceRow button:not(.close) {
-  min-height: 32px;
-}
-.practiceRow .cursor {
-  outline: 2px solid white;
-}
-.lesson > .gold {
-  margin: 18px 0 !important;
-}
 .toast {
   position: fixed;
   right: 18px;

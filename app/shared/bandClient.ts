@@ -1,0 +1,47 @@
+import type { Note } from "../store";
+type Part = { seat: number; done: boolean; preset: number; notes: Note[] };
+export type Band = {
+  room: string;
+  pool: boolean;
+  parts: Part[];
+  mine: number;
+  locked: boolean;
+  waiting: boolean;
+  composing: boolean;
+  lease: string;
+  rev: number;
+  finished: number;
+};
+export type Item = {
+  updated: number;
+  unread: number;
+  room: string;
+  pool: number;
+  seat: number;
+  done: number;
+  finished: number;
+  players: number;
+};
+export async function call(action: string, fields: object = {}) {
+  const response = await fetch("/api/bands", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, ...fields }),
+    signal: AbortSignal.timeout(12000),
+  });
+  if (response.status === 401) throw new Error("Sign in to join.");
+  if (!response.headers.get("content-type")?.includes("json"))
+    throw new Error("Band service unavailable. Try again.");
+  const data = (await response.json()) as Band & {
+    error?: string;
+    history: Item[];
+    available?: boolean;
+    subscribed?: boolean;
+  };
+  if (!response.ok) throw new Error(data.error || "Could not connect.");
+  return data;
+}
+
+export function songURL(room: string) {
+  return "/multiplayer?band=" + encodeURIComponent(room);
+}

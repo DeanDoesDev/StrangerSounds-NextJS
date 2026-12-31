@@ -1,0 +1,1208 @@
+"use client";
+import type { Band } from "./bandClient";
+import type { ReactNode } from "react";
+import { useState, useRef, useEffect, CSSProperties } from "react";
+import {
+  Drum,
+  Guitar,
+  Piano,
+  AudioWaveform,
+  Play,
+  Pause,
+  Square,
+  Download,
+  Undo2,
+  Redo2,
+  Copy,
+  ClipboardPaste,
+  Trash2,
+  Eye,
+  EyeOff,
+  Check,
+  Repeat2,
+  LockKeyhole,
+  Volume2,
+  ChevronDown,
+  SlidersHorizontal,
+  Headphones,
+  ChevronUp,
+  CaseSensitive,
+  MousePointer2,
+  Pencil,
+} from "lucide-react";
+import { useStudio, colors, names, drums, presets, Note, Song } from "../store";
+import * as audio from "../audio";
+const icons = [Drum, AudioWaveform, Piano, Guitar];
+const accent = (i: number) => ({ "--accent": colors[i] }) as CSSProperties;
+const pitchName = (p: number) =>
+  ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"][p % 12] +
+  (Math.floor(p / 12) - 1);
+type Selection = {
+  idx: number;
+  bar: number;
+  start: number;
+  end: number;
+  low: number;
+  high: number;
+};
+const pad = (n: number) => String(n).padStart(2, "0");
+function Wave({ i }: { i: number }) {
+  return (
+    <svg className="wave" viewBox="0 0 88 30" aria-hidden>
+      {Array.from({ length: 30 }, (_, j) => {
+        const y = Math.round(
+          Math.abs(Math.cos(j * 0.72 + i) * Math.sin(j * 0.23 + i + 1)) * 12 +
+            1,
+        );
+        return (
+          <path
+            key={j}
+            d={"M" + (1 + j * 3) + " " + (15 - y) + "v" + 2 * y}
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+          />
+        );
+      })}
+    </svg>
+  );
+}
+function DrumIcon({ p }: { p: number }) {
+  return (
+    <svg
+      width="19"
+      height="19"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {p === 0 ? (
+        <>
+          <circle cx="12" cy="12" r="8" />
+          <circle cx="12" cy="12" r="5" />
+          <path d="M5 16l-2 5m16-5 2 5" />
+        </>
+      ) : p === 2 ? (
+        <path d="M5 11l6 6m-3-8 6 6m-3-8 6 6m-3-8 6 6q3 4-2 9t-10 0L3 15q-2-4 2-4M3 7 1 5m5 0L5 2m4 2V1" />
+      ) : [3, 4, 5, 10, 11, 12].includes(p) ? (
+        <>
+          <path d="M12 3v18m-4 0 4-4 4 4M2 9q10-5 20 0Z" />
+          {p < 6 && <path d={"M2 " + [11, 15, 12][p - 3] + "h20"} />}
+        </>
+      ) : p === 13 ? (
+        <path d="M3 16 16 3l5 5-13 13zM6 13l5 5m2-12 5 5" />
+      ) : p === 14 ? (
+        <path d="M7 5h10l4 14H3zM5 16h14M10 5V2h4v3" />
+      ) : (
+        <>
+          <ellipse cx="12" cy="8" rx="9" ry="4" />
+          <path d="M3 8v7c0 6 18 6 18 0V8M8 12v6m8-6v6" />
+        </>
+      )}
+    </svg>
+  );
+}
+type EditorProps = {
+  idx: number;
+  select: (i: number) => void;
+  panel: ReactNode;
+  toast?: ReactNode;
+  modal?: ReactNode;
+  band?: Band;
+  loading?: boolean;
+  saved?: boolean;
+  saveStatus?: string;
+};
+export default function Editor({
+  idx,
+  select,
+  panel,
+  toast,
+  modal,
+  band,
+  loading = false,
+  saved = false,
+  saveStatus,
+}: EditorProps) {
+  const { song, edit, back, forward, undo } = useStudio();
+  const [bar, setBar] = useState(0),
+    [pos, seek] = useState(-1),
+    [playing, run] = useState(false);
+  const [ghost, show] = useState(true),
+    [clip, copy] = useState<{
+      idx: number;
+      notes: Note[];
+      section?: boolean;
+    }>();
+  const clipboardRef = useRef<typeof clip>(undefined);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const selecting = useRef<Selection | null>(null);
+  const [showNoteNames, setShowNoteNames] = useState(true);
+  const [oct, shift] = useState([0, 0, 0, 0]),
+    [busy, wait] = useState(false),
+    [msg, say] = useState("");
+  const drag = useRef<{
+    step: number;
+    pitch: number;
+    erase: boolean;
+    last: number;
+  } | null>(null);
+  const resize = useRef<{
+    id: number;
+    track: number;
+    pitch: number;
+    start: number;
+    x: number;
+    original: number;
+    last: number;
+    width: number;
+    limit: number;
+    recorded: boolean;
+  } | null>(null);
+  const locked = !!band && (band.locked || band.mine !== idx || loading);
+  const track = song.tracks[idx],
+    offset = bar * 16,
+    base = [0, 24, 48, 60][idx] + 12 * oct[idx];
+  const rows = Array.from({ length: idx ? 25 : 16 }, (_, j) =>
+    idx ? base + 24 - j : j,
+  );
+  const change = (fn: (t: Song["tracks"][number]) => void, record = true) =>
+    !locked && edit((s) => fn(s.tracks[idx]), record);
+  useEffect(() => {
+    const unsub = useStudio.subscribe(({ song }) => {
+      audio.sync();
+      setBar((n) => Math.min(n, song.bars - 1));
+    });
+    const release = () => {
+      resize.current = null;
+      drag.current = null;
+      selecting.current = null;
+    };
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    return () => {
+      unsub();
+      audio.stop(true);
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+    };
+  }, []);
+  useEffect(() => {
+    if (msg) {
+      const id = setTimeout(() => say(""), 2200);
+      return () => clearTimeout(id);
+    }
+  }, [msg]);
+  const [loop, setLoop] = useState<number | null>(null);
+  const [layer, setLayer] = useState(0);
+  const order = useRef<number[]>([]);
+  function halt(reset = true) {
+    audio.stop(reset);
+    run(false);
+    if (reset) {
+      setLoop(null);
+      setLayer(0);
+      order.current = [];
+      seek(-1);
+      setBar(0);
+    }
+  }
+  function toggle(reveal = false) {
+    if (reveal && band?.finished === 4) {
+      halt();
+      order.current = band.parts.map((p) => p.seat);
+      edit(
+        (s) =>
+          s.tracks.forEach((t) => {
+            t.mute = false;
+            t.solo = false;
+          }),
+        false,
+      );
+    } else if (playing) return halt(false);
+    launch(reveal ? null : loop);
+  }
+  function launch(range: number | null) {
+    run(true);
+    audio
+      .start(
+        (n, layer) => {
+          setLayer(layer);
+          seek(n);
+          setBar(Math.floor(n / 16));
+        },
+        order.current,
+        range,
+      )
+      .catch(() => {
+        halt();
+        say("Audio unavailable. Try reopening in Chrome.");
+      });
+  }
+  function reposition(n: number, range: number | null) {
+    if (playing) audio.stop(false);
+    order.current = [];
+    setLayer(0);
+    setLoop(range);
+    setBar(Math.floor(n / 16));
+    seek(n);
+    audio.cue(n);
+    if (playing) launch(range);
+  }
+  function pickBar(j: number) {
+    reposition(j * 16, loop === null ? null : j);
+  }
+  function scrub(e: React.PointerEvent<HTMLDivElement>) {
+    if (playing) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const j = Math.max(
+      0,
+      Math.min(15, Math.floor((16 * (e.clientX - r.left)) / r.width)),
+    );
+    reposition(offset + j, loop);
+  }
+  useEffect(() => {
+    setSelection(null);
+    selecting.current = null;
+  }, [idx, bar, locked]);
+  const activeSelection =
+    selection?.idx === idx && selection.bar === bar ? selection : null;
+  const isSelected = (a: Note) =>
+    !!activeSelection &&
+    a.pitch >= activeSelection.low &&
+    a.pitch <= activeSelection.high &&
+    a.step <= activeSelection.end &&
+    a.step + a.length > activeSelection.start;
+  const selectedNotes = track.notes.filter(isSelected);
+  function beginSelection(pitch: number, step: number) {
+    if (locked) return;
+    drag.current = null;
+    const next = { idx, bar, start: step, end: step, low: pitch, high: pitch };
+    selecting.current = next;
+    setSelection(next);
+  }
+  function extendSelection(e: React.PointerEvent<HTMLDivElement>) {
+    const anchor = selecting.current;
+    if (!anchor || anchor.idx !== idx || anchor.bar !== bar) return;
+    const cell = document
+      .elementFromPoint(e.clientX, e.clientY)
+      ?.closest<HTMLElement>("[data-note-step]");
+    if (!cell || !e.currentTarget.contains(cell)) return;
+    const step = Number(cell.dataset.noteStep);
+    const pitch = Number(cell.dataset.notePitch);
+    setSelection({
+      ...anchor,
+      start: Math.min(anchor.start, step),
+      end: Math.max(anchor.start, step),
+      low: Math.min(anchor.low, pitch),
+      high: Math.max(anchor.low, pitch),
+    });
+  }
+  function clearNotes() {
+    if (locked) return;
+    if (activeSelection) {
+      if (selectedNotes.length)
+        change((t) => {
+          t.notes = t.notes.filter((a) => !isSelected(a));
+        });
+      setSelection(null);
+      say(`${selectedNotes.length} notes deleted`);
+    } else {
+      change((t) => {
+        t.notes = t.notes.filter((a) => !inside(a));
+      });
+    }
+  }
+  const inside = (a: Note) => a.step >= offset && a.step < offset + 16;
+  function duplicate() {
+    if (locked) return;
+    const notes = activeSelection ? selectedNotes : track.notes.filter(inside);
+    if (!notes.length) {
+      say("No notes to copy");
+      return;
+    }
+    const origin = activeSelection
+      ? Math.min(...notes.map((a) => a.step))
+      : offset;
+    const next = {
+      idx,
+      section: !!activeSelection,
+      notes: notes.map((a) => ({ ...a, step: a.step - origin })),
+    };
+    clipboardRef.current = next;
+    copy(next);
+    setSelection(null);
+    selecting.current = null;
+    say(`${notes.length} notes copied · Choose a destination`);
+  }
+  function paste() {
+    if (locked) return;
+    const data = clipboardRef.current;
+    if (!data || data.idx !== idx) {
+      say("Copy notes from this instrument first");
+      return;
+    }
+    const origin = data.section
+      ? (activeSelection?.start ??
+        (pos >= offset && pos < offset + 16 ? pos : offset))
+      : offset;
+    const end = song.bars * 16;
+    const incoming = data.notes
+      .map((a) => ({
+        ...a,
+        step: origin + a.step,
+        length: Math.min(a.length, end - origin - a.step),
+      }))
+      .filter((a) => a.length > 0);
+    if (!incoming.length) {
+      say("No room to paste notes here");
+      return;
+    }
+    change((t) => {
+      t.notes = [
+        ...t.notes.filter(
+          (a) =>
+            (data.section || !inside(a)) &&
+            !incoming.some(
+              (b) =>
+                a.pitch === b.pitch &&
+                a.step < b.step + b.length &&
+                b.step < a.step + a.length,
+            ),
+        ),
+        ...incoming,
+      ];
+    });
+    setSelection(null);
+    selecting.current = null;
+    say(
+      `${incoming.length} notes pasted · Bar ${Math.floor(origin / 16) + 1}, step ${(origin % 16) + 1}`,
+    );
+  }
+  useEffect(() => {
+    function keys(e: KeyboardEvent) {
+      if (modal || loading) return;
+      if (
+        (e.target as HTMLElement)?.closest(
+          "input, select, textarea, [contenteditable=true]",
+        )
+      )
+        return;
+      if (
+        !playing &&
+        ["ArrowLeft", "ArrowRight"].includes(e.key) &&
+        !e.metaKey &&
+        !e.ctrlKey
+      ) {
+        e.preventDefault();
+        const base = loop === null ? 0 : loop * 16;
+        const end = loop === null ? song.bars * 16 - 1 : base + 15;
+        reposition(
+          Math.max(
+            base,
+            Math.min(
+              end,
+              (pos < 0 ? offset : pos) + (e.key === "ArrowLeft" ? -1 : 1),
+            ),
+          ),
+          loop,
+        );
+        return;
+      }
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (!e.repeat) toggle();
+      }
+      if (e.key === "Escape") {
+        setSelection(null);
+        selecting.current = null;
+        return;
+      }
+      if (
+        activeSelection &&
+        ["Delete", "Backspace"].includes(e.key) &&
+        !locked
+      ) {
+        e.preventDefault();
+        clearNotes();
+        return;
+      }
+      if (e.ctrlKey || e.metaKey) {
+        const k = e.key.toLowerCase();
+        if (k === "z") {
+          e.preventDefault();
+          if (!locked) undo(e.shiftKey);
+        }
+        if (k === "a" && !locked) {
+          e.preventDefault();
+          setSelection({
+            idx,
+            bar,
+            start: offset,
+            end: offset + 15,
+            low: 0,
+            high: 127,
+          });
+        }
+        if (k === "c" && !locked) {
+          e.preventDefault();
+          duplicate();
+        }
+        if (k === "v" && !locked) {
+          e.preventDefault();
+          paste();
+        }
+      }
+    }
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  });
+  function grabEnd(e: React.PointerEvent<HTMLButtonElement>, note: Note) {
+    const row = e.currentTarget.parentElement!;
+    const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+    const boundary = (Math.floor(note.step / 16) + 1) * 16;
+    // Never overwrite the next note on this pitch. Preserve existing cross-bar pastes.
+    const limit = track.notes.reduce(
+      (end, n) =>
+        n.pitch === note.pitch && n.step > note.step
+          ? Math.min(end, n.step)
+          : end,
+      Math.max(boundary, note.step + note.length),
+    );
+    resize.current = {
+      id: e.pointerId,
+      track: idx,
+      pitch: note.pitch,
+      start: note.step,
+      x: e.clientX,
+      original: note.length,
+      last: note.length,
+      width: (row.getBoundingClientRect().width + gap) / 16,
+      limit: limit - note.step,
+      recorded: false,
+    };
+    drag.current = null;
+    selecting.current = null;
+  }
+  function resizeTo(e: React.PointerEvent<HTMLDivElement>) {
+    const d = resize.current;
+    if (!d || locked || d.track !== idx || d.id !== e.pointerId) return;
+    const length = Math.min(
+      d.limit,
+      Math.max(1, d.original + Math.round((e.clientX - d.x) / d.width)),
+    );
+    if (length === d.last) return;
+    change((t) => {
+      const note = t.notes.find(
+        (n) => n.pitch === d.pitch && n.step === d.start,
+      );
+      if (note) note.length = length;
+    }, !d.recorded);
+    d.last = length;
+    d.recorded = true;
+  }
+  function down(pitch: number, step: number) {
+    if (locked) return;
+    const found = track.notes.find(
+      (a) => a.pitch === pitch && step >= a.step && step < a.step + a.length,
+    );
+    drag.current = { pitch, step, erase: !!found, last: step };
+    change((t) => {
+      if (found)
+        t.notes = t.notes.filter(
+          (a) => a.pitch !== pitch || a.step !== found.step,
+        );
+      else t.notes.push({ pitch, step, length: 1 });
+    });
+    if (!found && !playing) audio.preview(idx, pitch);
+  }
+  function move(step: number) {
+    const d = drag.current;
+    if (!d || step === d.last || step < offset || step >= offset + 16) return;
+    const low = Math.min(d.step, step),
+      high = Math.max(d.step, step);
+    change((t) => {
+      t.notes = t.notes.filter(
+        (a) => a.pitch !== d.pitch || a.step > high || a.step + a.length <= low,
+      );
+      if (!d.erase) {
+        if (idx)
+          t.notes.push({ pitch: d.pitch, step: low, length: high - low + 1 });
+        else
+          for (let j = low; j <= high; j++)
+            t.notes.push({ pitch: d.pitch, step: j, length: 1 });
+      }
+    }, false);
+    d.last = step;
+  }
+
+  const playingStep = pos - offset;
+  const position = pos < 0 ? offset : pos;
+  return (
+    <main style={accent(idx)}>
+      <header>
+        <div className="brand">
+          <span>
+            <AudioWaveform size={24} strokeWidth={2.8} />
+          </span>
+          StrangerSounds
+        </div>
+        <div className="transport">
+          <button title="Stop and rewind" onClick={() => halt()}>
+            <Square size={15} fill="currentColor" />
+          </button>
+          <button
+            className="play"
+            title={playing ? "Pause" : "Play"}
+            onClick={() => toggle()}
+          >
+            {playing ? (
+              <Pause fill="currentColor" />
+            ) : (
+              <Play fill="currentColor" />
+            )}
+          </button>
+          <div className="count">
+            {pad(1 + Math.floor(position / 16))}
+            <i>.</i>
+            {pad(1 + Math.floor((position % 16) / 4))}
+            <i>.</i>
+            {pad((position % 4) + 1)}
+          </div>
+          <label className="bpm">
+            <input
+              aria-label="Tempo"
+              disabled={!!band}
+              type="number"
+              min={50}
+              max={220}
+              key={song.bpm}
+              defaultValue={song.bpm}
+              onFocus={(e) => e.target.select()}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.currentTarget.blur();
+              }}
+              onBlur={(e) => {
+                e.target.value = String(
+                  Math.min(220, Math.max(50, +e.target.value)),
+                );
+                edit((s) => (s.bpm = +e.target.value));
+              }}
+            />{" "}
+            BPM
+          </label>
+          <span className="meter">4/4</span>
+        </div>
+        <div className="actions">
+          <small>
+            {band ? (
+              band.locked ? (
+                "Listening"
+              ) : (
+                "Band mode"
+              )
+            ) : saveStatus ? (
+              saveStatus
+            ) : saved ? (
+              <>
+                <Check size={15} /> Saved locally
+              </>
+            ) : (
+              "Session only"
+            )}
+          </small>
+          <button
+            className="box export"
+            disabled={busy}
+            onClick={async () => {
+              wait(true);
+              try {
+                await audio.exportWav();
+              } catch {
+                say("Could not export WAV");
+              } finally {
+                wait(false);
+              }
+            }}
+          >
+            <Download />
+            {busy ? "Rendering…" : "Export WAV"}
+          </button>
+        </div>
+      </header>
+      {panel}
+      {toast}
+      {modal}
+      <div className="workspace">
+        <aside>
+          <div className="section">
+            <SlidersHorizontal /> Mixer <b>04</b>
+          </div>
+          {song.tracks.map((t, i) => {
+            const Icon = icons[i];
+            return (
+              <article
+                key={i}
+                className={idx === i ? "selected" : ""}
+                style={accent(i)}
+              >
+                <button
+                  className="track"
+                  onClick={() => {
+                    drag.current = null;
+                    select(i);
+                  }}
+                >
+                  <span>
+                    <Icon size={22} />
+                  </span>
+                  <strong>
+                    {names[i]}
+                    {band && (band.locked || i !== band.mine) && (
+                      <LockKeyhole
+                        className="trackLock"
+                        aria-label="Read only"
+                      />
+                    )}
+                    <small>{presets[i][t.preset]}</small>
+                  </strong>
+                  <Wave i={i} />
+                </button>
+                <div className="mix">
+                  {(["mute", "solo"] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      aria-pressed={t[mode]}
+                      title={mode + " " + names[i]}
+                      onClick={() =>
+                        edit((s) => (s.tracks[i][mode] = !t[mode]))
+                      }
+                    >
+                      {mode[0].toUpperCase()}
+                    </button>
+                  ))}
+                  <Volume2 />
+                  <input
+                    aria-label={names[i] + " volume"}
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={t.volume}
+                    style={{
+                      background:
+                        "linear-gradient(to right,var(--accent) " +
+                        t.volume +
+                        "%, #3c4049 0)",
+                    }}
+                    onChange={(e) =>
+                      edit((s) => (s.tracks[i].volume = +e.target.value), false)
+                    }
+                  />
+                  <small>{t.volume}</small>
+                </div>
+              </article>
+            );
+          })}
+          <div className="headphones">
+            <Headphones /> Headphones recommended
+          </div>
+        </aside>
+        <section className={locked ? "readonly" : ""}>
+          {band && (
+            <div className="partinfo">
+              {band.finished === 4 ? (
+                <div className="reveal">
+                  <button className="box" onClick={() => toggle(true)}>
+                    ▶ Play in order
+                  </button>
+                  {band.parts.map((p, i) => (
+                    <span
+                      key={p.seat}
+                      style={{
+                        color: colors[p.seat],
+                        opacity: layer && i >= layer ? 0.4 : 1,
+                      }}
+                    >
+                      {i + 1}. {names[p.seat]}
+                    </span>
+                  ))}
+                  {layer > 0 && (
+                    <button className="box" onClick={() => halt()}>
+                      End reveal
+                    </button>
+                  )}
+                </div>
+              ) : band.waiting ? (
+                "Another player is finishing their turn."
+              ) : band.locked ? (
+                "Your part is locked. Later contributions stay hidden until the fourth player submits."
+              ) : locked ? (
+                "Listening to " +
+                names[idx] +
+                " · Select " +
+                names[band.mine] +
+                " to edit your part."
+              ) : (
+                "You’re on " +
+                names[idx] +
+                ". Only you hear your draft. Submit when you’re ready."
+              )}
+            </div>
+          )}
+          {locked && band && (
+            <div className="readNotice" role="status">
+              <LockKeyhole size={18} />
+              <strong>View only</strong>
+              <span>
+                {band.locked
+                  ? "Submitted tracks are locked."
+                  : names[idx] + " belongs to another player."}
+              </span>
+              {!band.locked && (
+                <button onClick={() => select(band.mine)}>
+                  Edit my {names[band.mine]}
+                </button>
+              )}
+            </div>
+          )}
+          <div className="tools">
+            <h1>{idx ? names[idx] + " roll" : "Drum sequencer"}</h1>
+            <label className="box preset">
+              <span />
+              {presets[idx][track.preset]}
+              <ChevronDown />
+              <select
+                aria-label="Sound preset"
+                disabled={locked}
+                value={track.preset}
+                onChange={(e) => change((t) => (t.preset = +e.target.value))}
+              >
+                {presets[idx].map((item, j) => (
+                  <option key={item} value={j}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="buttons">
+              <button
+                title="Undo"
+                disabled={locked || !back.length}
+                onClick={() => undo()}
+              >
+                <Undo2 />
+              </button>
+              <button
+                title="Redo"
+                disabled={locked || !forward.length}
+                onClick={() => undo(true)}
+              >
+                <Redo2 />
+              </button>
+              <em />
+              <button
+                title={
+                  selectMode ? "Draw mode" : "Select mode (or Shift + drag)"
+                }
+                aria-label="Select mode"
+                aria-pressed={selectMode}
+                disabled={locked}
+                onClick={() => {
+                  setSelectMode((v) => !v);
+                  setSelection(null);
+                }}
+                style={
+                  selectMode
+                    ? { color: "var(--accent)", background: "#ffffff18" }
+                    : undefined
+                }
+              >
+                {selectMode ? <MousePointer2 /> : <Pencil />}
+              </button>
+              <button
+                title={
+                  activeSelection ? "Copy selected notes" : "Copy track bar"
+                }
+                disabled={locked}
+                onClick={duplicate}
+              >
+                <Copy />
+              </button>
+              <button
+                title={
+                  clip?.section
+                    ? "Paste at selection or playhead"
+                    : "Paste track bar"
+                }
+                disabled={locked || idx !== clip?.idx || !clip.notes.length}
+                onClick={paste}
+              >
+                <ClipboardPaste />
+              </button>
+              <button
+                title={
+                  activeSelection ? "Delete selected notes" : "Clear track bar"
+                }
+                disabled={locked}
+                onClick={clearNotes}
+              >
+                <Trash2 />
+              </button>
+            </div>
+          </div>
+          <div className="timeline">
+            <button
+              className="box loopButton"
+              aria-pressed={loop !== null}
+              title="Repeat just the current bar. Export always includes the full song."
+              onClick={() =>
+                reposition(pos < 0 ? offset : pos, loop === null ? bar : null)
+              }
+            >
+              <Repeat2 />
+              {loop === null ? "Loop this bar" : "Looping bar " + (loop + 1)}
+            </button>
+            <div className="tabs">
+              {Array.from({ length: song.bars }, (_, j) => (
+                <button
+                  key={j}
+                  aria-pressed={bar === j}
+                  onClick={() => pickBar(j)}
+                >
+                  Bar {j + 1}
+                </button>
+              ))}
+            </div>
+            <button
+              className="ghost"
+              aria-pressed={ghost}
+              onClick={() => show(!ghost)}
+            >
+              {ghost ? <Eye /> : <EyeOff />}Ghost notes
+            </button>
+            {idx !== 0 && (
+              <button
+                className="ghost"
+                aria-pressed={showNoteNames}
+                title={showNoteNames ? "Hide note names" : "Show note names"}
+                onClick={() => setShowNoteNames((prev) => !prev)}
+              >
+                <CaseSensitive />
+                Note names
+              </button>
+            )}
+          </div>
+          <div className="scroller">
+            <div
+              className={"gridwrap " + (idx ? "pitched" : "")}
+              onPointerMove={extendSelection}
+              style={{ touchAction: selectMode ? "none" : undefined }}
+            >
+              <div className="line ruler">
+                <div className="label">
+                  {idx ? (
+                    <>
+                      {[-1, 1].map((n) => (
+                        <button
+                          key={n}
+                          title={"Octave " + (n === 1 ? "up" : "down")}
+                          disabled={base + n * 12 < 12 || base + n * 12 > 96}
+                          onClick={() =>
+                            shift((o) =>
+                              o.map((x, i) => (idx === i ? x + n : x)),
+                            )
+                          }
+                        >
+                          {n === 1 ? <ChevronUp /> : <ChevronDown />}
+                        </button>
+                      ))}
+                      Octave
+                    </>
+                  ) : (
+                    "SOUND"
+                  )}
+                </div>
+                <div
+                  className="steps scrub"
+                  title={
+                    playing
+                      ? "Pause to move the playhead"
+                      : "Click or drag to move the playhead"
+                  }
+                  onPointerDown={(e) => {
+                    if (e.button === 0 && !playing) {
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      scrub(e);
+                    }
+                  }}
+                  onPointerMove={(e) => {
+                    if (e.currentTarget.hasPointerCapture(e.pointerId))
+                      scrub(e);
+                  }}
+                >
+                  {Array.from({ length: 16 }, (_, j) => (
+                    <button
+                      type="button"
+                      disabled={playing}
+                      onClick={() => reposition(offset + j, loop)}
+                      aria-label={`Bar ${bar + 1} step ${j + 1}`}
+                      aria-current={j === playingStep ? "step" : undefined}
+                      className={j === playingStep ? "current" : ""}
+                      key={j}
+                    >
+                      {j % 4
+                        ? ["", "e", "&", "a"][j % 4]
+                        : 1 + Math.floor(j / 4)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {ghost &&
+                song.tracks.map(
+                  (t, i) =>
+                    i !== idx &&
+                    t.notes.some(inside) && (
+                      <div
+                        className="line hint"
+                        key={"ref" + i}
+                        style={accent(i)}
+                      >
+                        <div className="label">
+                          <Eye />
+                          {i === 0 ? "Kick" : names[i]}
+                        </div>
+                        <div className="steps">
+                          {Array.from({ length: 16 }, (_, j) => (
+                            <span
+                              key={j}
+                              style={{
+                                background: t.notes.some(
+                                  (a) =>
+                                    (i !== 0 || a.pitch === 0) &&
+                                    a.step <= offset + j &&
+                                    a.step + a.length > offset + j,
+                                )
+                                  ? "var(--accent)"
+                                  : "#2c3039",
+                              }}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    ),
+                )}
+              {rows.map((p) => {
+                const other = song.tracks.flatMap((t, i) =>
+                  i === idx || !ghost
+                    ? []
+                    : t.notes
+                        .filter((a) => inside(a) && idx && i && a.pitch === p)
+                        .map((a) => ({ ...a, i })),
+                );
+                return (
+                  <div
+                    key={p}
+                    className={
+                      "line " +
+                      (idx && pitchName(p).includes("♯") ? "sharp" : "")
+                    }
+                  >
+                    <button
+                      className="label"
+                      aria-label={idx ? pitchName(p) : drums[p]}
+                      onClick={() => audio.preview(idx, p)}
+                    >
+                      {idx ? (
+                        showNoteNames ? (
+                          pitchName(p)
+                        ) : null
+                      ) : (
+                        <>
+                          <DrumIcon p={p} />
+                          {drums[p]}
+                        </>
+                      )}
+                    </button>
+                    <div
+                      className="steps"
+                      onPointerMove={(e) => {
+                        if (selecting.current) return;
+                        if (resize.current) {
+                          resizeTo(e);
+                          return;
+                        }
+                        const r = e.currentTarget.getBoundingClientRect();
+                        move(
+                          offset +
+                            Math.floor((16 * (e.clientX - r.left)) / r.width),
+                        );
+                      }}
+                    >
+                      {Array.from({ length: 16 }, (_, j) => {
+                        const step = j + offset,
+                          note = track.notes.find(
+                            (a) =>
+                              a.pitch === p &&
+                              step >= a.step &&
+                              step < a.step + a.length,
+                          );
+                        const handle =
+                          !!idx &&
+                          !locked &&
+                          !selectMode &&
+                          note &&
+                          step === note.step + note.length - 1;
+                        return (
+                          <button
+                            key={j}
+                            aria-label={
+                              (idx ? pitchName(p) : drums[p]) +
+                              " step " +
+                              (j + 1)
+                            }
+                            data-note-step={step}
+                            title={
+                              handle
+                                ? "Drag the right edge to resize · Click the note to delete"
+                                : undefined
+                            }
+                            data-note-pitch={p}
+                            aria-pressed={!!note}
+                            style={{
+                              position: "relative",
+                              ...(note && isSelected(note)
+                                ? {
+                                    outline: "2px solid white",
+                                    outlineOffset: "-2px",
+                                  }
+                                : activeSelection &&
+                                    p >= activeSelection.low &&
+                                    p <= activeSelection.high &&
+                                    step >= activeSelection.start &&
+                                    step <= activeSelection.end
+                                  ? {
+                                      boxShadow:
+                                        "inset 0 0 0 1px var(--accent)",
+                                      backgroundColor: "#ffffff18",
+                                    }
+                                  : {}),
+                            }}
+                            className={
+                              (playingStep === j ? "current " : "") +
+                              (note ? "lit " : "") +
+                              (note && note.step < step ? "joined" : "")
+                            }
+                            disabled={locked}
+                            onPointerDown={(e) => {
+                              if (e.button !== 0 || !e.isPrimary) return;
+                              e.currentTarget.parentElement!.setPointerCapture(
+                                e.pointerId,
+                              );
+                              if (selectMode || e.shiftKey) {
+                                e.preventDefault();
+                                e.currentTarget.focus({ preventScroll: true });
+                                beginSelection(p, step);
+                              } else if (
+                                handle &&
+                                note &&
+                                (e.target as HTMLElement).closest(
+                                  "[data-resize]",
+                                )
+                              ) {
+                                e.preventDefault();
+                                grabEnd(e, note);
+                              } else {
+                                setSelection(null);
+                                down(p, step);
+                              }
+                            }}
+                            onClick={(e) => {
+                              if (e.detail === 0) {
+                                if (selectMode || e.shiftKey) {
+                                  beginSelection(p, step);
+                                  selecting.current = null;
+                                } else {
+                                  setSelection(null);
+                                  down(p, step);
+                                  drag.current = null;
+                                }
+                              }
+                            }}
+                          >
+                            {handle && (
+                              <span
+                                data-resize=""
+                                aria-hidden="true"
+                                style={{
+                                  position: "absolute",
+                                  right: 0,
+                                  top: 0,
+                                  bottom: 0,
+                                  width: "min(36%,13px)",
+                                  cursor: "ew-resize",
+                                  display: "grid",
+                                  placeItems: "center",
+                                  touchAction: "none",
+                                }}
+                              >
+                                <span
+                                  style={{
+                                    borderRadius: 3,
+                                    width: 3,
+                                    height: "62%",
+                                    background: "#11131b99",
+                                    pointerEvents: "none",
+                                  }}
+                                />
+                              </span>
+                            )}
+                            {other
+                              .filter(
+                                (a) =>
+                                  step >= a.step && step < a.step + a.length,
+                              )
+                              .map((a, l) => (
+                                <i
+                                  key={l}
+                                  style={{ background: colors[a.i] }}
+                                />
+                              ))}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          <footer>
+            <span>
+              {playing
+                ? "Pause to seek"
+                : "Click or drag the beat ruler to seek"}
+            </span>
+            <span>
+              {activeSelection
+                ? `${selectedNotes.length} notes selected · Esc to clear`
+                : selectMode
+                  ? "Drag to select · Click a destination to paste"
+                  : idx
+                    ? "Drag right edge to resize · Shift + drag to select"
+                    : "Drag to paint · Shift + drag to select"}
+            </span>
+            <span>
+              <kbd>Space</kbd> Play / pause
+            </span>
+            <span>1/16 grid</span>
+          </footer>
+        </section>
+      </div>
+      {msg && <output>{msg}</output>}
+    </main>
+  );
+}

@@ -1,0 +1,7 @@
+.matchPage {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: radial-gradient(ellipse at top, #25212a, transparent 75%);
+}

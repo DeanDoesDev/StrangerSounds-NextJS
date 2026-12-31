@@ -41,7 +41,7 @@ export async function announce(room: string, author: string) {
       await send(
         String(r.email),
         "Your band finished a song",
-        `All four parts are in. Play them in order at ${base}/?band=${room}\n\nTo turn off these messages, open My bands and choose Stop completion emails.`,
+        `All four parts are in. Play them in order at ${base}/multiplayer?band=${room}\n\nTo turn off these messages, open My bands and choose Stop completion emails.`,
         room + "-" + r.id,
       );
     } catch {

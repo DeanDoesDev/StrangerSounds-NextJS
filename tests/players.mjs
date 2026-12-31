@@ -63,7 +63,28 @@ assert.equal((await api(0, "history")).history[0].unread, 0);
 await api(0, "report", { room, seat: song.parts[1].seat, reason: "Spam" });
 await api(0, "report", { room, seat: song.parts[0].seat, reason: "Spam" }, 403);
 console.log("HTTP handoffs, reveal, inbox and report checks passed");
-assert.equal((await fetch(url + "/bands")).status, 200);
+// Every screen is independently addressable. Old My Bands bookmarks remain valid.
+for (const path of [
+  "/",
+  "/solo",
+  "/tutorial",
+  "/dashboard",
+  "/multiplayer",
+  "/multiplayer?band=" + room,
+  "/admin",
+]) {
+  const response = await fetch(url + path, { redirect: "manual" });
+  assert.equal(response.status, 200, path);
+  assert.match(response.headers.get("content-type"), /text\/html/);
+  const html = await response.text();
+  if (path === "/tutorial") assert.match(html, /Place a kick/);
+  if (path === "/dashboard") assert.match(html, /My bands/);
+  if (path !== "/") assert.ok(!html.includes("Try the 30-second tutorial"));
+}
+assert.equal((await fetch(url + "/bands")).url, url + "/dashboard");
+console.log(
+  "Home, solo, tutorial, dashboard, multiplayer, song and admin routes passed.",
+);
 import { DatabaseSync } from "node:sqlite";
 import { writeFileSync, rmSync } from "node:fs";
 const db = new DatabaseSync("data/temporary-test.sqlite");

@@ -1,5 +1,18 @@
+
+type Sample = {
+  root: number;
+  url: string;
+  meta?: boolean;
+};
+
+type Manifest = Record<string, number[]>;
+
 const cache = new Map<string, Promise<AudioBuffer | null>>();
 const loaded = new Map<string, AudioBuffer>();
+
+let manifest: Manifest | null = null;
+let manifestRequest: Promise<void> | null = null;
+
 const guitarRoots = [
   [37, 40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84],
   [38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74],
@@ -8,58 +21,188 @@ const guitarRoots = [
     69, 71, 73, 74, 76, 78, 79, 80, 81, 82,
   ],
 ];
-function sample(i: number, p: number, k: number) {
-  if (i === 3) {
-    const root = guitarRoots[k].reduce((a, b) =>
-      Math.abs(p - a) <= Math.abs(p - b) ? a : b,
-    );
-    return { root, url: "/sounds/g" + k + "-" + root + ".mp3" };
+
+async function loadManifest() {
+  if (manifest) return;
+
+  if (!manifestRequest) {
+    manifestRequest = (async () => {
+      try {
+        const res = await fetch("/sounds/meta/manifest.json");
+
+        if (!res.ok) throw new Error("Manifest unavailable");
+
+        manifest = await res.json();
+      } catch (error) {
+        console.warn("Meta samples unavailable:", error);
+      }
+    })().finally(() => {
+      manifestRequest = null;
+    });
   }
+
+  await manifestRequest;
+}
+
+function nearest(p: number, roots: number[]) {
+  return roots.reduce((a, b) =>
+    Math.abs(p - a) <= Math.abs(p - b) ? a : b,
+  );
+}
+
+function metaFolder(i: number, k: number) {
+  if (i === 1 && k === 0) return "bass";
+  if (i === 2 && k === 0) return "piano";
+  if (i === 3 && k === 1) return "steel";
+  if (i === 3 && k === 2) return "nylon";
+
+  return null;
+}
+
+function usesSamples(i: number, k: number) {
+  return i === 3 || k === 0;
+}
+
+function sample(i: number, p: number, k: number): Sample {
+  const folder = metaFolder(i, k);
+
+  if (folder && manifest?.[folder]?.length) {
+    const root = nearest(p, manifest[folder]);
+
+    return {
+      root,
+      url: `/sounds/meta/${folder}/${root}.ogg`,
+      meta: true,
+    };
+  }
+
+  return legacySample(i, p, k);
+}
+
+function legacySample(
+  i: number,
+  p: number,
+  k: number,
+): Sample {
+  if (i === 3) {
+    const root = nearest(p, guitarRoots[k]);
+
+    return {
+      root,
+      url: `/sounds/g${k}-${root}.mp3`,
+    };
+  }
+
   const root =
     i === 0
       ? p
       : i === 1
-        ? Math.min(73, Math.max(25, 25 + 3 * Math.round((p - 25) / 3)))
-        : Math.min(101, Math.max(37, 37 + 4 * Math.round((p - 37) / 4)));
+        ? Math.min(
+            73,
+            Math.max(25, 25 + 3 * Math.round((p - 25) / 3)),
+          )
+        : Math.min(
+            101,
+            Math.max(37, 37 + 4 * Math.round((p - 37) / 4)),
+          );
+
   return {
     root,
-    url: "/sounds/" + ["d", "b", "p"][i] + root + (i ? ".mp3" : ".wav"),
+    url:
+      "/sounds/" +
+      ["d", "b", "p"][i] +
+      root +
+      (i ? ".mp3" : ".wav"),
   };
 }
+
+async function loadBuffer(
+  c: BaseAudioContext,
+  info: Sample,
+) {
+  const { url } = info;
+
+  if (loaded.has(url)) {
+    return loaded.get(url)!;
+  }
+
+  if (!cache.has(url)) {
+    cache.set(
+      url,
+      (async () => {
+        try {
+          const res = await fetch(url, {
+            signal: AbortSignal.timeout(10000),
+          });
+
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+          const buffer = await c.decodeAudioData(
+            await res.arrayBuffer(),
+          );
+
+          let peak = 0;
+
+          for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+            const data = buffer.getChannelData(ch);
+
+            for (const value of data) {
+              peak = Math.max(peak, Math.abs(value));
+            }
+          }
+
+          // Avoid amplifying quiet background noise excessively.
+          const gain = Math.min(
+            info.meta ? 4 : 55,
+            0.83 / Math.max(peak, 0.001),
+          );
+
+          for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+            const data = buffer.getChannelData(ch);
+
+            for (let j = 0; j < data.length; j++) {
+              data[j] *= gain;
+            }
+          }
+
+          loaded.set(url, buffer);
+
+          return buffer;
+        } catch (error) {
+          console.warn("Sample failed:", url, error);
+          return null;
+        } finally {
+          cache.delete(url);
+        }
+      })(),
+    );
+  }
+
+  return cache.get(url)!;
+}
+
 export async function preload(
   c: BaseAudioContext,
   i: number,
   p: number,
   k: number,
 ) {
-  if (i !== 3 && k !== 0) return;
-  const { url } = sample(i, p, k);
-  if (!cache.has(url))
-    cache.set(
-      url,
-      (async () => {
-        try {
-          const res = await fetch(url, { signal: AbortSignal.timeout(6000) });
-          if (!res.ok) throw Error();
-          const buffer = await c.decodeAudioData(await res.arrayBuffer());
-          const samples = buffer.getChannelData(0);
-          let peak = 0;
-          for (const x of samples) peak = Math.max(peak, Math.abs(x));
-          const gain = Math.min(55, 0.83 / Math.max(peak, 0.001));
-          for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
-            const a = buffer.getChannelData(ch);
-            for (let j = 0; j < a.length; j++) a[j] *= gain;
-          }
-          loaded.set(url, buffer);
-          return buffer;
-        } catch {
-          cache.delete(url);
-          return null;
-        }
-      })(),
-    );
-  return cache.get(url);
+  if (!usesSamples(i, k)) return;
+
+  if (metaFolder(i, k)) {
+    await loadManifest();
+  }
+
+  const info = sample(i, p, k);
+  const buffer = await loadBuffer(c, info);
+
+  if (!buffer && info.meta) {
+    return loadBuffer(c, legacySample(i, p, k));
+  }
+
+  return buffer;
 }
+
 export function sampled(
   c: BaseAudioContext,
   out: GainNode,
@@ -69,20 +212,31 @@ export function sampled(
   t: number,
   d: number,
 ) {
-  if (i !== 3 && k !== 0) return false;
-  const { url, root } = sample(i, p, k),
-    buffer = loaded.get(url);
+  if (!usesSamples(i, k)) return false;
+
+  let info = sample(i, p, k);
+  let buffer = loaded.get(info.url);
+
+  if (!buffer && info.meta) {
+    info = legacySample(i, p, k);
+    buffer = loaded.get(info.url);
+  }
+
   if (!buffer) {
     void preload(c, i, p, k);
     return false;
   }
+
   const source = c.createBufferSource();
   source.buffer = buffer;
+
   source.playbackRate.value = i
-    ? 2 ** ((p - root) / 12)
+    ? 2 ** ((p - info.root) / 12)
     : ({ 5: 0.79, 15: 1.35 } as Record<number, number>)[p] || 1;
+
   const g = c.createGain();
-  g.gain.value =
+
+  const volume =
     i === 3
       ? 0.56
       : i === 1
@@ -90,14 +244,49 @@ export function sampled(
         : i === 2
           ? 0.46
           : [
-              0.95, 0.64, 0.55, 0.33, 0.31, 0.2, 0.63, 0.63, 0.68, 0.36, 0.33,
-              0.28, 0.3, 0.28, 0.27, 0.24,
+              0.95, 0.64, 0.55, 0.33,
+              0.31, 0.2, 0.63, 0.63,
+              0.68, 0.36, 0.33, 0.28,
+              0.3, 0.28, 0.27, 0.24,
             ][p];
+
+  g.gain.setValueAtTime(volume, t);
+
   source.connect(g).connect(out);
-  source.start(t, i === 3 ? (k === 1 ? 0.044 : 0.024) : i === 1 ? 0.026 : 0);
+
+  // Meta samples retain their natural recorded attack.
+  const offset = info.meta
+    ? 0
+    : i === 3
+      ? k === 1
+        ? 0.044
+        : 0.024
+      : i === 1
+        ? 0.026
+        : 0;
+
+  source.start(
+    t,
+    Math.min(offset, buffer.duration / 2),
+  );
+
   if (i) {
-    g.gain.setTargetAtTime(0, t + d, i >= 2 ? 0.055 : 0.022);
-    source.stop(t + d + 0.35);
+    const release = i === 2
+      ? 0.09
+      : i === 3
+        ? 0.065
+        : 0.035;
+
+    g.gain.setTargetAtTime(0, t + d, release);
+
+    source.stop(t + d + release * 7);
   }
+
+  source.onended = () => {
+    source.disconnect();
+    g.disconnect();
+    out.disconnect();
+  };
+
   return true;
 }

@@ -1,0 +1,184 @@
+import { auth } from "../../../lib/auth";
+import { sql } from "../../../lib/db";
+import type { Song } from "../../store";
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+function reply(value: unknown, status = 200) {
+  return Response.json(value, {
+    status,
+    headers: { "Cache-Control": "private, no-store" },
+  });
+}
+function fail(error: string, status = 400) {
+  return reply({ error }, status);
+}
+
+// The existing SQLite database is upgraded on the first signed-in request.
+let ready = false;
+function ensureTable() {
+  if (ready) return;
+  sql.exec(`CREATE TABLE IF NOT EXISTS solo_songs(
+ id TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
+ title TEXT NOT NULL, project TEXT NOT NULL, rev INTEGER NOT NULL DEFAULT 1,
+ created INTEGER NOT NULL, updated INTEGER NOT NULL
+ );
+ CREATE INDEX IF NOT EXISTS solo_library ON solo_songs(owner,updated DESC);`);
+  ready = true;
+}
+function valid(s: Song) {
+  if (
+    !s ||
+    ![4, 8].includes(s.bars) ||
+    !Number.isFinite(s.bpm) ||
+    s.bpm < 50 ||
+    s.bpm > 220 ||
+    !Array.isArray(s.tracks) ||
+    s.tracks.length !== 4
+  )
+    return false;
+  return s.tracks.every((t, i) => {
+    if (
+      !t ||
+      ![0, 1, 2].includes(t.preset) ||
+      !Number.isFinite(t.volume) ||
+      t.volume < 0 ||
+      t.volume > 100 ||
+      typeof t.mute !== "boolean" ||
+      typeof t.solo !== "boolean" ||
+      !Array.isArray(t.notes) ||
+      t.notes.length > s.bars * 16 * (i ? 109 : 16)
+    )
+      return false;
+    const used = new Set<number>();
+    for (const n of t.notes) {
+      if (
+        !n ||
+        ![n.pitch, n.step, n.length].every(Number.isInteger) ||
+        n.step < 0 ||
+        n.length < 1 ||
+        n.step + n.length > s.bars * 16 ||
+        (i
+          ? n.pitch < 12 || n.pitch > 120
+          : n.pitch < 0 || n.pitch > 15 || n.length !== 1)
+      )
+        return false;
+      for (let j = n.step; j < n.step + n.length; j++) {
+        const key = n.pitch * 128 + j;
+        if (used.has(key)) return false;
+        used.add(key);
+      }
+    }
+    return true;
+  });
+}
+export async function POST(request: Request) {
+  const base = process.env.BETTER_AUTH_URL;
+  if (
+    !base ||
+    request.headers.get("origin") !== new URL(base).origin ||
+    request.headers.get("content-type") !== "application/json" ||
+    request.headers.get("sec-fetch-site") === "cross-site"
+  )
+    return fail("Use the studio to manage songs.", 403);
+  const session = await auth.api.getSession({ headers: request.headers });
+  if (!session) return fail("Sign in to use My songs.", 401);
+  const owner = session.user.id;
+  ensureTable();
+  const reader = request.body?.getReader();
+  if (!reader) return fail("Missing request.");
+  let size = 0,
+    text = "";
+  const decoder = new TextDecoder();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > 2500000) {
+      await reader.cancel();
+      return fail("Project too large.", 413);
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  let b;
+  try {
+    b = JSON.parse(text + decoder.decode());
+  } catch {
+    return fail("Invalid request.");
+  }
+  if (!b || typeof b.action !== "string") return fail("Invalid request.");
+  const { action, id, rev, song } = b;
+  const title = typeof b.title === "string" ? b.title.trim() : "";
+  if (
+    ["create", "rename", "duplicate"].includes(action) &&
+    (!title || title.length > 80)
+  )
+    return fail("Use a song name of 1–80 characters.");
+  if (["create", "save"].includes(action) && !valid(song))
+    return fail("Check the song’s tempo, sounds and note positions.");
+  if (action === "list")
+    return reply(
+      sql
+        .prepare(
+          `SELECT id,title,rev,created,updated,json_extract(project,'$.bpm') bpm,json_extract(project,'$.bars') bars FROM solo_songs WHERE owner=? ORDER BY updated DESC,id`,
+        )
+        .all(owner),
+    );
+  const now = Date.now();
+  if (action === "create") {
+    const fresh = crypto.randomUUID();
+    sql
+      .prepare(
+        "INSERT INTO solo_songs(id,owner,title,project,created,updated) VALUES(?,?,?,?,?,?)",
+      )
+      .run(fresh, owner, title, JSON.stringify(song), now, now);
+    return reply({ id: fresh, rev: 1 });
+  }
+  if (typeof id !== "string" || !id) return fail("Missing song ID.");
+  const row = sql
+    .prepare("SELECT title,rev,project FROM solo_songs WHERE id=? AND owner=?")
+    .get(id, owner);
+  if (!row) return fail("Song not found in this account.", 404);
+  if (action === "read")
+    return reply({
+      id,
+      title: row.title,
+      rev: row.rev,
+      song: JSON.parse(String(row.project)),
+    });
+  if (!Number.isSafeInteger(rev)) return fail("Missing revision.");
+  const conflict = () =>
+    fail(
+      "This song changed in another tab. Save a copy to keep your edits, or reload to see the newer version.",
+      409,
+    );
+  if (rev !== row.rev) return conflict();
+  if (action === "duplicate") {
+    const fresh = crypto.randomUUID();
+    sql
+      .prepare(
+        "INSERT INTO solo_songs(id,owner,title,project,created,updated) VALUES(?,?,?,?,?,?)",
+      )
+      .run(fresh, owner, title, row.project, now, now);
+    return reply({ id: fresh, rev: 1 });
+  }
+  if (action === "delete") {
+    const result = sql
+      .prepare("DELETE FROM solo_songs WHERE owner=? AND id=? AND rev=?")
+      .run(owner, id, rev);
+    return result.changes ? reply({ ok: true }) : conflict();
+  }
+  if (action !== "save" && action !== "rename") return fail("Unknown action.");
+  const result = sql
+    .prepare(
+      "UPDATE solo_songs SET title=?,project=?,updated=?,rev=rev+1 WHERE owner=? AND id=? AND rev=?",
+    )
+    .run(
+      action === "rename" ? title : row.title,
+      action === "save" ? JSON.stringify(song) : row.project,
+      now,
+      owner,
+      id,
+      rev,
+    );
+  return result.changes ? reply({ id, rev: rev + 1 }) : conflict();
+}
