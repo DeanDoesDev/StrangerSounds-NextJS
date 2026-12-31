@@ -25,7 +25,8 @@ export default function Solo() {
   const { member, isPending, alert } = useInbox();
   const [proposed, setProposed] = useState<string | null>(null);
   useEffect(() => {
-    if (member && new URLSearchParams(location.search).has("save")) {
+    const params = new URLSearchParams(location.search);
+    if (member && !params.get("song") && params.has("save")) {
       window.history.replaceState(null, "", "/solo");
       setProposed("Untitled song");
     }
@@ -56,7 +57,11 @@ export default function Solo() {
         } catch (e) {
           if (alive) {
             show("Unsaved");
-            report(message(e));
+            report(
+              e instanceof SongError && e.status === 409
+                ? "Another tab saved a newer version. Your edits here are unsaved. Reloading will discard them."
+                : message(e),
+            );
           }
           return false;
         }
@@ -154,7 +159,22 @@ export default function Solo() {
     if (await flush.current()) location.assign(path);
     wait(false);
   }
-  async function saveAs() {
+  async function saveCurrent() {
+    if (busy) return;
+    if (!id) {
+      if (member) setProposed("Untitled song");
+      else ask(true);
+      return;
+    }
+    wait(true);
+    try {
+      await flush.current();
+    } finally {
+      wait(false);
+    }
+  }
+  async function saveDraft() {
+    if (busy || id) return;
     if (!member) {
       ask(true);
       return;
@@ -164,15 +184,15 @@ export default function Solo() {
     const snapshot = useStudio.getState().song;
     wait(true);
     try {
-      const copy = await songs("create", { title: newTitle, song: snapshot });
+      const created = await songs("create", { title: newTitle, song: snapshot });
       if (snapshot !== useStudio.getState().song) {
         report(
-          "Copy saved. You made more edits while saving, so this project is still open.",
+          "Song saved. You made more edits while saving, so this project is still open.",
         );
         return;
       }
       dirty.current = false;
-      location.assign(studioURL(copy.id));
+      location.assign(studioURL(created.id));
     } catch (e) {
       setProposed(null);
       report(message(e));
@@ -194,17 +214,16 @@ export default function Solo() {
         aria-modal="true"
         aria-label="Save song"
       >
-        <h2>{id ? "Save a copy" : "Save to My songs"}</h2>
+        <h2>Save to My songs</h2>
         <p>
-          {id
-            ? "This creates a separate project."
-            : "This song will be private to your account. Your browser draft will stay on this device."}
+          This song will be private to your account. Your browser draft will
+          stay on this device.
         </p>
         <form
           className="access"
           onSubmit={(e) => {
             e.preventDefault();
-            void saveAs();
+            void saveDraft();
           }}
         >
           <input
@@ -274,24 +293,13 @@ export default function Solo() {
         <Users />
         Play with others
       </button>
-      {id && (
-        <button disabled={busy} onClick={() => void flush.current()}>
-          <Save />
-          Save now
-        </button>
-      )}
       <button
         className="gold"
-        disabled={busy || isPending}
-        onClick={() =>
-          member
-            ? setProposed(
-                id ? ("Copy of " + title).slice(0, 80) : "Untitled song",
-              )
-            : ask(true)
-        }
+        disabled={busy || (!id && isPending)}
+        onClick={() => void saveCurrent()}
       >
-        {id ? "Save a copy" : "Save to My songs"}
+        <Save />
+        {id ? (status === "Saving…" ? "Saving…" : "Save") : "Save to My songs"}
       </button>
       {error && <p role="alert">{error}</p>}
     </div>
