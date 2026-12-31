@@ -1,4 +1,6 @@
 
+import {playLead} from "./lead";
+
 type Sample = {
   root: number;
   url: string;
@@ -60,7 +62,7 @@ function metaFolder(i: number, k: number) {
 }
 
 function usesSamples(i: number, k: number) {
-  return i === 3 || k === 0;
+  return i === 3 ? k >= 0 && k < guitarRoots.length : k === 0;
 }
 
 function sample(i: number, p: number, k: number): Sample {
@@ -212,6 +214,7 @@ export function sampled(
   t: number,
   d: number,
 ) {
+  if (i === 3 && k >= guitarRoots.length) return playLead(c, out, p, k, t, d);
   if (!usesSamples(i, k)) return false;
 
   let info = sample(i, p, k);

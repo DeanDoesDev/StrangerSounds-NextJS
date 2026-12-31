@@ -11,20 +11,20 @@ import {
   AudioWaveform,
   ChevronDown,
   Drum,
-  Guitar,
+  Music2,
   Piano,
   Play,
   Square,
   X,
 } from "lucide-react";
 import type { Band } from "../shared/bandClient";
-import { colors, names } from "../store";
+import { colors, names, presets } from "../store";
 import { renderWav } from "../audio";
 import { guideSong, type Guide } from "./guideSong";
 import "./genre.css";
 
 const FULL = names.length;
-const icons = [Drum, AudioWaveform, Piano, Guitar];
+const icons = [Drum, AudioWaveform, Piano, Music2];
 export default function GenreGuide({
   band,
   selected,
@@ -188,6 +188,8 @@ export default function GenreGuide({
               <p>
                 {band.bars === 8 &&
                   "Bars 5–8 repeat your first four until you customize them. "}
+                {assigned === 3 &&
+                  "Use the sound menu beside Lead roll to choose your instrument. "}
                 Tap the genre badge in the editor for a playing tip and a short
                 example.
               </p>
@@ -360,6 +362,11 @@ function ExamplePlayer({
         </div>
       ) : (
         <p>
+          {index === 3 && (
+            <strong style={{ color: colors[3] }}>
+              {presets[3][song.tracks[3].preset]} ·{" "}
+            </strong>
+          )}
           {!known && "Freestyle tip · "}
           {tip}
         </p>

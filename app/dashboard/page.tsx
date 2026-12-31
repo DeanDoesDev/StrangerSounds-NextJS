@@ -7,7 +7,7 @@ import {
   ChevronRight,
   Disc3,
   Drum,
-  Guitar,
+  Music2,
   Piano,
   Search,
   Bell,
@@ -26,7 +26,7 @@ type Draft = {
 import { Login } from "../shared/Login";
 
 const filters = ["All", "Your turn", "Waiting", "Complete"];
-const icons = [Drum, AudioWaveform, Piano, Guitar];
+const icons = [Drum, AudioWaveform, Piano, Music2];
 const group = (item: Item) => (item.finished === 4 ? 3 : item.done ? 2 : 1);
 
 export default function Dashboard() {

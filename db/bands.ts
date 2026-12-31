@@ -103,7 +103,7 @@ export function validate(raw: any, seat: number, final: boolean, bars: number) {
   if (
     !Number.isInteger(raw?.preset) ||
     raw.preset < 0 ||
-    raw.preset > 2 ||
+    raw.preset > (seat === 3 ? 7 : 2) ||
     !Array.isArray(raw.notes) ||
     raw.notes.length > bars * 16 * (seat ? 109 : 16)
   )

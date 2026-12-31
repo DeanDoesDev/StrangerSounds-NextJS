@@ -36,7 +36,7 @@ export const lessons = [
   {
     name: "Length",
     title: "Hold a piano note",
-    text: "Start on an empty piano square. Hold down and drag sideways before you let go. A wider note lasts longer. Four squares equal one beat. This works on bass and guitar too.",
+    text: "Start on an empty piano square. Hold down and drag sideways before you let go. A wider note lasts longer. Four squares equal one beat. This works on Bass and Lead too. Use the sound menu to choose your lead instrument.",
     task: "Drag across at least four empty squares on the same row. Try C4 under beat 1.",
     result:
       "That’s a single sustained note. The drums underneath keep time while you play.",

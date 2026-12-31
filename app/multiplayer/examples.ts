@@ -264,7 +264,7 @@ const styles: Record<string, Style> = {
       "k08ab s4c h02468ac oe",
     ],
     [
-      "Drive steady eighth notes under the guitar. Walk up to the next root in the last two steps.",
+      "Drive steady eighth notes under the lead line. Walk up to the next root in the last two steps.",
       "0a2 2a2 4a2 6a2 8c2 ac2 cc2 ed fe",
     ],
     [

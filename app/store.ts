@@ -1,3 +1,4 @@
+import { leadNames } from "./lead";
 import { create } from "zustand";
 export const drums = [
   "Kick",
@@ -17,13 +18,13 @@ export const drums = [
   "Cowbell",
   "Tambourine",
 ];
-export const names = ["Drums", "Bass", "Piano", "Guitar"];
+export const names = ["Drums", "Bass", "Piano", "Lead"];
 export const colors = ["#ffbe55", "#5cdebc", "#b59aff", "#ff858e"];
 export const presets = [
   ["Classic 808", "Warehouse", "Dusty kit"],
   ["Electric bass", "Fuzz bass", "Deep sub"],
   ["Upright piano", "Glass piano", "Mellow keys"],
-  ["Clean electric", "Steel acoustic", "Nylon strings"],
+  leadNames,
 ];
 export type Note = { step: number; pitch: number; length: number };
 export type Song = {

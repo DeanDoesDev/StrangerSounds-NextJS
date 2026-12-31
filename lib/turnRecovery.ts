@@ -94,7 +94,7 @@ export function recovery(owner: string, b: any) {
       title =
         row.genre +
         " · " +
-        ["Drums", "Bass", "Piano", "Guitar"][seat] +
+        ["Drums", "Bass", "Piano", "Lead"][seat] +
         " draft";
     sql
       .prepare(

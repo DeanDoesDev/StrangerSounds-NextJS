@@ -41,7 +41,9 @@ function valid(s: Song) {
   return s.tracks.every((t, i) => {
     if (
       !t ||
-      ![0, 1, 2].includes(t.preset) ||
+      !Number.isInteger(t.preset) ||
+      t.preset < 0 ||
+      t.preset > (i === 3 ? 7 : 2) ||
       !Number.isFinite(t.volume) ||
       t.volume < 0 ||
       t.volume > 100 ||

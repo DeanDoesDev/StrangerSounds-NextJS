@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useState, useRef, useEffect, CSSProperties } from "react";
 import {
   Drum,
-  Guitar,
+  Music2,
   Piano,
   AudioWaveform,
   Play,
@@ -32,7 +32,7 @@ import {
 } from "lucide-react";
 import { useStudio, colors, names, drums, presets, Note, Song } from "../store";
 import * as audio from "../audio";
-const icons = [Drum, AudioWaveform, Piano, Guitar];
+const icons = [Drum, AudioWaveform, Piano, Music2];
 const accent = (i: number) => ({ "--accent": colors[i] }) as CSSProperties;
 const pitchName = (p: number) =>
   ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"][p % 12] +
@@ -890,7 +890,14 @@ export default function Editor({
                 aria-label="Sound preset"
                 disabled={locked}
                 value={track.preset}
-                onChange={(e) => change((t) => (t.preset = +e.target.value))}
+                onChange={(e) => {
+                  const choice = Number(e.target.value);
+                  change((t) => (t.preset = choice));
+                  if (idx === 3 && !playing && !locked)
+                    void audio
+                      .preview(3, 69)
+                      .catch(() => say("Could not preview this sound."));
+                }}
               >
                 {presets[idx].map((item, j) => (
                   <option key={item} value={j}>

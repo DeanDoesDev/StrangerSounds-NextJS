@@ -11,14 +11,14 @@ import {
   ArrowUpRight,
   UserRound,
   Drum,
-  Guitar,
+  Music2,
   Piano,
   Radio,
   Bell,
 } from "lucide-react";
 import { colors, names } from "./store";
 import * as audio from "./audio";
-const icons = [Drum, AudioWaveform, Piano, Guitar];
+const icons = [Drum, AudioWaveform, Piano, Music2];
 export default function Home() {
   const { member, isPending, alert, unread } = useInbox();
   const [login, setLogin] = useState(0);
