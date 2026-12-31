@@ -481,7 +481,7 @@ class Rack {
 
       voice(
         "sine",
-        f * [3, 5, 1.005][k],
+        f * ([3, 5, 1.005][k] ?? 3),
         0.085,
         k === 2 ? d : 0.34
       );
@@ -560,6 +560,15 @@ export function sync() {
         void preload(rack.c, 0, row, drums.preset, drums.roundRobin);
       }
     }
+    if (Tone.getTransport().state === "started") {
+      for (const i of [1, 2]) {
+        const track = current().tracks[i];
+        if (track.preset < 3) continue;
+        for (const pitch of new Set(track.notes.map(n => n.pitch))) {
+          void preload(rack.c, i, pitch, track.preset);
+        }
+      }
+    }
     rack.mix(current());
 
     Tone.getTransport().bpm.value =
@@ -569,7 +578,8 @@ export function sync() {
 
 export async function preview(
   i: number,
-  p: number
+  p: number,
+  duration = 0.24
 ) {
   const r = await ready();
 
@@ -578,13 +588,13 @@ export async function preview(
   await preload(r.c, i, p, preset, roundRobin);
 
   // The rack may have been disposed while loading.
-  if (rack !== r) return;
+  if (rack !== r || current().tracks[i].preset !== preset) return;
 
   r.play(
     i,
     p,
     r.c.currentTime,
-    0.24,
+    duration,
     preset, roundRobin
   );
 }

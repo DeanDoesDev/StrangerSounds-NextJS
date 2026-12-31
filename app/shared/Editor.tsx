@@ -898,9 +898,9 @@ export default function Editor({
                     t.preset = choice;
                     if (idx === 0 && !hasTakes(choice)) delete t.roundRobin;
                   });
-                  if (idx === 3 && !playing && !locked)
+                  if (idx !== 0 && !playing && !locked)
                     void audio
-                      .preview(3, 69)
+                      .preview(idx, idx === 1 ? 36 : idx === 2 ? 60 : 69, idx === 3 ? 0.24 : 0.7)
                       .catch(() => say("Could not preview this sound."));
                 }}
               >

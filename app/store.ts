@@ -1,3 +1,4 @@
+import { bassBanks, pianoBanks } from "../lib/keyBanks.mjs";
 import { kitNames } from "../lib/drumKits.mjs";
 import { leadNames } from "./lead";
 import { create } from "zustand";
@@ -23,8 +24,8 @@ export const names = ["Drums", "Bass", "Piano", "Lead"];
 export const colors = ["#ffbe55", "#5cdebc", "#b59aff", "#ff858e"];
 export const presets = [
   kitNames,
-  ["Electric bass", "Fuzz bass", "Deep sub"],
-  ["Upright piano", "Glass piano", "Mellow keys"],
+  ["Electric bass", "Fuzz bass", "Deep sub", ...bassBanks.map(b => b.name)],
+  ["Upright piano", "Glass piano", "Mellow keys", ...pianoBanks.map(b => b.name)],
   leadNames,
 ];
 export type Note = { step: number; pitch: number; length: number };

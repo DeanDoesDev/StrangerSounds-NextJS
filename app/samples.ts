@@ -1,3 +1,4 @@
+import { keyboardBank } from "../lib/keyBanks.mjs";
 import { takeCount } from "../lib/drumKits.mjs";
 import { playLead } from "./lead";
 
@@ -14,6 +15,7 @@ const bankFor: Record<number, string> = {
 };
 type Sample = {
   bank?: string;
+  keys?: boolean;
   root: number;
   url: string;
   meta?: boolean;
@@ -72,13 +74,18 @@ function metaFolder(i: number, k: number) {
 }
 
 function usesSamples(i: number, k: number) {
-  if (i === 0 && k >= 3) return true;
+  if (i === 0 && k >= 3 || keyboardBank(i, k)) return true;
   return i === 3 ? (k >= 0 && k < guitarRoots.length) || !!bankFor[k] : k === 0;
 }
 
 function sample(i: number, p: number, k: number, take = 0): Sample {
   if (i === 0 && k >= 3) {
     return { root: p, url: `/sounds/kits/${k}-${p}-${take}.mp3` };
+  }
+  const keys = keyboardBank(i, k);
+  if (keys) {
+    const root = nearest(p, keys.roots);
+    return { root, keys: true, url: `/sounds/keys/${keys.folder}/${root}.mp3` };
   }
   if (i === 3 && bankFor[k]) {
     const bank = bankFor[k],
@@ -163,7 +170,7 @@ async function loadBuffer(c: BaseAudioContext, info: Sample) {
           }
 
           // Avoid amplifying quiet background noise excessively.
-          const gain = info.bank || url.startsWith("/sounds/kits/")
+          const gain = info.keys || info.bank || url.startsWith("/sounds/kits/")
             ? 1
             : Math.min(info.meta ? 4 : 55, 0.83 / Math.max(peak, 0.001));
 
@@ -284,7 +291,7 @@ export function sampled(
 
   // Meta samples retain their natural recorded attack.
   const offset =
-    info.meta || info.bank
+    info.keys || info.meta || info.bank
       ? 0
       : i === 3
         ? k === 1

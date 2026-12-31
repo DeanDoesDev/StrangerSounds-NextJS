@@ -1,0 +1,203 @@
+
+StrangerSounds / Keys and bass
+Clean finger and Pick bass from Andrea Biasior's Yamaha RBX, FreePats YR.
+Aggressive pick uses the pick samples with parallel overdrive and filtering.
+https://freepats.zenvoid.org/ElectricGuitar/clean-electric-bass.html
+Bright grand and Soft grand from Versilian Studios VCSL, Kawai and Steinway B.
+https://github.com/sgossner/VCSL
+Studio upright from Upright Piano KW by Gonzalo and Roberto.
+https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html
+FM electric from FreePats FM Piano #1 by Roberto using Hexter.
+https://freepats.zenvoid.org/ElectricPiano/synthesized-piano.html
+Honky-tonk from Old Piano FB recorded by Piotr Barcz.
+https://freepats.zenvoid.org/Piano/honky-tonk-piano.html
+All above sources under CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+
+Slap bass, Fretless and Rhodes from FluidR3 GM (MIT).
+https://packages.debian.org/sid/fluid-soundfont-gm
+
+Copyright: 2000-2002, 2008 Frank Wen <getfrank@gmail.com>
+           2008 Toby Smithe
+License: MIT
+ Permission is hereby granted, free of charge, to any person
+ obtaining a copy of this software and associated documentation
+ files (the "Software"), to deal in the Software without
+ restriction, including without limitation the rights to use,
+ copy, modify, merge, publish, distribute, sublicense, and/or sell
+ copies of the Software, and to permit persons to whom the
+ Software is furnished to do so, subject to the following
+ conditions:
+ .
+ The above copyright notice and this permission notice shall be
+ included in all copies or substantial portions of the Software.
+ .
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+ OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+ HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+ WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+ OTHER DEALINGS IN THE SOFTWARE.
+
+
+Isolated notes trimmed, gain matched, converted to mono MP3 and mapped by MIDI note.
+finger/28.mp3  FingerBassYR/FingerBassYR SFZ+FLAC-20190930/samples/finger/E.flac
+finger/29.mp3  FingerBassYR/FingerBassYR SFZ+FLAC-20190930/samples/finger/F.flac
+finger/30.mp3  FingerBassYR/FingerBassYR SFZ+FLAC-20190930/samples/finger/F#.flac
+finger/31.mp3  FingerBassYR/FingerBassYR SFZ+FLAC-20190930/samples/finger/G.flac
+finger/32.mp3  FingerBassYR/FingerBassYR SFZ+FLAC-20190930/samples/finger/G#.flac
+finger/33.mp3  FingerBassYR/FingerBassYR SFZ+FLAC-20190930/samples/finger/A.flac
+finger/34.mp3  FingerBassYR/FingerBassYR SFZ+FLAC-20190930/samples/finger/A#.flac
+finger/35.mp3  FingerBassYR/FingerBassYR SFZ+FLAC-20190930/samples/finger/B.flac
+finger/36.mp3  FingerBassYR/FingerBassYR SFZ+FLAC-20190930/samples/finger/C.flac
+finger/37.mp3  FingerBassYR/FingerBassYR SFZ+FLAC-20190930/samples/finger/C#.flac
+finger/38.mp3  FingerBassYR/FingerBassYR SFZ+FLAC-20190930/samples/finger/D.flac
+finger/39.mp3  FingerBassYR/FingerBassYR SFZ+FLAC-20190930/samples/finger/D#.flac
+pick/28.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/E.flac
+pick/29.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/F.flac
+pick/30.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/F#.flac
+pick/31.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/G.flac
+pick/32.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/G#.flac
+pick/33.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/A.flac
+pick/34.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/A#.flac
+pick/35.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/B.flac
+pick/36.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/C.flac
+pick/37.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/C#.flac
+pick/38.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/D.flac
+pick/39.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/D#.flac
+pick/40.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/E2.flac
+slap/28.mp3  FluidR3 GM / Slap Bass E0
+slap/30.mp3  FluidR3 GM / Slap Bass E2
+slap/32.mp3  FluidR3 GM / Slap Bass E4
+slap/35.mp3  FluidR3 GM / Slap Bass A1
+slap/36.mp3  FluidR3 GM / Slap Bass A3
+slap/39.mp3  FluidR3 GM / Slap Bass D1
+slap/41.mp3  FluidR3 GM / Slap Bass D3
+slap/43.mp3  FluidR3 GM / Slap Bass G0
+slap/48.mp3  FluidR3 GM / Slap Bass G5
+drive/28.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/E.flac
+drive/29.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/F.flac
+drive/30.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/F#.flac
+drive/31.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/G.flac
+drive/32.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/G#.flac
+drive/33.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/A.flac
+drive/34.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/A#.flac
+drive/35.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/B.flac
+drive/36.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/C.flac
+drive/37.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/C#.flac
+drive/38.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/D.flac
+drive/39.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/D#.flac
+drive/40.mp3  PickedBassYR/PickedBassYR SFZ+FLAC-20190930/samples/pick/E2.flac
+fretless/28.mp3  FluidR3 GM / Fretless E1
+fretless/31.mp3  FluidR3 GM / Fretless G1
+fretless/34.mp3  FluidR3 GM / Fretless A#1
+fretless/38.mp3  FluidR3 GM / Fretless D2
+fretless/44.mp3  FluidR3 GM / Fretless G#2
+fretless/48.mp3  FluidR3 GM / Fretless C3
+fretless/62.mp3  FluidR3 GM / Fretless A3
+bright/24.mp3  grand/GPiano_sus_C0_v4_rr1_Player.wav
+bright/27.mp3  grand/GPiano_sus_D#0_v4_rr1_Player.wav
+bright/33.mp3  grand/GPiano_sus_A0_v4_rr1_Player.wav
+bright/36.mp3  grand/GPiano_sus_C1_v4_rr1_Player.wav
+bright/39.mp3  grand/GPiano_sus_D#1_v4_rr1_Player.wav
+bright/45.mp3  grand/GPiano_sus_A1_v4_rr1_Player.wav
+bright/48.mp3  grand/GPiano_sus_C2_v4_rr1_Player.wav
+bright/52.mp3  grand/GPiano_sus_E2_v4_rr1_Player.wav
+bright/56.mp3  grand/GPiano_sus_G#2_v4_rr1_Player.wav
+bright/60.mp3  grand/GPiano_sus_C3_v4_rr1_Player.wav
+bright/64.mp3  grand/GPiano_sus_E3_v4_rr1_Player.wav
+bright/68.mp3  grand/GPiano_sus_G#3_v4_rr1_Player.wav
+bright/72.mp3  grand/GPiano_sus_C4_v4_rr1_Player.wav
+bright/76.mp3  grand/GPiano_sus_E4_v4_rr1_Player.wav
+bright/80.mp3  grand/GPiano_sus_G#4_v4_rr1_Player.wav
+bright/84.mp3  grand/GPiano_sus_C5_v4_rr1_Player.wav
+bright/87.mp3  grand/GPiano_sus_D#5_v4_rr1_Player.wav
+bright/93.mp3  grand/GPiano_sus_A5_v4_rr1_Player.wav
+bright/96.mp3  grand/GPiano_sus_C6_v4_rr1_Player.wav
+bright/99.mp3  grand/GPiano_sus_D#6_v4_rr1_Player.wav
+soft/24.mp3  grand/JHPiano_NoSus_Close_C1_vl2_rr1.wav
+soft/28.mp3  grand/JHPiano_NoSus_Close_E1_vl2_rr1.wav
+soft/32.mp3  grand/JHPiano_NoSus_Close_G#1_vl2_rr1.wav
+soft/36.mp3  grand/JHPiano_NoSus_Close_C2_vl2_rr1.wav
+soft/40.mp3  grand/JHPiano_NoSus_Close_E2_vl2_rr1.wav
+soft/44.mp3  grand/JHPiano_NoSus_Close_G#2_vl2_rr1.wav
+soft/48.mp3  grand/JHPiano_NoSus_Close_C3_vl2_rr1.wav
+soft/52.mp3  grand/JHPiano_NoSus_Close_E3_vl2_rr1.wav
+soft/56.mp3  grand/JHPiano_NoSus_Close_G#3_vl2_rr1.wav
+soft/60.mp3  grand/JHPiano_NoSus_Close_C4_vl2_rr1.wav
+soft/64.mp3  grand/JHPiano_NoSus_Close_E4_vl2_rr1.wav
+soft/68.mp3  grand/JHPiano_NoSus_Close_G#4_vl2_rr1.wav
+soft/72.mp3  grand/JHPiano_NoSus_Close_C5_vl2_rr1.wav
+soft/76.mp3  grand/JHPiano_NoSus_Close_E5_vl2_rr1.wav
+soft/80.mp3  grand/JHPiano_NoSus_Close_G#5_vl2_rr1.wav
+soft/84.mp3  grand/JHPiano_NoSus_Close_C6_vl2_rr1.wav
+soft/88.mp3  grand/JHPiano_NoSus_Close_E6_vl2_rr1.wav
+soft/92.mp3  grand/JHPiano_NoSus_Close_G#6_vl2_rr1.wav
+soft/96.mp3  grand/JHPiano_NoSus_Close_C7_vl2_rr1.wav
+soft/100.mp3  grand/JHPiano_NoSus_Close_E7_vl2_rr1.wav
+upright/24.mp3  UprightPianoKW/UprightPianoKW-SFZ+FLAC-20220221/samples/C1vH.flac
+upright/27.mp3  UprightPianoKW/UprightPianoKW-SFZ+FLAC-20220221/samples/D#1vH.flac
+upright/33.mp3  UprightPianoKW/UprightPianoKW-SFZ+FLAC-20220221/samples/A1vH.flac
+upright/36.mp3  UprightPianoKW/UprightPianoKW-SFZ+FLAC-20220221/samples/C2vH.flac
+upright/39.mp3  UprightPianoKW/UprightPianoKW-SFZ+FLAC-20220221/samples/D#2vH.flac
+upright/42.mp3  UprightPianoKW/UprightPianoKW-SFZ+FLAC-20220221/samples/F#2vH.flac
+upright/48.mp3  UprightPianoKW/UprightPianoKW-SFZ+FLAC-20220221/samples/C3vH.flac
+upright/51.mp3  UprightPianoKW/UprightPianoKW-SFZ+FLAC-20220221/samples/D#3vH.flac
+upright/57.mp3  UprightPianoKW/UprightPianoKW-SFZ+FLAC-20220221/samples/A3vH.flac
+upright/59.mp3  UprightPianoKW/UprightPianoKW-SFZ+FLAC-20220221/samples/B3vH.flac
+upright/63.mp3  UprightPianoKW/UprightPianoKW-SFZ+FLAC-20220221/samples/D#4vH.flac
+upright/69.mp3  UprightPianoKW/UprightPianoKW-SFZ+FLAC-20220221/samples/A4vH.flac
+upright/72.mp3  UprightPianoKW/UprightPianoKW-SFZ+FLAC-20220221/samples/C5vH.flac
+upright/75.mp3  UprightPianoKW/UprightPianoKW-SFZ+FLAC-20220221/samples/D#5vH.flac
+upright/81.mp3  UprightPianoKW/UprightPianoKW-SFZ+FLAC-20220221/samples/A5vH.flac
+upright/84.mp3  UprightPianoKW/UprightPianoKW-SFZ+FLAC-20220221/samples/C6vH.flac
+upright/87.mp3  UprightPianoKW/UprightPianoKW-SFZ+FLAC-20220221/samples/D#6vH.flac
+upright/93.mp3  UprightPianoKW/UprightPianoKW-SFZ+FLAC-20220221/samples/A6vH.flac
+upright/96.mp3  UprightPianoKW/UprightPianoKW-SFZ+FLAC-20220221/samples/C7vH.flac
+upright/99.mp3  UprightPianoKW/UprightPianoKW-SFZ+FLAC-20220221/samples/D#7vH.flac
+rhodes/24.mp3  FluidR3 GM / Rhodes C2(L)
+rhodes/31.mp3  FluidR3 GM / Rhodes G2(L)
+rhodes/36.mp3  FluidR3 GM / Rhodes C3(L)
+rhodes/40.mp3  FluidR3 GM / Rhodes E3(L)
+rhodes/48.mp3  FluidR3 GM / Rhodes C4(L)
+rhodes/55.mp3  FluidR3 GM / Rhodes G4(L)
+rhodes/60.mp3  FluidR3 GM / Rhodes C5(L)
+rhodes/67.mp3  FluidR3 GM / Rhodes G5(L)
+rhodes/72.mp3  FluidR3 GM / Rhodes C6(L)
+rhodes/79.mp3  FluidR3 GM / Rhodes G6(L)
+rhodes/84.mp3  FluidR3 GM / Rhodes C7(L)
+rhodes/91.mp3  FluidR3 GM / Rhodes G7(L)
+rhodes/96.mp3  FluidR3 GM / Rhodes C8(L)
+fm/30.mp3  FM-Piano1/FM-Piano1 SFZ+FLAC-20190916/samples/F#1v100.flac
+fm/36.mp3  FM-Piano1/FM-Piano1 SFZ+FLAC-20190916/samples/C2v100.flac
+fm/42.mp3  FM-Piano1/FM-Piano1 SFZ+FLAC-20190916/samples/F#2v100.flac
+fm/48.mp3  FM-Piano1/FM-Piano1 SFZ+FLAC-20190916/samples/C3v100.flac
+fm/54.mp3  FM-Piano1/FM-Piano1 SFZ+FLAC-20190916/samples/F#3v100.flac
+fm/60.mp3  FM-Piano1/FM-Piano1 SFZ+FLAC-20190916/samples/C4v100.flac
+fm/66.mp3  FM-Piano1/FM-Piano1 SFZ+FLAC-20190916/samples/F#4v100.flac
+fm/72.mp3  FM-Piano1/FM-Piano1 SFZ+FLAC-20190916/samples/C5v100.flac
+fm/78.mp3  FM-Piano1/FM-Piano1 SFZ+FLAC-20190916/samples/F#5v100.flac
+fm/84.mp3  FM-Piano1/FM-Piano1 SFZ+FLAC-20190916/samples/C6v100.flac
+fm/90.mp3  FM-Piano1/FM-Piano1 SFZ+FLAC-20190916/samples/F#6v100.flac
+fm/96.mp3  FM-Piano1/FM-Piano1 SFZ+FLAC-20190916/samples/C7v100.flac
+honky/24.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/C1.flac
+honky/28.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/E1.flac
+honky/32.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/G#1.flac
+honky/36.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/C2.flac
+honky/40.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/E2.flac
+honky/44.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/G#2.flac
+honky/48.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/C3.flac
+honky/52.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/E3.flac
+honky/56.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/G#3.flac
+honky/60.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/C4.flac
+honky/64.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/E4.flac
+honky/68.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/G#4.flac
+honky/72.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/C5.flac
+honky/76.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/E5.flac
+honky/80.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/G#5.flac
+honky/84.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/C6.flac
+honky/88.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/E6.flac
+honky/92.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/G#6.flac
+honky/96.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/C7.flac
+honky/99.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/D#7.flac

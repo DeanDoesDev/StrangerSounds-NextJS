@@ -24,6 +24,6 @@ for (const [preset] of kitNames.entries()) {
   }
 }
 assert(!validSound(0, {preset:8}));
-assert(!validSound(1, {preset:3}));
+assert(!validSound(1, {preset:8}));
 assert(!validSound(3, {preset:3,roundRobin:true}));
 console.log("Kit mapping, variants, server validation and linked saves passed.");
