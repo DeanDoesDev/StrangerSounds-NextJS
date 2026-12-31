@@ -1,3 +1,81 @@
+// Initial catalog. After first launch edit band_genres in SQLite.
+// These are creative prompts, not required tempos for an entire genre.
+const genres = [
+  ["Lo-fi", [68, 72, 76, 80, 84]],
+  ["Reggae", [70, 74, 78, 82]],
+  ["R&B", [72, 78, 84, 90, 96]],
+  ["Boom bap", [84, 88, 92, 96]],
+  ["Reggaeton", [88, 92, 96, 100]],
+  ["Afrobeats", [98, 102, 106, 110, 114]],
+  ["Funk", [96, 100, 104, 108, 112]],
+  ["Indie pop", [96, 104, 112, 120, 128]],
+  ["Synthwave", [84, 92, 100, 108, 116]],
+  ["Disco", [110, 114, 118, 122, 126]],
+  ["House", [120, 122, 124, 126, 128]],
+  ["UK garage", [128, 130, 132, 134, 136]],
+  ["Techno", [128, 132, 136, 140, 144]],
+  ["Trap", [130, 135, 140, 145, 150]],
+  ["Indie rock", [110, 120, 130, 140, 150]],
+  ["Pop punk", [148, 156, 164, 172, 180]],
+  ["Jungle", [156, 160, 164, 168]],
+  ["Drum & bass", [168, 170, 172, 174, 176]],
+] as const;
+
+type Database = typeof import("../lib/db").db;
+const initialized = new WeakSet<Database>();
+export function ensureStyles(db: Database) {
+  if (initialized.has(db)) return;
+  const statement = (sql: string, ...values: unknown[]) => ({
+    all: () =>
+      db
+        .prepare(sql)
+        .bind(...values)
+        .all(),
+  });
+  db.batch([
+    statement(`CREATE TABLE IF NOT EXISTS band_genres (
+      name TEXT PRIMARY KEY NOT NULL CHECK(length(trim(name)) BETWEEN 1 AND 40),
+      bpms TEXT NOT NULL CHECK(json_valid(bpms) AND json_type(bpms)='array'
+        AND json_array_length(bpms)>0)
+    )`),
+    ...["INSERT", "UPDATE"].map((event) =>
+      statement(`
+      CREATE TRIGGER IF NOT EXISTS check_band_genres_${event}
+      BEFORE ${event} ON band_genres
+      WHEN EXISTS(SELECT 1 FROM json_each(NEW.bpms)
+        WHERE type!='integer' OR value NOT BETWEEN 50 AND 220)
+      BEGIN SELECT RAISE(ABORT,'Use integer BPMs from 50 to 220'); END`),
+    ),
+    statement(`CREATE TRIGGER IF NOT EXISTS keep_one_band_genre
+      BEFORE DELETE ON band_genres WHEN (SELECT count(*) FROM band_genres)=1
+      BEGIN SELECT RAISE(ABORT,'Keep at least one genre'); END`),
+    statement(
+      `INSERT INTO band_genres(name,bpms)
+      SELECT value->>0,value->1 FROM json_each(?)
+      WHERE NOT EXISTS (SELECT 1 FROM band_genres)`,
+      JSON.stringify(genres),
+    ),
+    statement(`CREATE TABLE IF NOT EXISTS band_styles (
+      room TEXT PRIMARY KEY NOT NULL, genre TEXT NOT NULL,
+      bpm INTEGER NOT NULL CHECK(bpm BETWEEN 50 AND 220)
+    )`),
+    // Only rooms created after this migration receive eight bars.
+    statement(
+      `CREATE TABLE IF NOT EXISTS eight_bar_rooms(room TEXT PRIMARY KEY)`,
+    ),
+    statement(`CREATE TRIGGER IF NOT EXISTS register_eight AFTER INSERT ON band_styles
+      BEGIN INSERT OR IGNORE INTO eight_bar_rooms VALUES(NEW.room); END`),
+    statement(`CREATE TRIGGER IF NOT EXISTS remove_eight AFTER DELETE ON band_styles
+      BEGIN DELETE FROM eight_bar_rooms WHERE room=OLD.room; END`),
+    statement(`CREATE TABLE IF NOT EXISTS genre_examples(
+      genre TEXT PRIMARY KEY, content TEXT NOT NULL, rev INTEGER NOT NULL)`),
+    statement(`CREATE TRIGGER IF NOT EXISTS cleanup_band_styles AFTER DELETE ON seats
+      WHEN NOT EXISTS(SELECT 1 FROM seats WHERE room=OLD.room)
+      BEGIN DELETE FROM band_styles WHERE room=OLD.room; END`),
+  ]);
+  initialized.add(db);
+}
+
 export class Problem extends Error {
   status: number;
   constructor(message: string, status = 409) {
@@ -18,7 +96,7 @@ type Row = {
   pool: number;
 };
 const lifetime = 15 * 60 * 1000;
-function validate(raw: any, seat: number, final: boolean) {
+export function validate(raw: any, seat: number, final: boolean, bars: number) {
   const bad = () => {
     throw new Problem("Check your notes and sound preset.", 400);
   };
@@ -27,7 +105,7 @@ function validate(raw: any, seat: number, final: boolean) {
     raw.preset < 0 ||
     raw.preset > 2 ||
     !Array.isArray(raw.notes) ||
-    raw.notes.length > 1408
+    raw.notes.length > bars * 16 * (seat ? 109 : 16)
   )
     bad();
   if (final && !raw.notes.length) throw new Problem("Add a note first.", 400);
@@ -38,7 +116,7 @@ function validate(raw: any, seat: number, final: boolean) {
     if (
       step < 0 ||
       length < 1 ||
-      step + length > 64 ||
+      step + length > bars * 16 ||
       Math.floor(step / 16) !== Math.floor((step + length - 1) / 16) ||
       (seat === 0
         ? pitch < 0 || pitch > 15 || length !== 1
@@ -46,13 +124,30 @@ function validate(raw: any, seat: number, final: boolean) {
     )
       bad();
     for (let j = step; j < step + length; j++) {
-      const id = pitch * 64 + j;
+      const id = pitch * 16 * bars + j;
       if (used.has(id)) bad();
       used.add(id);
     }
     return { pitch, step, length };
   });
-  return JSON.stringify({ notes, preset: raw.preset });
+  const linked = bars === 8 && raw.linked === true;
+  if (linked) {
+    const first = notes.filter((n: { step: number }) => n.step < 64);
+    if (final && !first.length) bad();
+    return JSON.stringify({
+      notes: [
+        ...first,
+        ...first.map((n: { step: number }) => ({ ...n, step: n.step + 64 })),
+      ],
+      preset: raw.preset,
+      linked,
+    });
+  }
+  return JSON.stringify({
+    notes,
+    preset: raw.preset,
+    ...(bars === 8 ? { linked: false } : {}),
+  });
 }
 export async function perform(
   db: typeof import("../lib/db").db,
@@ -81,14 +176,16 @@ export async function perform(
     (typeof room !== "string" || !/^([a-f0-9-]{36})$/.test(room))
   )
     throw new Problem("Invalid band address.", 400);
+  ensureStyles(db);
   if (action === "match") {
+    const newRoom = crypto.randomUUID();
     // SQLite serializes the batch. Re-check availability inside the write so
     // simultaneous requests cannot reserve the same turn.
     const result = await db.batch<{ room: string }>([
       q("DELETE FROM seats WHERE done=0 AND until<=?", now),
       q(
         `WITH target(id) AS (
-        SELECT coalesce((SELECT room FROM seats WHERE pool=1 AND room NOT IN (SELECT room FROM hidden) GROUP BY room
+        SELECT coalesce((SELECT room FROM seats WHERE pool=1 AND room<>? AND room NOT IN (SELECT room FROM hidden) GROUP BY room
           HAVING count(*)<4 AND min(done)=1 AND max(uid=?)=0
           ORDER BY count(*) DESC,min(since),room LIMIT 1),?)
         ), roles(n) AS (VALUES(0),(1),(2),(3))
@@ -97,20 +194,34 @@ export async function perform(
         WHERE NOT EXISTS (SELECT 1 FROM seats WHERE room=id AND (done=0 OR seat=n))
         AND NOT EXISTS (SELECT 1 FROM seats WHERE uid=? AND done=0 AND pool=1)
         ORDER BY random() LIMIT 1`,
+        typeof b.excludeRoom === "string" ? b.excludeRoom : "",
         uid,
-        crypto.randomUUID(),
+        newRoom,
         uid,
         now,
         now + lifetime,
         crypto.randomUUID(),
         uid,
       ),
+      // Only the brand new room can match this UUID. Pick genre first
+      // so styles with longer tempo lists have the same probability.
+      q(
+        `WITH choice AS MATERIALIZED (
+           SELECT name,bpms FROM band_genres ORDER BY random() LIMIT 1
+         )
+         INSERT INTO band_styles(room,genre,bpm)
+         SELECT ?,choice.name,t.value FROM choice,json_each(choice.bpms) t
+         WHERE EXISTS(SELECT 1 FROM seats WHERE room=?)
+         ORDER BY random() LIMIT 1`,
+        newRoom,
+        newRoom,
+      ),
       q(
         "SELECT room FROM seats WHERE uid=? AND pool=1 AND done=0 ORDER BY since LIMIT 1",
         uid,
       ),
     ]);
-    room = result[2].results[0]?.room;
+    room = result[3].results[0]?.room;
     if (!room) throw new Problem("No turn available. Try again.");
   } else if (["save", "submit", "leave", "renew"].includes(action)) {
     const seat = await q(
@@ -118,7 +229,9 @@ export async function perform(
       room,
       uid,
     ).first<Row>();
-    if (!seat || seat.lease !== b.lease || seat.done || seat.until <= now)
+    if (!seat || seat.lease !== b.lease || (!seat.done && seat.until <= now))
+      throw new Problem("Your turn has expired.", 410);
+    if (seat.done)
       throw new Problem("Seat expired or already locked. Reopen My bands.");
     const guard = " WHERE room=? AND uid=? AND lease=? AND done=0 AND until>?";
     const args = [room, uid, b.lease, now];
@@ -141,7 +254,12 @@ export async function perform(
         ...args,
       ).run();
     else {
-      const part = validate(b.part, seat.seat, action === "submit");
+      const part = validate(
+        b.part,
+        seat.seat,
+        action === "submit",
+        q("SELECT 1 FROM eight_bar_rooms WHERE room=?", room).first() ? 8 : 4,
+      );
       const r = await q(
         "UPDATE seats SET part=?,rev=rev+1,until=?,since=CASE WHEN ? THEN max(?,coalesce((SELECT max(since)+1 FROM seats WHERE room=? AND done=1),0)) ELSE since END,done=?" +
           guard +
@@ -166,6 +284,12 @@ export async function perform(
     room,
     now,
   ).all<Row>();
+  if (
+    action === "read" &&
+    typeof b.lease === "string" &&
+    !results.some((r) => r.uid === uid && r.lease === b.lease)
+  )
+    throw new Problem("Your turn has expired.", 410);
   if (!results.length) throw new Problem("This band has expired.", 404);
   const mine = results.find((r) => r.uid === uid);
   const finished = results.filter((r) => r.done).length;
@@ -181,12 +305,21 @@ export async function perform(
       (r.done && mine && (!mine.done || r.since < mine.since)),
   );
 
+  const style = q(
+    "SELECT genre,bpm FROM band_styles WHERE room=?",
+    room,
+  ).first<{ genre: string; bpm: number }>();
   return {
     room,
+    bars: q("SELECT 1 FROM eight_bar_rooms WHERE room=?", room).first() ? 8 : 4,
+    genre: style?.genre ?? "Freestyle",
+    bpm: style?.bpm ?? 120,
     pool: !!results[0].pool,
     finished,
     mine: mine?.seat ?? -1,
     lease: mine?.lease,
+    serverNow: now,
+    expiresAt: mine && !mine.done && !waiting ? mine.until : null,
     rev: mine?.rev,
     locked: !mine || !!mine.done || waiting,
     waiting,

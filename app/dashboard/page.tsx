@@ -15,6 +15,14 @@ import {
 import { call, songURL, type Item } from "../shared/bandClient";
 import { names, colors } from "../store";
 import "./library.css";
+import { songs, studioURL, message as errorText } from "../shared/songs";
+type Draft = {
+  lease: string;
+  genre: string;
+  seat: number;
+  deadline: number;
+  room: string;
+};
 import { Login } from "../shared/Login";
 
 const filters = ["All", "Your turn", "Waiting", "Complete"];
@@ -22,6 +30,20 @@ const icons = [Drum, AudioWaveform, Piano, Guitar];
 const group = (item: Item) => (item.finished === 4 ? 3 : item.done ? 2 : 1);
 
 export default function Dashboard() {
+  const [drafts, setDrafts] = useState<Draft[]>([]);
+  const [recovering, recoveringNow] = useState("");
+  const [draftError, draftReport] = useState("");
+  async function recover(lease: string) {
+    recoveringNow(lease);
+    draftReport("");
+    try {
+      const p = await songs("recover", { lease });
+      location.assign(studioURL(p.id));
+    } catch (e) {
+      draftReport(errorText(e));
+      recoveringNow("");
+    }
+  }
   const [login, requireLogin] = useState(false);
   const [items, list] = useState<Item[]>([]),
     [loading, busy] = useState(true),
@@ -47,6 +69,13 @@ export default function Dashboard() {
         if (ok) {
           requireLogin(false);
           list(history);
+          try {
+            const expired = await songs<Draft[]>("expired");
+            if (ok) setDrafts(expired);
+          } catch {
+            if (ok)
+              draftReport("Couldn’t check expired drafts. Refresh to retry.");
+          }
           report("");
         }
       } catch (e) {
@@ -96,12 +125,18 @@ export default function Dashboard() {
     );
   return (
     <main className="collection">
-      <nav>
+      <nav style={{ flexWrap: "wrap" }}>
         <a className="brand" href="/">
           <span>
             <AudioWaveform />
           </span>
           StrangerSounds
+        </a>
+        <a
+          href="/songs"
+          style={{ marginLeft: "auto", color: "var(--gold)", fontWeight: 600 }}
+        >
+          My songs
         </a>
         <a href="/">
           <ArrowLeft size={16} /> Home
@@ -124,6 +159,56 @@ export default function Dashboard() {
               : "Find a song"}
         </button>
       </div>
+      {draftError && <p role="alert">{draftError}</p>}
+      {drafts.length > 0 && (
+        <details
+          style={{
+            border: "1px solid #484139",
+            borderRadius: 12,
+            background: "#1e1e22",
+            padding: 16,
+            margin: "16px 0",
+          }}
+        >
+          <summary
+            style={{ color: "var(--gold)", cursor: "pointer", fontWeight: 700 }}
+          >
+            Recover expired drafts ({drafts.length})
+          </summary>
+          <p style={{ marginTop: 10 }}>
+            Save your last synced part privately within seven days of expiry.
+          </p>
+          {drafts.map((d) => (
+            <div
+              key={d.lease}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 12,
+                flexWrap: "wrap",
+                paddingTop: 14,
+              }}
+            >
+              <div style={{ flex: "1 1 200px" }}>
+                <b>
+                  {d.genre} · {names[d.seat]}
+                </b>{" "}
+                · #{d.room.slice(0, 6)}
+                <small>
+                  Available until {new Date(d.deadline).toLocaleString()}
+                </small>
+              </div>
+              <button
+                className="sun"
+                disabled={!!recovering}
+                onClick={() => recover(d.lease)}
+              >
+                {recovering === d.lease ? "Saving…" : "Save to My songs"}
+              </button>
+            </div>
+          ))}
+        </details>
+      )}
       <div className="filterBar">
         <div>
           {filters.map((f, i) => (

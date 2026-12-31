@@ -85,7 +85,7 @@ export default function Home() {
           )}
           <button className="account" onClick={account}>
             <UserRound />
-            {member?.charAt(0).toUpperCase() || "Sign in"}
+            {member || "Sign in"}
           </button>
         </div>
       </nav>
@@ -100,7 +100,7 @@ export default function Home() {
             <i>One song.</i>
           </h1>
           <p>
-            Get a random instrument. Add your part to a four-bar loop, then pass
+            Get a random instrument. Add your part to an eight-bar loop, then pass
             it on. Come back to hear what everyone made together.
           </p>
           <div className="ctas">

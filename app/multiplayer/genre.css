@@ -1,0 +1,228 @@
+.bandbar .genreTrigger {
+  background: #30291f;
+  border: 1px solid #59462c;
+  color: var(--gold);
+  padding: 7px 10px;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.genreTrigger span,
+.genreKicker {
+  font: bold 10px monospace;
+  letter-spacing: 1.2px;
+}
+.genreTrigger b {
+  color: #f9ead0;
+  white-space: nowrap;
+}
+.bandbar .genreTrigger:hover,
+.bandbar .genreTrigger[aria-expanded="true"] {
+  border-color: var(--gold);
+}
+.genreDialog {
+  position: fixed;
+  margin: 0;
+  inset: auto;
+  box-sizing: border-box;
+  background: #1c1d23;
+  border: 1px solid #41424b;
+  border-radius: 18px;
+  width: min(356px, calc(100vw - 20px));
+  max-height: calc(100dvh - 20px);
+  max-width: none;
+  padding: 20px;
+  color: #f5f5f7;
+  overflow: auto;
+  box-shadow: 0 18px 55px #0009;
+  font:
+    14px/1.5 Arial,
+    sans-serif;
+}
+.genreDialog::backdrop {
+  background: #08090c47;
+}
+.genreIntro {
+  margin: auto;
+  inset: 0;
+  text-align: center;
+  width: min(396px, calc(100vw - 24px));
+  background:
+    radial-gradient(
+      ellipse at top,
+      color-mix(in srgb, var(--part) 12%, transparent),
+      transparent 65%
+    ),
+    #1c1d23;
+  padding: 30px;
+}
+.genreIntro::backdrop {
+  background: #08090cc9;
+  backdrop-filter: blur(5px);
+}
+.genreKicker {
+  color: var(--part);
+  line-height: 18px;
+}
+.genreIcon {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  background: var(--part);
+  color: #16171a;
+  border-radius: 22px;
+  margin: 24px auto 18px;
+}
+.genreDialog h2 {
+  font: bold 24px/1.2 Arial;
+  letter-spacing: -0.8px;
+  overflow-wrap: anywhere;
+  margin: 5px 0 12px;
+}
+.genreIntro h2 {
+  font-size: 28px;
+}
+.genreIntro em {
+  font-style: normal;
+  color: var(--part);
+}
+.genreMeta {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.genreMeta span {
+  color: #90939d;
+  margin: 0 4px;
+}
+.bandbar .genreDialog p {
+  margin: 14px 0;
+  color: #d1d2da !important;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.bandbar .genreIntro p {
+  max-width: 280px;
+  margin: 18px auto 22px;
+  color: #bdbfc9;
+}
+.bandbar .genreClose {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  padding: 7px;
+  background: transparent;
+}
+.genreParts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) 1.25fr;
+  gap: 3px;
+  border-radius: 9px;
+  background: #121318;
+  padding: 3px;
+}
+.bandbar .genreParts button {
+  font-size: 12px;
+  padding: 6px 0;
+  background: transparent;
+  color: #b6b7c1;
+}
+.bandbar .genreParts button[aria-pressed="true"] {
+  background: #303139;
+  color: var(--part);
+}
+.bandbar .genreDialog .genreAction {
+  background: var(--part);
+  color: #121318;
+  width: 100%;
+  font-size: 14px;
+  height: 42px;
+  border-radius: 10px;
+  font-weight: bold;
+}
+.genreDialog button:hover {
+  filter: brightness(1.13);
+}
+.genreFoot {
+  color: #abaebb;
+  font-size: 11px;
+  text-align: center;
+  margin-top: 10px;
+}
+.genreRoll {
+  display: flex;
+  height: 66px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #101115;
+  margin-bottom: 14px;
+}
+.genreRoll span {
+  flex: 1;
+  border-left: 1px solid #222329;
+}
+.genreRoll span:nth-child(4n + 1) {
+  border-color: #40414a;
+}
+.genreRoll span.lit {
+  background: #ffffff30;
+}
+.genreRoll i {
+  position: absolute;
+  transform: translate(1px, -50%);
+  height: 7px;
+  background: var(--part);
+  border-radius: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .genreDialog[open] {
+    animation: genreEnter 0.16s ease-out;
+  }
+  @keyframes genreEnter {
+    from {
+      transform: scale(0.94);
+      opacity: 0;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+}
+
+.mixSummary,
+.mixLane {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mixSummary {
+  font-size: 12px;
+  color: #c6c7ce;
+  margin: 13px 0 8px;
+}
+.mixSummary span:last-child {
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+}
+.mixStack {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+.mixLane b {
+  width: 48px;
+  font-size: 11px;
+  color: var(--part);
+}
+.mixLane .genreRoll {
+  flex: 1;
+  height: 36px;
+  margin: 0;
+  border-radius: 5px;
+}
+@media (max-width: 380px) {
+  .bandbar .genreParts button {
+    font-size: 11px;
+  }
+}

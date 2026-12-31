@@ -1,3 +1,4 @@
+import { prepareRecovery, pruneRecovery } from "../../../lib/turnRecovery";
 import { announce, mailEnabled } from "../../../lib/mail";
 import { after } from "next/server";
 import { auth, googleEnabled } from "../../../lib/auth";
@@ -51,7 +52,7 @@ export async function POST(request: Request) {
         const { done, value } = await reader.read();
         if (done) break;
         size += value.length;
-        if (size > 100000) {
+        if (size > 850000) {
           await reader.cancel();
           return respond({ error: "Track too large." }, 413);
         }
@@ -60,7 +61,11 @@ export async function POST(request: Request) {
     const b = JSON.parse(body + decoder.decode());
     if (!b || typeof b.action !== "string")
       throw new Problem("Invalid request.", 400);
-    if (b.action === "match") quota(uid, "match", 10);
+    if (b.action === "match") {
+      quota(uid, "match", 10);
+      prepareRecovery();
+      pruneRecovery();
+    }
     if (b.action === "submit") quota(uid, "submit", 6);
     if (
       typeof b.room === "string" &&
@@ -80,6 +85,15 @@ export async function POST(request: Request) {
           .prepare("SELECT 1 FROM subscriptions WHERE uid=?")
           .get(uid),
       });
+    }
+    if (b.action === "guide") {
+      const view = await perform(db, uid, { action: "read", room: b.room });
+      if (!("genre" in view) || !view.genre)
+        throw new Problem("Missing genre", 404);
+      const row = sql
+        .prepare("SELECT content FROM genre_examples WHERE genre=?")
+        .get(view.genre);
+      return respond({ guide: row ? JSON.parse(String(row.content)) : null });
     }
     if (b.action === "report") {
       quota(uid, "report", 4);

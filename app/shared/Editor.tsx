@@ -108,11 +108,12 @@ function DrumIcon({ p }: { p: number }) {
 type EditorProps = {
   idx: number;
   select: (i: number) => void;
-  panel: ReactNode;
+  panel: ReactNode | ((pause: () => void) => ReactNode);
   toast?: ReactNode;
   modal?: ReactNode;
   band?: Band;
   loading?: boolean;
+  fixedBars?: boolean;
   saved?: boolean;
   saveStatus?: string;
 };
@@ -124,6 +125,7 @@ export default function Editor({
   modal,
   band,
   loading = false,
+  fixedBars = false,
   saved = false,
   saveStatus,
 }: EditorProps) {
@@ -142,7 +144,13 @@ export default function Editor({
   const [selection, setSelection] = useState<Selection | null>(null);
   const selecting = useRef<Selection | null>(null);
   const [showNoteNames, setShowNoteNames] = useState(true);
-  const [oct, shift] = useState([0, 0, 0, 0]),
+  const [oct, shift] = useState(() =>
+      [0, 24, 48, 60].map((base, i) => {
+        if (!fixedBars || !i || !song.tracks[i].notes.length) return 0;
+        const lowest = Math.min(...song.tracks[i].notes.map((n) => n.pitch));
+        return (Math.min(96, Math.floor(lowest / 12) * 12) - base) / 12;
+      }),
+    ),
     [busy, wait] = useState(false),
     [msg, say] = useState("");
   const drag = useRef<{
@@ -163,7 +171,26 @@ export default function Editor({
     limit: number;
     recorded: boolean;
   } | null>(null);
-  const locked = !!band && (band.locked || band.mine !== idx || loading);
+  const other = !!band && (band.locked || band.mine !== idx || loading);
+  const linked =
+    !!band && !other && song.bars === 8 && !!song.tracks[idx].linked;
+  const mirror = linked && bar >= 4;
+  const locked = other || mirror;
+  const tabList = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = tabList.current,
+      tab = list?.querySelector<HTMLElement>("[aria-pressed=true]");
+    if (list && tab) {
+      const r = tab.getBoundingClientRect(),
+        parent = list.getBoundingClientRect();
+      if (r.right > parent.right) list.scrollLeft += r.right - parent.right;
+      else if (r.left < parent.left) list.scrollLeft -= parent.left - r.left;
+    }
+  }, [bar, song.bars]);
+  useEffect(() => {
+    halt();
+    setSelection(null);
+  }, [song.bars]);
   const track = song.tracks[idx],
     offset = bar * 16,
     base = [0, 24, 48, 60][idx] + 12 * oct[idx];
@@ -171,7 +198,77 @@ export default function Editor({
     idx ? base + 24 - j : j,
   );
   const change = (fn: (t: Song["tracks"][number]) => void, record = true) =>
-    !locked && edit((s) => fn(s.tracks[idx]), record);
+    !locked &&
+    edit((s) => {
+      const t = s.tracks[idx];
+      fn(t);
+      if (t.linked && band && s.bars === 8) {
+        const first = t.notes.filter((n) => n.step < 64);
+        t.notes = [
+          ...first,
+          ...first.map((n) => ({ ...n, step: n.step + 64 })),
+        ];
+      }
+    }, record);
+
+  function resizeSong(bars: number) {
+    const end = bars * 16;
+    if (
+      song.tracks.some((t) => t.notes.some((n) => n.step + n.length > end)) &&
+      !window.confirm(
+        "Shortening this song removes notes after bar " +
+          bars +
+          " across all instruments. Continue?",
+      )
+    )
+      return;
+    edit((s) => {
+      s.bars = bars;
+      for (const t of s.tracks)
+        t.notes = t.notes
+          .filter((n) => n.step < end)
+          .map((n) => ({ ...n, length: Math.min(n.length, end - n.step) }));
+    });
+  }
+  function duplicateBar() {
+    const next = offset + 16;
+    if (locked || bar + 1 >= (linked ? 4 : song.bars)) return;
+    const source = track.notes.filter(
+      (n) => n.step < next && n.step + n.length > offset,
+    );
+    if (!source.length) {
+      say("This bar is empty");
+      return;
+    }
+    if (
+      track.notes.some((n) => n.step < next + 16 && n.step + n.length > next) &&
+      !window.confirm("Replace " + names[idx] + " in bar " + (bar + 2) + "?")
+    )
+      return;
+    change((t) => {
+      const keep = t.notes.flatMap((n) => {
+        if (n.step >= next + 16 || n.step + n.length <= next) return [n];
+        const pieces: Note[] = [];
+        if (n.step < next) pieces.push({ ...n, length: next - n.step });
+        if (n.step + n.length > next + 16)
+          pieces.push({
+            ...n,
+            step: next + 16,
+            length: n.step + n.length - next - 16,
+          });
+        return pieces;
+      });
+      t.notes = [
+        ...keep,
+        ...source.map((n) => ({
+          ...n,
+          step: Math.max(n.step, offset) + 16,
+          length: Math.min(n.step + n.length, next) - Math.max(n.step, offset),
+        })),
+      ];
+    });
+    pickBar(bar + 1);
+  }
   useEffect(() => {
     const unsub = useStudio.subscribe(({ song }) => {
       audio.sync();
@@ -350,12 +447,16 @@ export default function Editor({
       ? (activeSelection?.start ??
         (pos >= offset && pos < offset + 16 ? pos : offset))
       : offset;
-    const end = song.bars * 16;
+    const end = linked ? 64 : song.bars * 16;
     const incoming = data.notes
       .map((a) => ({
         ...a,
         step: origin + a.step,
-        length: Math.min(a.length, end - origin - a.step),
+        length: Math.min(
+          a.length,
+          end - origin - a.step,
+          band || fixedBars ? 16 - ((origin + a.step) % 16) : Infinity,
+        ),
       }))
       .filter((a) => a.length > 0);
     if (!incoming.length) {
@@ -435,7 +536,7 @@ export default function Editor({
         const k = e.key.toLowerCase();
         if (k === "z") {
           e.preventDefault();
-          if (!locked) undo(e.shiftKey);
+          if (!other) undo(e.shiftKey);
         }
         if (k === "a" && !locked) {
           e.preventDefault();
@@ -599,7 +700,9 @@ export default function Editor({
         </div>
         <div className="actions">
           <small>
-            {band ? (
+            {fixedBars ? (
+              "Example studio"
+            ) : band ? (
               band.locked ? (
                 "Listening"
               ) : (
@@ -634,7 +737,11 @@ export default function Editor({
           </button>
         </div>
       </header>
-      {panel}
+      {typeof panel === "function"
+        ? panel(() => {
+            if (playing) halt(false);
+          })
+        : panel}
       {toast}
       {modal}
       <div className="workspace">
@@ -740,7 +847,11 @@ export default function Editor({
                 "Another player is finishing their turn."
               ) : band.locked ? (
                 "Your part is locked. Later contributions stay hidden until the fourth player submits."
-              ) : locked ? (
+              ) : mirror ? (
+                "This bar repeats bar " +
+                (bar - 3) +
+                ". Customize to edit it independently."
+              ) : other ? (
                 "Listening to " +
                 names[idx] +
                 " · Select " +
@@ -753,7 +864,7 @@ export default function Editor({
               )}
             </div>
           )}
-          {locked && band && (
+          {other && band && (
             <div className="readNotice" role="status">
               <LockKeyhole size={18} />
               <strong>View only</strong>
@@ -791,14 +902,14 @@ export default function Editor({
             <div className="buttons">
               <button
                 title="Undo"
-                disabled={locked || !back.length}
+                disabled={other || !back.length}
                 onClick={() => undo()}
               >
                 <Undo2 />
               </button>
               <button
                 title="Redo"
-                disabled={locked || !forward.length}
+                disabled={other || !forward.length}
                 onClick={() => undo(true)}
               >
                 <Redo2 />
@@ -854,7 +965,67 @@ export default function Editor({
               </button>
             </div>
           </div>
+          {linked && (
+            <div className="readNotice">
+              <Repeat2 size={16} />
+              <strong>Bars 5–8 repeat bars 1–4</strong>
+              <button
+                onClick={() => {
+                  edit((s) => {
+                    s.tracks[idx].linked = false;
+                  });
+                  if (bar < 4) pickBar(bar + 4);
+                }}
+              >
+                Customize second half
+              </button>
+            </div>
+          )}
           <div className="timeline">
+            {!band && !fixedBars && (
+              <label className="box">
+                {song.bars} bars <ChevronDown size={15} />
+                <select
+                  aria-label="Song length"
+                  value={song.bars}
+                  onChange={(e) => resizeSong(Number(e.target.value))}
+                >
+                  {[4, 8, 16, 32].map((n) => (
+                    <option key={n} value={n}>
+                      {n} bars
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {song.bars > 8 && (
+              <label className="box">
+                Jump to bar {bar + 1}
+                <ChevronDown size={15} />
+                <select
+                  aria-label="Jump to bar"
+                  value={bar}
+                  onChange={(e) => pickBar(Number(e.target.value))}
+                >
+                  {Array.from({ length: song.bars }, (_, n) => (
+                    <option key={n} value={n}>
+                      Bar {n + 1}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {!other && (
+              <button
+                className="box"
+                disabled={locked || bar + 1 >= (linked ? 4 : song.bars)}
+                title="Copy this instrument into the next bar"
+                onClick={duplicateBar}
+              >
+                <Copy size={15} />
+                Duplicate bar
+              </button>
+            )}
             <button
               className="box loopButton"
               aria-pressed={loop !== null}
@@ -866,7 +1037,11 @@ export default function Editor({
               <Repeat2 />
               {loop === null ? "Loop this bar" : "Looping bar " + (loop + 1)}
             </button>
-            <div className="tabs">
+            <div
+              className="tabs"
+              ref={tabList}
+              style={{ maxWidth: "100%", minWidth: 0 }}
+            >
               {Array.from({ length: song.bars }, (_, j) => (
                 <button
                   key={j}
@@ -874,6 +1049,7 @@ export default function Editor({
                   onClick={() => pickBar(j)}
                 >
                   Bar {j + 1}
+                  {linked && j >= 4 ? " ↻" : ""}
                 </button>
               ))}
             </div>

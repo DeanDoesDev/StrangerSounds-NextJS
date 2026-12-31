@@ -1,0 +1,78 @@
+.bandbar button.turnWarning {
+  color: #ffda8c;
+  background: #372b18;
+  border: 1px solid #705527;
+  font-variant-numeric: tabular-nums;
+}
+.turnDialog {
+  inset: 0;
+  margin: auto;
+  width: min(390px, calc(100vw - 24px));
+  max-height: calc(100dvh - 28px);
+  overflow: auto;
+  padding: 26px;
+  background: #1b1c22;
+  color: #f6f6f8;
+  border: 1px solid #41424a;
+  border-radius: 19px;
+  box-shadow: 0 24px 90px #0009;
+  text-align: center;
+}
+.turnDialog::backdrop {
+  background: #08090cc9;
+  backdrop-filter: blur(5px);
+}
+.turnLabel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: bold 12px monospace;
+  color: var(--gold);
+  overflow-wrap: anywhere;
+}
+.turnDialog h2 {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.7px;
+  margin-top: 14px;
+}
+.turnDialog p {
+  color: #cbccd5;
+  line-height: 1.5;
+  margin: 13px 0 18px;
+}
+.turnDialog button {
+  padding: 12px;
+  background: #31323b;
+  width: 100%;
+  font-weight: bold;
+  margin-top: 9px;
+  border-radius: 9px;
+}
+.turnDialog button:hover {
+  filter: brightness(1.15);
+}
+.turnDialog .turnPrimary {
+  background: var(--gold);
+  color: #191a1d;
+}
+.turnDialog .turnSave {
+  color: #8ce9ce;
+  border: 1px solid #345751;
+  background: #192f2c;
+}
+.turnDialog a {
+  color: #8ce9ce;
+  text-decoration: underline;
+}
+.turnDigits {
+  font: bold 46px monospace;
+  letter-spacing: -1px;
+  color: var(--gold);
+  margin: 12px 0;
+}
+.turnDialog .turnUrgent,
+.turnDialog [role="alert"] {
+  color: #ff878d;
+}

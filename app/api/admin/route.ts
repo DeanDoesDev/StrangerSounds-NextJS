@@ -1,5 +1,6 @@
 import { auth } from "../../../lib/auth";
-import { sql } from "../../../lib/db";
+import { ensureStyles, validate, Problem } from "../../../db/bands";
+import { sql, db } from "../../../lib/db";
 import { backup } from "node:sqlite";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
@@ -74,6 +75,104 @@ export async function POST(req: Request) {
       Date.now(),
     );
   if (!allowed()) return fail("Access revoked.", 403);
+  if (["genres", "saveGenre", "parts"].includes(action)) ensureStyles(db);
+  if (action === "genres") {
+    return json(
+      all(`SELECT g.name,g.bpms,e.rev,e.content FROM band_genres g
+      LEFT JOIN genre_examples e ON g.name=e.genre ORDER BY g.name COLLATE NOCASE`).map(
+        (row) => ({
+          name: row.name,
+          bpms: JSON.parse(String(row.bpms)),
+          rev: row.rev ?? 0,
+          guide: row.content ? JSON.parse(String(row.content)) : null,
+        }),
+      ),
+    );
+  }
+  if (action === "saveGenre") {
+    const name = typeof b.name === "string" ? b.name.trim() : "";
+    if (
+      !name ||
+      name.length > 40 ||
+      !Array.isArray(b.bpms) ||
+      !b.bpms.length ||
+      b.bpms.length > 171 ||
+      b.bpms.some((x: number) => !Number.isInteger(x) || x < 50 || x > 220)
+    )
+      return fail("Choose a name and integer BPMs from 50 to 220.");
+    const tips = b.tips;
+    if (
+      !Array.isArray(tips) ||
+      tips.length !== 4 ||
+      tips.some((t) => typeof t !== "string" || !t.trim() || t.length > 300)
+    )
+      return fail(
+        "Enter one playing tip per instrument, up to 300 characters each.",
+      );
+    if (!Array.isArray(b.tracks) || b.tracks.length !== 4)
+      return fail("Four tracks required.");
+    let content: string;
+    try {
+      const tracks = b.tracks.map((t: any, i: number) => {
+        if (!Number.isFinite(t.volume) || t.volume <= 0 || t.volume > 100)
+          throw new Problem("Give every instrument a volume above zero.");
+        return {
+          ...JSON.parse(validate(t, i, true, 4)),
+          volume: t.volume,
+          mute: false,
+          solo: false,
+        };
+      });
+      content = JSON.stringify({
+        tips: tips.map((t: string) => t.trim()),
+        tracks,
+      });
+    } catch (e) {
+      return fail(
+        e instanceof Problem ? e.message : "Check the four example tracks.",
+      );
+    }
+    sql.exec("BEGIN IMMEDIATE");
+    try {
+      const old = one(
+        "SELECT name FROM band_genres WHERE name=? COLLATE NOCASE",
+        name,
+      );
+      const rev = Number(
+        one("SELECT rev FROM genre_examples WHERE genre=?", name)?.rev ?? 0,
+      );
+      if (
+        (b.create && old) ||
+        (!b.create && old?.name !== name) ||
+        rev !== b.rev
+      ) {
+        sql.exec("ROLLBACK");
+        return fail(
+          b.create
+            ? "That genre exists. Select it to edit it."
+            : "This genre changed. Reload before saving.",
+          409,
+        );
+      }
+      run(
+        "INSERT INTO band_genres(name,bpms) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET bpms=excluded.bpms",
+        name,
+        JSON.stringify([...new Set(b.bpms)]),
+      );
+      run(
+        "INSERT INTO genre_examples(genre,content,rev) VALUES(?,?,?) ON CONFLICT(genre) DO UPDATE SET content=excluded.content,rev=excluded.rev",
+        name,
+        content,
+        rev + 1,
+      );
+      audit(name);
+      sql.exec("COMMIT");
+      return json({ rev: rev + 1 });
+    } catch {
+      sql.exec("ROLLBACK");
+      return fail("Unable to publish this genre.", 409);
+    }
+  }
   if (action === "overview") return dashboard(me);
   if (action === "backup") {
     if (confirm !== "BACKUP") return fail("Confirm backup.");
@@ -100,9 +199,14 @@ export async function POST(req: Request) {
   if (action === "parts")
     return json(
       all(
-        "SELECT seat,part FROM seats WHERE room=? AND done=1 ORDER BY since",
+        "SELECT seat,part,coalesce(bpm,120) bpm,CASE WHEN e.room IS NULL THEN 4 ELSE 8 END bars FROM seats s LEFT JOIN band_styles g ON g.room=s.room LEFT JOIN eight_bar_rooms e ON e.room=s.room WHERE s.room=? AND done=1 ORDER BY since",
         id,
-      ).map((t) => ({ seat: t.seat, ...JSON.parse(String(t.part)) })),
+      ).map((t) => ({
+        seat: t.seat,
+        bars: t.bars,
+        bpm: t.bpm,
+        ...JSON.parse(String(t.part)),
+      })),
     );
   sql.exec("BEGIN IMMEDIATE");
   try {

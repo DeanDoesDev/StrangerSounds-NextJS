@@ -1,12 +1,12 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
-import { call, songURL, type Band } from "../shared/bandClient";
+import { call, songURL, TurnExpired, type Band } from "../shared/bandClient";
 import { useStudio, current, initial, type Song } from "../store";
 
 // This hook owns the server draft and lease. Solo saves never pass through here.
 function partAt(i: number) {
   const t = current().tracks[i];
-  return { notes: t.notes, preset: t.preset };
+  return { notes: t.notes, preset: t.preset, linked: t.linked };
 }
 function reset(song: Song) {
   useStudio.setState({ song, back: [], forward: [] });
@@ -26,8 +26,38 @@ export function useBandSession(member: string | undefined) {
     last = useRef(""),
     renew = useRef(0);
   const activity = useRef(0);
+  const [expired, expire] = useState(false);
+  const [seconds, tick] = useState<number | null>(null);
+  const [checking, check] = useState(false);
+  const [renewing, extending] = useState(false);
+  const pending = useRef(false);
+  const endTurn = () => {
+    active.current = null;
+    expire(true);
+    ask("");
+    report("");
+    busy(false);
+    check(false);
+  };
+  function updateClock(b: Band) {
+    const left =
+      b.deadline && !b.locked
+        ? Math.max(0, Math.ceil((b.deadline - Date.now()) / 1000))
+        : null;
+    tick(left !== null && left <= 300 ? left : null);
+    return left;
+  }
   useEffect(() => {
     function touch() {
+      // Interacting with the confirmation dialog must not renew a turn.
+      const b = active.current;
+      if (
+        !b?.deadline ||
+        b.locked ||
+        document.hidden ||
+        b.deadline - Date.now() <= 120000
+      )
+        return;
       activity.current = Date.now();
     }
     window.addEventListener("pointerdown", touch);
@@ -41,12 +71,13 @@ export function useBandSession(member: string | undefined) {
   function receive(b: Band, enter = false) {
     const prev = active.current;
     const song = structuredClone(enter ? initial : current());
-    song.bars = 4;
-    song.bpm = 120;
+    song.bars = b.bars ?? 4;
+    song.bpm = b.bpm ?? 120;
     const merge = (s: Song) => {
       s.tracks.forEach((t, i) => {
         if (!enter && b.mine === i && !b.locked) return;
         const p = b.parts.find((p) => p.seat === i);
+        t.linked = b.bars === 8 && (p?.linked ?? !p?.notes.length);
         t.notes = p?.notes ?? [];
         t.preset = p?.preset ?? 0;
       });
@@ -57,8 +88,8 @@ export function useBandSession(member: string | undefined) {
       reset(merge(song));
       select(Math.max(b.mine, 0));
       last.current = JSON.stringify(partAt(Math.max(0, b.mine)));
-      if (!room) window.history.replaceState(null, "", songURL(b.room));
-      activity.current = Date.now();
+      window.history.replaceState(null, "", songURL(b.room));
+      activity.current = 0;
       renew.current = 0;
     } else if (
       JSON.stringify(prev?.parts) !== JSON.stringify(b.parts) ||
@@ -73,6 +104,7 @@ export function useBandSession(member: string | undefined) {
       }));
     }
     active.current = b;
+    updateClock(b);
     setBand(b);
   }
 
@@ -108,7 +140,11 @@ export function useBandSession(member: string | undefined) {
     busy(true);
     report("");
     try {
-      const next = await call("match");
+      const next = await call(
+        "match",
+        expired && band ? { excludeRoom: band.room } : {},
+      );
+      expire(false);
       receive(next, true);
       statusSet("Connected");
     } catch (e) {
@@ -124,6 +160,13 @@ export function useBandSession(member: string | undefined) {
     const part = partAt(Math.max(b.mine, 0)),
       snapshot = JSON.stringify(part);
     const dirty = !b.locked && snapshot !== last.current;
+    if (
+      action === "auto" &&
+      b.deadline &&
+      b.deadline - Date.now() <= 120000 &&
+      !dirty
+    )
+      action = "read";
     if (action === "auto")
       action = dirty
         ? "save"
@@ -165,6 +208,11 @@ export function useBandSession(member: string | undefined) {
           : "Connected",
       );
     } catch (e) {
+      if (active.current !== b) return;
+      if (e instanceof TurnExpired && !b.locked) {
+        endTurn();
+        return;
+      }
       report((e as Error).message);
       statusSet("Offline");
     } finally {
@@ -174,7 +222,7 @@ export function useBandSession(member: string | undefined) {
     }
   }
   useEffect(() => {
-    if (!band || band.finished === 4) return;
+    if (!band || band.finished === 4 || expired) return;
     let scheduled: ReturnType<typeof setTimeout>;
     const unsubscribe = useStudio.subscribe(() => {
       if (
@@ -212,13 +260,68 @@ export function useBandSession(member: string | undefined) {
       unsubscribe();
       window.removeEventListener("beforeunload", guard);
     };
-  }, [band, loading]);
+  }, [band, loading, expired]);
+  // Reconcile with the server on wake and at zero, including renewals
+  // made in a different tab. Offline is never proof of expiry.
+  useEffect(() => {
+    if (!band || band.locked || expired || !band.deadline) return;
+    const b = band;
+    let retryAt = 0;
+    async function verify(force = false) {
+      if (active.current !== b) return;
+      const left = updateClock(b);
+      if (document.hidden || inFlight.current || pending.current || loading)
+        return;
+      if (!force && (left !== 0 || Date.now() < retryAt)) return;
+      retryAt = Date.now() + 12000;
+      if (left === 0) check(true);
+      try {
+        await sync("read");
+      } finally {
+        check(false);
+      }
+    }
+    const wake = () => void verify(true);
+    const timer = window.setInterval(() => void verify(), 500);
+    void verify();
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("online", wake);
+    window.addEventListener("pageshow", wake);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("online", wake);
+      window.removeEventListener("pageshow", wake);
+    };
+  }, [band, expired, loading]);
+  async function extend() {
+    if (pending.current) return;
+    pending.current = true;
+    extending(true);
+    try {
+      while (inFlight.current) await new Promise((r) => setTimeout(r, 60));
+      if (active.current && !active.current.locked) await sync("renew");
+    } finally {
+      pending.current = false;
+      extending(false);
+    }
+  }
   async function control(action: string) {
     busy(true);
     while (inFlight.current) await new Promise((r) => setTimeout(r, 60));
-    await sync(action);
+    if (active.current) await sync(action);
+    else busy(false);
   }
   return {
+    hasUnsynced: () =>
+      !!band &&
+      !band.locked &&
+      JSON.stringify(partAt(band.mine)) !== last.current,
+    expired,
+    seconds,
+    extend,
+    renewing,
+    checking,
     band,
     room,
     idx,

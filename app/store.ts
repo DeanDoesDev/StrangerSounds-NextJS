@@ -30,6 +30,7 @@ export type Song = {
   bars: number;
   bpm: number;
   tracks: {
+    linked?: boolean;
     notes: Note[];
     preset: number;
     volume: number;

@@ -57,7 +57,13 @@ type Snapshot = {
   reports: Report[];
   log: { actor: string; action: string; target: string; created: number }[];
 };
-type Part = { seat: number; preset: number; notes: Note[] };
+type Part = {
+  bars: number;
+  bpm: number;
+  seat: number;
+  preset: number;
+  notes: Note[];
+};
 type Task = {
   action: string;
   id: string;
@@ -110,6 +116,8 @@ function Listen({ room, solo }: { room: string; solo: number }) {
         await api({ action: "parts", id: room })
       ).json();
       const song = structuredClone(initial);
+      song.bars = parts[0]?.bars ?? 4;
+      song.bpm = parts[0]?.bpm ?? 120;
       for (const [i, t] of song.tracks.entries()) {
         const part = parts.find((p) => p.seat === i);
         t.notes = part && (solo < 0 || i === solo) ? part.notes : [];
@@ -507,6 +515,9 @@ export default function Admin() {
             );
           })}
         </div>
+        <a href="/admin/genres" style={{ gridColumn: "1 / -1", fontSize: 15 }}>
+          <AudioWaveform size={18} /> Genres &amp; examples
+        </a>
         <a href="/" className="back">
           <ArrowLeft />
           Back to studio

@@ -12,7 +12,7 @@ export const lessons = [
   {
     name: "Bars",
     title: "Count four beats",
-    text: "A bar is a group of beats. Here, count 1, 2, 3, 4 for one bar. Each beat has four small steps, so a bar has 16 steps. Four bars make the whole song.",
+    text: "A bar is a group of beats. Here, count 1, 2, 3, 4 for one bar. Each beat has four small steps, so a bar has 16 steps. This practice loop has four bars.",
     task: "Select Bar 2. Press Play and watch the song move into Bar 3.",
     result:
       "That’s the boundary between two bars. After Bar 4, the song returns to Bar 1.",
@@ -20,7 +20,7 @@ export const lessons = [
   {
     name: "Loop",
     title: "Repeat one bar",
-    text: "A loop repeats the same music. Use it to hear changes to one bar without waiting for the other three. Switching bars moves the loop. Your song still has four bars.",
+    text: "A loop repeats the same music. Use it to hear changes to one bar without waiting for the other three. Switching bars moves the loop. Practice still has four bars.",
     task: "Turn on Loop this bar and play until the playhead wraps around.",
     result:
       "You heard the same bar start again. Turn looping off to hear all four bars.",
@@ -59,8 +59,8 @@ export const lessons = [
   {
     name: "Finish",
     title: "Pass the song on",
-    text: "In a band, you edit one instrument. You can hear earlier parts and view their locked notes. Submit locks your part and passes the song to the next player. Find the finished mix in My bands after all four turns.",
-    task: "In the studio, Copy and Paste work on a whole bar of the selected instrument. Pasting replaces the destination bar. Highlighting and copying smaller sections is planned for later.",
+    text: "In a new band, your first four bars repeat as bars 5–8 until you choose Customize second half. You can hear earlier parts and view their locked notes. Submit locks your part and passes the song to the next player. Find the finished mix in My bands after all four turns.",
+    task: "Duplicate bar copies your current instrument into the next bar. Shift-drag to select a smaller section for Copy and Paste.",
     result: "",
   },
 ];

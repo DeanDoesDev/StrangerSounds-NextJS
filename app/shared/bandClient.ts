@@ -1,7 +1,20 @@
 import type { Note } from "../store";
-type Part = { seat: number; done: boolean; preset: number; notes: Note[] };
+type Part = {
+  linked?: boolean;
+  seat: number;
+  done: boolean;
+  preset: number;
+  notes: Note[];
+};
+export class TurnExpired extends Error {}
 export type Band = {
+  expiresAt: number | null;
+  serverNow: number;
+  deadline?: number;
   room: string;
+  bars: number;
+  genre: string;
+  bpm: number;
   pool: boolean;
   parts: Part[];
   mine: number;
@@ -38,6 +51,9 @@ export async function call(action: string, fields: object = {}) {
     available?: boolean;
     subscribed?: boolean;
   };
+  if (response.status === 410) throw new TurnExpired(data.error);
+  if (data.expiresAt && data.serverNow)
+    data.deadline = Date.now() + Math.max(0, data.expiresAt - data.serverNow);
   if (!response.ok) throw new Error(data.error || "Could not connect.");
   return data;
 }

@@ -1,3 +1,5 @@
+import { recovery } from "../../../lib/turnRecovery";
+import { Problem } from "../../../db/bands";
 import { auth } from "../../../lib/auth";
 import { sql } from "../../../lib/db";
 import type { Song } from "../../store";
@@ -28,7 +30,7 @@ function ensureTable() {
 function valid(s: Song) {
   if (
     !s ||
-    ![4, 8].includes(s.bars) ||
+    ![4, 8, 16, 32].includes(s.bars) ||
     !Number.isFinite(s.bpm) ||
     s.bpm < 50 ||
     s.bpm > 220 ||
@@ -63,7 +65,7 @@ function valid(s: Song) {
       )
         return false;
       for (let j = n.step; j < n.step + n.length; j++) {
-        const key = n.pitch * 128 + j;
+        const key = n.pitch * s.bars * 16 + j;
         if (used.has(key)) return false;
         used.add(key);
       }
@@ -93,7 +95,7 @@ export async function POST(request: Request) {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.length;
-    if (size > 2500000) {
+    if (size > 8500000) {
       await reader.cancel();
       return fail("Project too large.", 413);
     }
@@ -106,6 +108,14 @@ export async function POST(request: Request) {
     return fail("Invalid request.");
   }
   if (!b || typeof b.action !== "string") return fail("Invalid request.");
+  if (b.action === "expired" || b.action === "recover") {
+    try {
+      return reply(recovery(owner, b));
+    } catch (e) {
+      if (e instanceof Problem) return fail(e.message, e.status);
+      throw e;
+    }
+  }
   const { action, id, rev, song } = b;
   const title = typeof b.title === "string" ? b.title.trim() : "";
   if (

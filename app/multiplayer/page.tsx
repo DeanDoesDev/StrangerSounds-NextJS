@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { Link2, ArrowLeft, Check, Radio, X, Shuffle } from "lucide-react";
+import { TurnNotice, clock } from "./TurnNotice";
+import GenreGuide from "./GenreGuide";
 import Editor from "../shared/Editor";
 import { Login } from "../shared/Login";
 import { useInbox } from "../shared/useInbox";
@@ -12,6 +14,12 @@ import { useBandSession } from "./useBandSession";
 export default function Multiplayer() {
   const { member, isPending, alert, flash } = useInbox();
   const {
+    expired,
+    seconds,
+    extend,
+    renewing,
+    checking,
+    hasUnsynced,
     band,
     room,
     idx,
@@ -31,94 +39,108 @@ export default function Multiplayer() {
   const hasNotes = useStudio(
     (state) => !!band && !!state.song.tracks[band.mine]?.notes.length,
   );
-  const panel = band ? (
-    <div className="bandbar">
-      <button
-        disabled={loading}
-        onClick={() => (error ? ask("discard") : control("exit"))}
-      >
-        <ArrowLeft />
-        Solo
-      </button>
-      <strong>
-        <Radio />
-        {band.finished === 4
-          ? "Song complete"
-          : band.locked
-            ? "Song in progress"
-            : "Turn " + (band.finished + 1) + " of 4"}{" "}
-        · {band.room.slice(0, 6)}
-      </strong>
-      <div className="seats">
-        {names.map((name, i) => {
-          const p = band.parts.find((x) => x.seat === i);
-          return (
-            <button
-              key={name}
-              style={{ color: p ? colors[i] : "#90939d" }}
-              onClick={() => select(i)}
-            >
-              {p?.done ? <Check /> : p ? "●" : "○"} {name}
-              {band.mine === i ? " (you)" : ""}
-            </button>
-          );
-        })}
-      </div>
-      <small>
-        {band.finished}/4 locked ·{" "}
-        {band.locked && band.finished < 4
-          ? band.composing
-            ? "Composing"
-            : "Awaiting next player"
-          : status}
-      </small>
-      {band.finished === 4 && (
+  const panel = (pause: () => void) =>
+    band ? (
+      <div className="bandbar">
         <button
-          title="Copy finished song link"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(location.href);
-              notify(true);
-              setTimeout(() => notify(false), 2000);
-            } catch {
-              setLink(location.href);
-            }
-          }}
+          disabled={loading}
+          onClick={() => (error ? ask("discard") : control("exit"))}
         >
-          <Link2 />
-          {copied ? "Copied" : "Song link"}
+          <ArrowLeft />
+          Solo
         </button>
-      )}
-      {!band.locked && (
-        <>
-          <button disabled={loading} onClick={() => ask("leave")}>
-            Leave
-          </button>
+        <strong>
+          <Radio />
+          {band.finished === 4
+            ? "Song complete"
+            : band.locked
+              ? "Song in progress"
+              : "Turn " + (band.finished + 1) + " of 4"}{" "}
+          · {band.room.slice(0, 6)}
+        </strong>
+        <GenreGuide band={band} selected={idx} pause={pause} />
+        {seconds !== null && seconds > 120 && !band.locked && (
           <button
-            className="gold"
-            disabled={loading || !hasNotes}
-            onClick={() => ask("submit")}
+            className="turnWarning"
+            title="Extend your turn by 15 minutes"
+            disabled={loading || renewing}
+            onClick={extend}
           >
-            Submit {names[band.mine]}
+            {renewing
+              ? "Checking…"
+              : "Spot expires in " + clock(seconds) + " · Stay"}
           </button>
-        </>
-      )}
-      <button
-        className={band.locked ? "gold" : ""}
-        disabled={loading}
-        onClick={() => control("bands")}
-      >
-        My bands
-      </button>
-      {band.parts.some((p) => p.done && p.seat !== band.mine) && (
-        <button onClick={() => flagging(true)}>Report</button>
-      )}
-      {error && <p>{error}</p>}
-      {link && (
-        <input readOnly value={link} onFocus={(e) => e.target.select()} />
-      )}
-    </div>
-  ) : null;
+        )}
+        <div className="seats">
+          {names.map((name, i) => {
+            const p = band.parts.find((x) => x.seat === i);
+            return (
+              <button
+                key={name}
+                style={{ color: p ? colors[i] : "#90939d" }}
+                onClick={() => select(i)}
+              >
+                {p?.done ? <Check /> : p ? "●" : "○"} {name}
+                {band.mine === i ? " (you)" : ""}
+              </button>
+            );
+          })}
+        </div>
+        <small>
+          {band.finished}/4 locked ·{" "}
+          {band.locked && band.finished < 4
+            ? band.composing
+              ? "Composing"
+              : "Awaiting next player"
+            : status}
+        </small>
+        {band.finished === 4 && (
+          <button
+            title="Copy finished song link"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(location.href);
+                notify(true);
+                setTimeout(() => notify(false), 2000);
+              } catch {
+                setLink(location.href);
+              }
+            }}
+          >
+            <Link2 />
+            {copied ? "Copied" : "Song link"}
+          </button>
+        )}
+        {!band.locked && (
+          <>
+            <button disabled={loading} onClick={() => ask("leave")}>
+              Leave
+            </button>
+            <button
+              className="gold"
+              disabled={loading || !hasNotes}
+              onClick={() => ask("submit")}
+            >
+              Submit {names[band.mine]}
+            </button>
+          </>
+        )}
+        <button
+          className={band.locked ? "gold" : ""}
+          disabled={loading}
+          onClick={() => control("bands")}
+        >
+          My bands
+        </button>
+        {band.parts.some((p) => p.done && p.seat !== band.mine) && (
+          <button onClick={() => flagging(true)}>Report</button>
+        )}
+        {error && <p>{error}</p>}
+        {link && (
+          <input readOnly value={link} onFocus={(e) => e.target.select()} />
+        )}
+      </div>
+    ) : null;
   const modal = confirm ? (
     <div
       className="veil"
@@ -203,12 +225,19 @@ export default function Multiplayer() {
           <h2>{room ? "Opening your band" : "Play with others"}</h2>
           {error && <p role="alert">{error}</p>}
           {room ? (
-            !error && <p role="status">Loading the song…</p>
+            error ? (
+              <button className="gold" disabled={loading} onClick={match}>
+                Find or resume a song
+              </button>
+            ) : (
+              <p role="status">Loading the song…</p>
+            )
           ) : (
             <>
               <p>
-                Get a random instrument and add four bars to a song. If you
-                already have a turn, you’ll pick up where you left off.
+                Write four bars on a random instrument. They repeat for eight
+                bars unless you customize the second half. If you already have a
+                turn, you’ll pick up where you left off.
               </p>
               <button className="gold" disabled={loading} onClick={match}>
                 <Shuffle />
@@ -228,6 +257,24 @@ export default function Multiplayer() {
         </div>
       </div>
     );
+  const notice =
+    !band.locked && (expired || (seconds !== null && seconds <= 120)) ? (
+      <TurnNotice
+        hasUnsynced={hasUnsynced}
+        leave={() => control("leave")}
+        band={band}
+        seconds={seconds ?? 0}
+        expired={expired}
+        checking={checking}
+        loading={loading}
+        renewing={renewing}
+        extend={extend}
+        match={match}
+        error={error}
+        exit={exit}
+      />
+    ) : null;
+  if (expired) return notice;
   return (
     <Editor
       key={band.room + String(band.locked)}
@@ -236,7 +283,7 @@ export default function Multiplayer() {
       band={band}
       loading={loading}
       panel={panel}
-      modal={overlay}
+      modal={notice ?? overlay}
       toast={
         alert && (
           <button

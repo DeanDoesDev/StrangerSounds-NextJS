@@ -1,0 +1,62 @@
+.genreAdmin {
+  padding: 14px 2.4vw;
+  background: #191a20;
+  border-bottom: 1px solid var(--line);
+}
+.gaRow,
+.gaFields {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.gaRow a,
+.genreAdmin [role="status"] {
+  color: #b5b8c6;
+  font-size: 13px;
+}
+.gaRow strong {
+  font-size: 18px;
+  margin-right: 8px;
+}
+.genreAdmin :is(input, textarea, select, button) {
+  position: static;
+  opacity: 1;
+  width: auto;
+  font: 14px Arial;
+  color: #eee;
+  background: #292c34;
+  padding: 9px 12px;
+  border: 1px solid #41434b;
+  border-radius: 8px;
+  max-width: 100%;
+}
+.genreAdmin button.publishGuide {
+  background: var(--gold);
+  color: #121318;
+  font-weight: bold;
+  margin-left: auto;
+}
+.gaFields {
+  margin: 12px 0;
+  align-items: flex-start;
+}
+.gaFields label {
+  display: grid;
+  gap: 5px;
+  color: #babdca;
+  font-size: 13px;
+  min-width: 0;
+  flex: 1 1 160px;
+}
+.gaFields label:last-child {
+  flex: 4 1 360px;
+}
+.genreAdmin :is(input, textarea) {
+  min-width: 0;
+  background: #101115;
+  resize: vertical;
+}
+.genreAdmin button:hover {
+  filter: brightness(1.14);
+}
