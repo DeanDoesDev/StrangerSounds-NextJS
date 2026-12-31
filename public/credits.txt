@@ -1,0 +1,15 @@
+StrangerSounds instrument credits
+
+Upright piano • Sam Gossner / Versilian Studios, VSCO 2 Community Edition
+https://github.com/sgossner/VSCO-2-CE
+CC0 1.0. Selected from @minicut/music-samples-1 and -2, mono MP3 conversion and shortened tails.
+
+Electric bass • Tone.js Instruments by nbrosowsky and sample contributors, distributed via Makefully Studios, tonejs-instrument-bass-electric-mp3 1.1.2
+https://github.com/Makefully-Studios/tonejs-instruments
+https://github.com/nbrosowsky/tonejs-instruments
+Samples CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+Renamed by MIDI pitch, gain matched and transposed during playback.
+
+TR-808 Rhythm Composer Sound Sample Set 1.0.0 (1994) • Michael Fischer / Technopolis
+Selected one-shots via @fluid-music/tr-808 0.0.2 (ISC). https://github.com/fluid-music/open-drums
+For the pedal hat and tambourine rows, a hat and maraca are repitched.

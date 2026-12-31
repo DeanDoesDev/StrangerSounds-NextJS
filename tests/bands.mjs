@@ -1,0 +1,89 @@
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+import { perform } from "../db/bands.ts";
+const sql = new DatabaseSync(":memory:");
+sql.exec(readFileSync("db/0000_lame_spectrum.sql", "utf8"));
+sql.exec(readFileSync("db/community.sql", "utf8"));
+const db = {
+  prepare(query) {
+    return {
+      bind(...args) {
+        const s = sql.prepare(query);
+        return {
+          first: () => s.get(...args),
+          all: () => ({ results: s.all(...args) }),
+          run: () => ({ meta: s.run(...args) }),
+        };
+      },
+    };
+  },
+  batch(statements) {
+    sql.exec("BEGIN");
+    try {
+      const r = statements.map((s) => s.all());
+      sql.exec("COMMIT");
+      return r;
+    } catch (e) {
+      sql.exec("ROLLBACK");
+      throw e;
+    }
+  },
+};
+let now = 1000000;
+const call = (id, action, data = {}) =>
+  perform(db, String(id), { ...data, action }, now);
+const data = (g) => ({
+  room: g.room,
+  rev: g.rev,
+  lease: g.lease,
+  part: { preset: 1, notes: [{ pitch: g.mine ? 45 : 1, step: 2, length: 1 }] },
+});
+const a = await call(1, "match"),
+  { room } = a;
+assert.equal((await call(1, "match")).mine, a.mine);
+await assert.rejects(call(2, "join", { room }));
+await assert.rejects(call(2, "create"));
+await assert.rejects(call(2, "save", data(a)));
+await assert.rejects(
+  call(1, "submit", { ...data(a), part: { notes: [], preset: 0 } }),
+);
+const edit = await call(1, "save", data(a));
+await assert.rejects(call(1, "save", data(a)));
+const other = await call(2, "match");
+assert.notEqual(other.room, room);
+await call(2, "leave", other);
+await call(1, "submit", data(edit));
+await assert.rejects(call(1, "save", data(edit)));
+const solo = await call(1, "match");
+assert.notEqual(solo.room, room);
+const b = await call(2, "match");
+assert.equal(b.room, room);
+assert.equal(b.parts.length, 2);
+assert.equal(b.parts[0].notes.length, 1);
+const draft = await call(2, "save", data(b));
+assert.equal((await call(1, "read", { room })).parts.length, 1);
+await call(2, "submit", data(draft));
+assert.equal((await call(1, "read", { room })).parts.length, 1);
+const temp = await call(3, "match");
+now += 16 * 60 * 1000;
+await assert.rejects(call(3, "save", data(temp)));
+const c = await call(4, "match");
+assert.equal(c.room, room);
+assert.equal(c.parts.length, 3);
+await call(4, "submit", data(c));
+assert.equal((await call(2, "read", { room })).parts.length, 2);
+await assert.rejects(call(99, "read", { room }));
+const d = await call(5, "match");
+await call(5, "submit", data(d));
+const song = await call(1, "read", { room });
+assert.deepEqual(
+  song.parts.map((p) => p.seat),
+  [a.mine, b.mine, c.mine, d.mine],
+);
+assert.equal(new Set(song.parts.map((p) => p.seat)).size, 4);
+assert.equal((await call(1, "history")).history[0].finished, 4);
+assert.equal((await call(99, "read", { room })).finished, 4);
+console.log(
+  "Passed handoffs, no repeats, isolation, stale edits, expiry, locking, replay order and history.",
+);
