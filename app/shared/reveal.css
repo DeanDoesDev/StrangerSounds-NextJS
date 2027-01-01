@@ -64,7 +64,7 @@ dialog.party24 {
 .stamp24 {
   font-size: 11px;
   letter-spacing: 2px;
-  color: #ffca77;
+  color: #96ceff;
   font-weight: 800;
 }
 .disc24 {
@@ -75,7 +75,7 @@ dialog.party24 {
   display: grid;
   place-items: center;
   background:
-    radial-gradient(circle, #ffc058 27%, transparent 28%),
+    radial-gradient(circle, #96ceff 27%, transparent 28%),
     repeating-radial-gradient(circle, #15141f 0 3px, #292738 4px 5px);
   box-shadow:
     0 0 0 1px #827583,
@@ -119,11 +119,11 @@ dialog.party24 {
   font-size: 14px;
 }
 .party24 button.cta24 {
-  background: #ffbe55;
+  background: #62afff;
   color: #19171d;
 }
 .party24 button.cta24:hover:not(:disabled) {
-  background: #ffd693;
+  background: #96ceff;
   color: #17171c;
 }
 .party24 button.home24 {
@@ -183,7 +183,7 @@ dialog.party24 {
 @keyframes spin24 {
   to {
     transform: rotate(440deg) scale(1.14);
-    box-shadow: 0 0 48px #ffbe55a0;
+    box-shadow: 0 0 48px #62afffa0;
   }
 }
 @media (prefers-reduced-motion: reduce) {

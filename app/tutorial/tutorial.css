@@ -1,16 +1,16 @@
 .learn {
-  --tone: #ffbe55;
-  --tint: #352a1d;
+  --tone: #62afff;
+  --tint: #14335a;
   --dull: #b4b5c0;
   min-height: 100dvh;
   background:
-    radial-gradient(ellipse at 78% 0, #24202b, transparent 52%), #101114;
+    radial-gradient(ellipse at 78% 0, #102440, transparent 52%), #101114;
   color: #f8f6f1;
   line-height: 1.5;
 }
 .learn.keysMode {
-  --tone: #beabff;
-  --tint: #2d273d;
+  --tone: #a1aaff;
+  --tint: #222e4a;
 }
 .learn button {
   padding: 9px 13px;
@@ -44,7 +44,7 @@
   letter-spacing: -0.7px;
 }
 .learnTop strong svg {
-  color: #ffbe55;
+  color: #62afff;
 }
 .course {
   width: min(100% - 40px, 1040px);

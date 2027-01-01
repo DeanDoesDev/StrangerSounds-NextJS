@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useEffect, type ReactNode } from "react";
+import { colors } from "../store";
 import { ChevronDown, Menu } from "lucide-react";
 export function More({
   label,
@@ -117,15 +118,84 @@ export function Nav({
     </nav>
   );
 }
-export function BandArt() {
+// Decorative waveform envelopes, independent of the audio engine.
+const envelopes = [
+  [1, 0, 0.3, 0, 0.7, 0, 0.25, 0.65, 1, 0, 0.4, 0, 0.8, 0, 0.25, 0.35],
+  [
+    0.85, 0.5, 0, 0.4, 0.8, 0.65, 0.25, 0, 0.95, 0.5, 0.2, 0.6, 0.8, 0.5, 0,
+    0.4,
+  ],
+  [0.75, 0.6, 0.4, 0.2, 0, 0.8, 0.6, 0.4, 0.3, 0.2, 0.8, 0.5, 0.4, 0, 0.7, 0.5],
+  [0, 0, 0.6, 0.85, 0.3, 0, 0.5, 0.7, 0, 0.5, 0.9, 0.45, 0.2, 0.7, 0.4, 0],
+];
+export function BandArt({ active = -1 }: { active?: number }) {
   return (
-    <img
-      className="pArt"
-      src="/pocket/band.webp"
-      alt=""
-      width="1536"
-      height="1024"
-      fetchPriority="high"
-    />
+    <svg className="pArt" viewBox="0 0 460 262" aria-hidden="true">
+      <rect
+        x="1"
+        y="1"
+        width="458"
+        height="260"
+        rx="12"
+        fill="#0f1c2e"
+        stroke="#2c4665"
+      />
+      {Array.from({ length: 16 }, (_, i) => (
+        <g key={i}>
+          {i % 4 === 0 && (
+            <text
+              x={20 + i * 26}
+              y="23"
+              fontSize="11"
+              fontFamily="monospace"
+              fill="#a0b5ce"
+            >
+              0{i / 4 + 1}
+            </text>
+          )}
+          <path
+            d={`M${20 + i * 26} 29v217`}
+            stroke={i % 4 ? "#172942" : "#2b4360"}
+          />
+        </g>
+      ))}
+      {envelopes.map((lane, row) => (
+        <g
+          key={row}
+          transform={`translate(20 ${58 + 54 * row})`}
+          fill={colors[row]}
+          opacity={active === -1 || active === row ? 1 : 0.27}
+        >
+          <rect
+            y="-23"
+            width="416"
+            height="46"
+            rx="4"
+            opacity={active === row ? 0.26 : 0.09}
+          />
+          <path d="M0 0H416" stroke={colors[row]} opacity=".48" />
+          <path
+            stroke={colors[row]}
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            d={Array.from({ length: 160 }, (_, j) => {
+              const peak = lane[Math.floor(j / 10)];
+              const decay = 1 - (j % 10) * (row === 0 ? 0.105 : 0.045);
+              const h =
+                1 +
+                Math.round(
+                  20 *
+                    peak *
+                    decay *
+                    (0.52 + 0.48 * Math.abs(Math.sin(j * 31 + row * 11 + 1))),
+                );
+              return `M${(1.9 + j * 2.6).toFixed(1)} -${h}v${2 * h}`;
+            }).join("")}
+          />
+        </g>
+      ))}
+      <path d="M271 14h12v7l-6 6-6-6Z" fill="#eaf5ff" />
+      <path d="M277 23V246" stroke="#eaf5ff" strokeWidth="1.5" />
+    </svg>
   );
 }

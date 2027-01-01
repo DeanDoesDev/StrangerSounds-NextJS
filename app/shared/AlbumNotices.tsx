@@ -23,7 +23,7 @@ export function AlbumNotices({ items }: { items: Item[] | null }) {
           key={x.room}
           style={{
             background: "#342b20",
-            color: "#ffd18c",
+            color: "#96ceff",
             padding: "15px 18px",
             borderRadius: 14,
             display: "flex",

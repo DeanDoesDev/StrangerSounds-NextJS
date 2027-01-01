@@ -3,7 +3,7 @@
   color-scheme: dark;
   --line: #303239;
   --muted: #999da9;
-  --gold: #ffbe55;
+  --gold: #62afff;
 }
 body {
   background: #101114;
@@ -100,7 +100,7 @@ header {
   border-radius: 50%;
 }
 .transport .play:hover {
-  background: #ffd892;
+  background: #96ceff;
   color: black;
 }
 .count,
@@ -734,7 +734,7 @@ output {
 }
 .bandbar button.gold:hover:not(:disabled),
 .lobby button.gold:hover:not(:disabled) {
-  background: #ffd685;
+  background: #96ceff;
   color: black;
 }
 .bandbar p,
@@ -925,7 +925,7 @@ output {
 }
 .readNotice strong,
 .readNotice svg {
-  color: #ffd587;
+  color: #96ceff;
 }
 .readNotice button {
   margin-left: auto;

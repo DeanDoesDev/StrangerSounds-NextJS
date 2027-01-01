@@ -1,42 +1,34 @@
 @font-face {
   font-family: Nunito;
-  src: url(/pocket/nunito.woff2) format("woff2");
+  src: url("/pocket/nunito.woff2") format("woff2");
   font-weight: 200 1000;
   font-display: swap;
 }
-@font-face {
-  font-family: Baloo;
-  src: url(/pocket/baloo-2.woff2) format("woff2");
-  font-weight: 400 800;
-  font-display: swap;
-}
 :root {
-  --night: #191721;
-  --paper: #fff8eb;
-  --surface: #24212f;
-  --soft: #bcb6ce;
-  --control: #343040;
-  --line: #3c374a;
-  --gold: #ffda79;
-  --mint: #a9e9ca;
-  --lilac: #c6b5ff;
-  --round: Baloo, Nunito, sans-serif;
+  --night: #080f1c;
+  --paper: #f2f7ff;
+  --surface: #101d30;
+  --soft: #a9bdd6;
+  --control: #1c304a;
+  --line: #243953;
+  --gold: #62afff;
+  --mint: #61dbd3;
+  --lilac: #98caff;
+  --round: Nunito, system-ui, sans-serif;
 }
 body {
   background: var(--night);
   color: var(--paper);
   font:
-    600 15px/1.45 Nunito,
-    system-ui,
-    sans-serif;
-  --muted: #b6b0c5;
+    600 15px/1.45 var(--round);
+  --muted: #9db7d8;
 }
 body :is(button, select, input, textarea):not(.count) {
   font-family: inherit;
 }
 body :is(h1, h2, h3, .brand, .hubHeading h2, .artistStats b, .lobby h2) {
   font-family: var(--round);
-  font-weight: 800;
+  font-weight: 950;
   letter-spacing: -0.025em;
   line-height: 1.1;
 }
@@ -60,7 +52,7 @@ body button:not(:disabled):active {
 }
 body .brand,
 body nav.pNav .brand {
-  font: 800 24px/1 var(--round);
+  font: 1000 24px/1 var(--round);
   letter-spacing: -1.1px;
   color: var(--paper);
   display: inline-flex;
@@ -74,26 +66,43 @@ body .brand > span,
 body .cover .brand > span {
   width: 35px;
   height: 35px;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle, #201922 0 6%, #ff9e92 7% 25%, transparent 26%),
-    repeating-radial-gradient(circle, #332537 0 2px, #503649 2.5px 3.5px);
-  box-shadow: 0 0 0 2px var(--gold);
-  position: relative;
+  background: var(--gold);
+  display: inline-block;
   flex: none;
+  clip-path: polygon(
+    0 40%,
+    12% 40%,
+    12% 60%,
+    0 60%,
+    0 40%,
+    22% 40%,
+    22% 15%,
+    34% 15%,
+    34% 85%,
+    22% 85%,
+    22% 40%,
+    44% 40%,
+    44% 0,
+    56% 0,
+    56% 100%,
+    44% 100%,
+    44% 40%,
+    66% 40%,
+    66% 22%,
+    78% 22%,
+    78% 78%,
+    66% 78%,
+    66% 40%,
+    88% 40%,
+    88% 36%,
+    100% 36%,
+    100% 64%,
+    88% 64%,
+    88% 40%
+  );
 }
-.brand > span > svg {
+body .brand > span > svg {
   display: none;
-}
-.brand > span:after {
-  content: "♪";
-  position: absolute;
-  right: -5px;
-  top: -9px;
-  font: 900 21px/1.2 Nunito;
-  transform: rotate(11deg);
-  color: var(--gold);
-  text-shadow: 0 2px var(--night);
 }
 body main:is(.collection, .hub, .ssShow, .discover) {
   max-width: 1180px;
@@ -130,24 +139,24 @@ body nav.pNav .pMain a,
   gap: 6px;
   color: var(--soft);
   font-weight: 800;
-  border-radius: 24px;
+  border-radius: 20px;
 }
 body nav.pNav .pMain a:is(:hover, [aria-current]),
 body .browse25 > a:is(:hover, [aria-current]) {
   color: var(--gold);
-  background: #39302d;
+  background: #142d4a;
 }
 body .pNav b {
   background: var(--gold);
   color: var(--night);
   padding: 0 5px;
-  border-radius: 10px;
+  border-radius: 11px;
 }
 body .pEnd > button,
 .cover .account {
   color: var(--paper);
   background: var(--surface);
-  border-radius: 24px;
+  border-radius: 20px;
   padding: 9px 15px;
   border: 1px solid var(--line);
   font-weight: 800;
@@ -182,7 +191,7 @@ body .pulse25 > summary {
   color: var(--paper);
   background: var(--control);
   list-style: none;
-  border-radius: 12px;
+  border-radius: 11px;
   padding: 9px 13px;
   font-weight: 800;
   font-size: 14px;
@@ -205,7 +214,7 @@ body nav .pMore summary {
 }
 body .pMore[open] > summary,
 body .pMore > summary:hover {
-  background: #494157;
+  background: #2b486d;
   color: white;
 }
 body .pMore .pList {
@@ -213,12 +222,12 @@ body .pMore .pList {
   right: 0;
   top: calc(100% + 8px);
   z-index: 150;
-  border: 1px solid #50485f;
-  background: #2b2736;
-  border-radius: 16px;
+  border: 1px solid #2f4f78;
+  background: #1a2c43;
+  border-radius: 20px;
   padding: 6px;
   width: min(222px, 85vw);
-  box-shadow: 0 14px 32px #0b071d66;
+  box-shadow: 0 14px 32px #0a111a66;
   max-height: min(65svh, 440px);
   overflow: auto;
   text-align: left;
@@ -241,12 +250,12 @@ body .pMore .pList :is(a, button, small, .soloTheme) {
   padding: 9px 11px;
   gap: 9px;
   border: none;
-  border-radius: 10px;
+  border-radius: 11px;
   background: transparent;
   color: var(--paper);
   text-align: left;
   margin: 0;
-  font: 700 14px/1.35 Nunito;
+  font: 700 14px/1.35 var(--round);
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -258,7 +267,7 @@ body .pMore .pList .remove {
   color: #ffaaa9;
 }
 body .pMore .pList :is(button:not(:disabled), a):hover {
-  background: #443d56;
+  background: #29456a;
   color: white;
 }
 body .pMore .pList svg {
@@ -312,13 +321,13 @@ body .cover > nav {
 }
 .cover .pitch p {
   font-size: clamp(17px, 1.5vw, 19px);
-  color: #c9c3d7;
+  color: #b8cae2;
   max-width: 430px;
   line-height: 1.52;
 }
 .cover .eyebrow,
 .daily25 h1 {
-  font: 800 14px/1.3 Nunito;
+  font: 800 14px/1.3 var(--round);
   letter-spacing: 0.02em;
   text-transform: none;
   color: var(--mint);
@@ -339,15 +348,15 @@ body .ctas button {
   font-size: 16px;
   font-weight: 850;
   gap: 9px;
-  border-radius: 26px;
+  border-radius: 20px;
 }
 body .plain {
   background: var(--control);
   border: 0;
-  color: #fff6eb;
+  color: #a7d6ff;
 }
 body .plain:not(:disabled):hover {
-  background: #494256;
+  background: #2b486d;
   color: white;
 }
 body .deckwrap {
@@ -376,11 +385,11 @@ body .deckwrap {
   flex-direction: row;
   gap: 6px;
   height: 45px;
-  font: 900 14px/1 Nunito;
+  font: 900 14px/1 var(--round);
   letter-spacing: 0;
   text-transform: none;
   box-shadow: none;
-  border-radius: 15px;
+  border-radius: 11px;
 }
 .demo25 .pads button svg {
   width: 17px;
@@ -391,7 +400,7 @@ body .deckwrap {
   outline-offset: 3px;
 }
 .cover .try {
-  font: 700 13px Nunito;
+  font: 700 13px var(--round);
   letter-spacing: 0;
   text-transform: none;
   color: var(--soft);
@@ -412,7 +421,7 @@ body .daily25 .dailyPrompt {
 }
 body .pitch .dailyPrompt span,
 body .daily25 .dailyPrompt span {
-  font: 800 14px Nunito;
+  font: 800 14px var(--round);
   letter-spacing: 0;
   text-transform: none;
   color: var(--lilac);
@@ -441,12 +450,12 @@ body .daily25 {
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   gap: 24px;
   padding: clamp(22px, 3.2vw, 44px);
-  border-radius: 30px;
-  background: #2c253d;
-  border: 1px solid #423751;
+  border-radius: 20px;
+  background: #1b2e47;
+  border: 1px solid #264062;
 }
 body .daily25 h1 {
-  font: 800 17px Nunito;
+  font: 800 17px var(--round);
   letter-spacing: 0;
   color: var(--mint);
   overflow-wrap: anywhere;
@@ -456,7 +465,7 @@ body .daily25 .dailyPrompt {
   gap: 10px;
 }
 body .daily25 .dailyPrompt strong {
-  font: 800 clamp(34px, 4vw, 56px)/0.98 var(--round);
+  font: 1000 clamp(34px, 4vw, 56px)/0.98 var(--round);
   letter-spacing: -0.035em;
   flex-basis: 100%;
   color: var(--paper);
@@ -482,7 +491,7 @@ body .collection .songCard,
 body .release {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 20px;
 }
 body .hub .hubPanel {
   min-height: 174px;
@@ -497,8 +506,8 @@ body .hub .hubBand:hover,
 body .ssShow a.ssRow:hover,
 body .hubSongs a:hover,
 body .collection a.bandEntry:hover {
-  background: #312b40;
-  border-color: #685d80;
+  background: #1e324d;
+  border-color: #3e689f;
 }
 body .hub .hubSongs > a {
   min-height: 57px;
@@ -527,15 +536,15 @@ body .filterBar > div {
   flex-wrap: wrap;
 }
 body .filterBar :is(label, button) {
-  border-radius: 12px;
+  border-radius: 11px;
   min-height: 40px;
   font-weight: 750;
   background: var(--surface);
-  color: #cbc5d9;
+  color: #bacce4;
 }
 body .filterBar button[aria-pressed="true"] {
   color: var(--gold);
-  background: #433730;
+  background: #203653;
 }
 body .filterBar label input {
   min-width: 0;
@@ -549,7 +558,7 @@ body .collection .songTools > a {
   align-items: center;
   min-height: 36px;
   padding: 6px 18px;
-  border-radius: 12px;
+  border-radius: 11px;
   font-size: 14px;
 }
 body .collection .songCard .songName {
@@ -562,7 +571,7 @@ body .browse25 {
 }
 body .discover .releaseHero {
   margin: 20px 0 28px;
-  border-radius: 22px;
+  border-radius: 20px;
 }
 body .discover .releaseHero h2 {
   letter-spacing: -0.03em;
@@ -579,7 +588,7 @@ body .ssShow .rail23 :is(button, select, a),
 body .ssShow .ssButtons summary {
   min-height: 40px;
   padding: 9px 13px;
-  border-radius: 12px;
+  border-radius: 11px;
   gap: 7px;
   font-size: 14px;
   line-height: 1.25;
@@ -594,7 +603,7 @@ body .ssShow .reel22 .ssButtons {
 body .ssShow .reel22 .ssRow {
   margin: 6px 0;
   padding: 10px 14px;
-  border-radius: 12px;
+  border-radius: 11px;
 }
 body .ssShow .artistStats {
   gap: 10px;
@@ -624,15 +633,15 @@ body .ssShow form,
 body .collection dialog {
   background: var(--surface);
   color: var(--paper);
-  border: 1px solid #494157;
-  border-radius: 24px;
+  border: 1px solid #2b486d;
+  border-radius: 20px;
 }
 body .lobby h2 {
   font-size: 28px;
 }
 body .lobby > button:not(.close),
 body .lobby .access button {
-  border-radius: 13px;
+  border-radius: 11px;
   font-size: 15px;
   font-weight: 800;
 }
@@ -653,9 +662,9 @@ body .lobby:has(> .pArt) {
 body .lobby .access input,
 body .lobby .publicCredit :is(input, select),
 body .hub dialog input {
-  border: 1px solid #4a4459;
+  border: 1px solid #2c4a71;
   background: var(--night);
-  border-radius: 12px;
+  border-radius: 11px;
 }
 body .matchPage,
 body .learn,
@@ -664,10 +673,10 @@ body .ops {
 }
 body .learn .trainer,
 body .learn .assignment {
-  border-radius: 19px;
+  border-radius: 20px;
 }
 body .learn .assignment {
-  background: #342b38;
+  background: #1c2f47;
 }
 body .learn .controls,
 body .learn .lessonFoot {
@@ -680,17 +689,17 @@ body .ops .panel,
 body .ops .metrics > div {
   background: var(--surface);
   border-color: var(--line);
-  border-radius: 16px;
+  border-radius: 20px;
 }
 body .ops .rail {
-  background: #211e2b;
+  background: #142235;
 }
 body .ops .opsWorkspace {
   display: block;
   min-width: 0;
 }
 body .ops .rail button[aria-pressed="true"] {
-  background: #393043;
+  background: #203653;
   color: var(--gold);
 }
 body .ops .opsrow,
@@ -702,8 +711,8 @@ body .genreAdmin {
   background: var(--surface);
 }
 body .genreAdmin :is(button, select, input, textarea) {
-  font-family: Nunito;
-  border-radius: 10px;
+  font-family: var(--round);
+  border-radius: 11px;
 }
 body .genreAdmin .gaRow button.publishGuide {
   margin-left: 0;
@@ -718,7 +727,7 @@ body
     .turnDialog .turnPrimary
   ):not(:disabled) {
   background: var(--gold);
-  color: #28202a;
+  color: #152335;
   font-weight: 850;
 }
 body
@@ -730,8 +739,8 @@ body
     .genreDialog .genreAction,
     .turnDialog .turnPrimary
   ):hover:not(:disabled) {
-  background: #ffeaab;
-  color: #251c27;
+  background: #c3d3e7;
+  color: #132030;
 }
 main[data-tone] header,
 main[data-tone] .bandbar,
@@ -780,22 +789,22 @@ main[data-tone]
     .bandbar summary,
     .mix22 button
   ):hover:not(:disabled) {
-  background: #494155;
+  background: #2a476c;
   color: white;
 }
 main[data-tone] .bandbar > button.gold {
   background: var(--gold);
-  color: #231d25;
+  color: #121f30;
   margin-left: 0;
 }
 main[data-tone] .bandbar > button.gold:hover:not(:disabled) {
-  background: #fff0bf;
-  color: #251a26;
+  background: #a7d6ff;
+  color: #121e2e;
 }
 main[data-tone] .actions > button[aria-pressed="true"],
 main[data-tone] .mix22 button[aria-pressed="true"] {
-  background: #4e415f;
-  color: #eedbff;
+  background: #2d4b73;
+  color: #a7d6ff;
 }
 main[data-tone] .bandbar {
   padding-block: 9px;
@@ -818,7 +827,7 @@ main[data-tone] .group25 > button:first-child {
 main[data-tone] .mix22.extra23 {
   padding-block: 15px;
   gap: 10px 16px;
-  background: #211d2d;
+  background: #152335;
 }
 main[data-tone] .mix22 :is(label, .fx25) {
   display: flex;
@@ -840,15 +849,15 @@ main[data-tone] .mix22 select {
   background: var(--control);
 }
 main[data-tone] .workspace > aside {
-  background: #201d29;
+  background: #142132;
   min-height: 0;
 }
 main[data-tone] .workspace article {
-  background: #292533;
-  border-radius: 14px;
+  background: #192a3f;
+  border-radius: 11px;
 }
 main[data-tone] article.selected {
-  background: color-mix(in srgb, var(--accent) 10%, #231e30);
+  background: color-mix(in srgb, var(--accent) 10%, #162538);
 }
 main[data-tone] .track strong {
   overflow: hidden;
@@ -889,7 +898,7 @@ main[data-tone] .tabs {
 main[data-tone] .tabs button {
   padding: 0 10px;
   font-weight: 800;
-  border-radius: 9px;
+  border-radius: 11px;
 }
 main[data-tone] .tools h1 {
   font-size: 24px;
@@ -899,10 +908,10 @@ main[data-tone] .buttons {
   gap: 3px;
 }
 main[data-tone] .buttons button {
-  border-radius: 9px;
+  border-radius: 11px;
 }
 main[data-tone] .readNotice {
-  background: #2c2839;
+  background: #1b2e46;
   border-color: var(--line);
   gap: 8px;
   padding: 8px 12px;
@@ -912,11 +921,11 @@ main[data-tone] .partinfo {
   margin-bottom: 8px;
 }
 main[data-tone] .transport .play {
-  color: #211d25;
+  color: #121f30;
   background: var(--gold);
 }
 main[data-tone] .transport .play:hover {
-  background: #ffe9ac;
+  background: #c4d3e7;
 }
 main[data-tone] .count {
   background: var(--night);
@@ -925,7 +934,7 @@ main[data-tone] .toast {
   bottom: 16px;
   right: 16px;
   max-width: calc(100vw - 32px);
-  border-radius: 14px;
+  border-radius: 11px;
 }
 @media (max-width: 1020px) {
   body .pMain {
@@ -1063,7 +1072,7 @@ main[data-tone] .toast {
     position: relative;
     display: block;
     padding: 22px 18px;
-    border-radius: 22px;
+    border-radius: 20px;
   }
   body .daily25 .pArt {
     width: 26%;
@@ -1330,13 +1339,13 @@ body .pMore .pList button.gold {
 }
 body .genreDialog,
 body .genreDialog h2 {
-  font-family: Nunito, sans-serif;
+  font-family: var(--round);
 }
 body .genreDialog h2 {
   font-family: var(--round);
 }
 body .genreDialog .genreAction {
-  border-radius: 14px;
+  border-radius: 11px;
 }
 body .metadata25 {
   margin-block: 12px;
@@ -1350,7 +1359,7 @@ body .ops .metrics button {
   background: var(--surface);
 }
 body .ops .opsMeter {
-  font-family: Nunito, sans-serif;
+  font-family: var(--round);
 }
 body .pager25 {
   display: flex;
@@ -1388,31 +1397,31 @@ body .discover .releaseHero > div {
   flex-wrap: wrap;
 }
 main[data-tone] .timeline .loopButton[aria-pressed="true"] {
-  color: #221d28;
+  color: #132132;
   background: var(--accent);
 }
 main[data-tone] .box:has(select):hover,
 main[data-tone] button.box:hover:not(:disabled) {
-  background: #4d465f;
+  background: #2e4e77;
   color: white;
 }
 main[data-tone] .timeline .ghost {
   min-height: 34px;
 }
 main[data-tone] .buttons button:hover:not(:disabled) {
-  background: #393347;
+  background: #223a58;
 }
 main[data-tone]
   .line:not(.ruler, .hint)
   .steps
   button:not(.lit, .current):hover:not(:disabled) {
-  background: #554962;
+  background: #30517b;
 }
 main[data-tone="Classic"]
   .line:not(.ruler, .hint)
   .steps
   button:not(.lit, .current) {
-  background-color: #2e2a39;
+  background-color: #1c2f47;
 }
 main[data-tone="Classic"]
   .line:not(.ruler, .hint)
@@ -1423,7 +1432,7 @@ main[data-tone="Classic"]
     :nth-child(8n + 3),
     :nth-child(8n + 4)
   ):not(.lit, .current) {
-  background-color: #393446;
+  background-color: #223a58;
 }
 main[data-tone]
   .line:not(.ruler, .hint)
@@ -1435,7 +1444,7 @@ main[data-tone] .timeline .tabs button {
   gap: 3px;
 }
 main[data-tone] .bandbar .turnWarning {
-  color: #ffdc8c;
+  color: #adc2de;
 }
 main[data-tone] .bandbar .turnWarning:hover {
   color: #fff;
@@ -1742,8 +1751,8 @@ body .collection :is(.songName, .bandEntry) strong {
   overflow-wrap: anywhere;
 }
 body .toast:hover:not(:disabled) {
-  background: #ffecaf;
-  color: #211a24;
+  background: #c6d5e8;
+  color: #111d2d;
 }
 body .learn .course nav button[aria-current="step"]:hover {
   color: var(--tone);
@@ -1771,7 +1780,7 @@ body .group25 > strong {
     display: block;
     width: auto;
     max-width: 48%;
-    border-radius: 10px;
+    border-radius: 11px;
     background: var(--control);
     padding: 9px 6px;
     color: var(--paper);
@@ -1911,4 +1920,92 @@ body .group25 > strong {
   main[data-tone] .timeline .tabs .barName25 {
     display: none;
   }
+}
+
+/* Session meters and transport labels */
+body .cover .eyebrow,
+body .daily25 h1,
+body .cover .try {
+  font:
+    600 12px/1.4 ui-monospace,
+    Consolas,
+    monospace;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+  color: #a0b9d9;
+}
+body .cover .pitch h1 {
+  letter-spacing: -0.055em;
+  font-weight: 1000;
+}
+body .cover .pitch h1 i {
+  font-style: normal;
+}
+body .demo25 .pads {
+  max-width: none;
+}
+body .demo25 .pads button {
+  color: var(--track);
+  background: color-mix(in srgb, var(--track) 10%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--track) 35%, var(--surface));
+  font-weight: 900;
+}
+body .demo25 .pads button:is(:hover, [aria-pressed="true"]) {
+  background: var(--track);
+  color: #0c1520;
+  transform: none;
+  outline: none;
+}
+body .demo25 .pads button:focus-visible {
+  outline: 2px solid white;
+}
+body .daily25 {
+  background: #162437;
+}
+body :is(.lobby, .hubPanel, .release, .pList) {
+  border-radius: 20px;
+}
+body
+  :is(
+    .bandbar,
+    header,
+    .mix22,
+    .lobby,
+    .hub,
+    .ssShow,
+    .discover,
+    .collection,
+    .cover
+  )
+  button:not(.close, .pIcon, .avatar, .playCircle, .roundPlay, .circle) {
+  border-radius: 14px;
+}
+@media (max-width: 480px) {
+  body .cover .pitch h1 {
+    font-size: min(11.5vw, 50px);
+  }
+  body .cover .try {
+    font-size: 10px;
+  }
+}
+
+/* Larger curves on the main actions, tighter corners on the sequencer. */
+body .cover .ctas button, body .daily25 button {
+  border-radius: 19px;
+  min-height: 50px;
+  font-weight: 950;
+}
+body .cover .demo25 .pads button {
+  border-radius: 16px;
+  height: 48px;
+}
+body .pArt > rect { rx: 24px; }
+body .pArt g > rect { rx: 9px; }
+body .learn :is(.practice, button), body .timeline .tabs button {
+  border-radius: 11px;
+}
+main[data-tone] .steps button { border-radius: 7px; }
+main[data-tone] .pitched .steps button { border-radius: 4px; }
+body :is(.ctas, .pNav, .demo25, .daily25) button svg {
+  stroke-width: 2.4;
 }

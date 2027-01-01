@@ -271,10 +271,10 @@ export default function ArtistPage() {
             ? {
                 border: "2px solid " + colors[a.look],
                 color: colors[a.look],
-                backgroundImage:
-                  "linear-gradient(95deg,#19171ff0,#15151b66),url(/album-art/" +
-                  (a.look + 2) +
-                  ".webp)",
+                backgroundColor:
+                  "color-mix(in srgb, " +
+                  colors[a.look] +
+                  " 8%, var(--surface))",
               }
             : {}
         }

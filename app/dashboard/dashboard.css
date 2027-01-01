@@ -107,7 +107,7 @@
   overflow: hidden;
   padding: 28px 30px;
   min-height: 214px;
-  background: #ffbf59;
+  background: #62afff;
   color: #19181a;
   border-radius: 20px;
   gap: 0;
@@ -254,7 +254,7 @@
 }
 .hubSongs a:nth-child(2) i {
   background: #413329;
-  color: #ffc265;
+  color: #96ceff;
 }
 .hubSongs a:nth-child(3) i {
   background: #223d38;

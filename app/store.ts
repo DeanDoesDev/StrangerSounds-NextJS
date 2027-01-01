@@ -21,7 +21,7 @@ export const drums = [
   "Tambourine",
 ];
 export const names = ["Drums", "Bass", "Piano", "Lead"];
-export const colors = ["#ffbe55", "#5cdebc", "#b59aff", "#ff858e"];
+export const colors = ["#62afff", "#4cdec5", "#a1aaff", "#ffad70"];
 export const presets = [
   kitNames,
   ["Electric bass", "Fuzz bass", "Deep sub", ...bassBanks.map((b) => b.name)],

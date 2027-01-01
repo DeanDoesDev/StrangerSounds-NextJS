@@ -128,12 +128,12 @@ export default function Landing() {
         </div>
         <div className="deckwrap">
           <div className="demo25">
-            <BandArt />
+            <BandArt active={hit} />
             <div className="pads">
               {icons.map((Icon, i) => (
                 <button
                   key={i}
-                  style={{ background: colors[i] }}
+                  style={{ "--track": colors[i] } as React.CSSProperties}
                   aria-label={"Preview " + names[i]}
                   aria-pressed={hit === i}
                   onClick={() => {

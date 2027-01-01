@@ -53,11 +53,10 @@ const date = (d: string) =>
     year: "numeric",
     timeZone: "UTC",
   });
-const art = (s: string) =>
-  "url(/album-art/" +
-  ((Array.from(s).reduce((n, c) => (n * 31 + c.charCodeAt(0)) | 0, 0) >>> 0) %
-    8) +
-  ".webp)";
+const coverColor = (theme: string) =>
+  ["#62afff", "#61dbd3", "#98caff", "#97adff"][
+    Array.from(theme).reduce((n, c) => n + c.charCodeAt(0), 0) % 4
+  ];
 function remaining(sec: number) {
   return [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60]
     .map((n) => String(n).padStart(2, "0"))
@@ -266,9 +265,10 @@ export default function Discover() {
           <div
             className="releaseHero"
             style={{
-              backgroundImage:
-                "linear-gradient(90deg,#15151efd 2%,#171623c9 40%,#15151e12)," +
-                art(theme || ""),
+              backgroundColor:
+                "color-mix(in srgb, " +
+                coverColor(theme || "") +
+                " 7%, var(--surface))",
             }}
           >
             <b>
@@ -447,7 +447,13 @@ export default function Discover() {
                   href={"/discover?day=" + a.day}
                   key={a.day}
                 >
-                  <i style={{ backgroundImage: art(a.themes) }} />
+                  <i
+                    style={{
+                      backgroundColor: coverColor(a.themes),
+                      backgroundImage:
+                        "radial-gradient(circle, #211c2a 5%, transparent 6% 16%,#211c2a 17% 53%,transparent 54%)",
+                    }}
+                  />
                   <div>
                     {date(a.day)}
                     <small>

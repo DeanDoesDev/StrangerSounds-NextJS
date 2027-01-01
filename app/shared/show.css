@@ -116,9 +116,7 @@
 .artistHero {
   padding: 34px;
   border-radius: 22px;
-  background:
-    linear-gradient(105deg, #1d1a28 10%, #211c3199),
-    url(/album-art/3.webp) center/cover;
+  background: var(--surface);
   gap: 25px;
 }
 .artistHero i {
