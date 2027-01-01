@@ -79,7 +79,7 @@ export function useBandSession(member: string | undefined) {
         const p = b.parts.find((p) => p.seat === i);
         t.linked = b.bars === 8 && (p?.linked ?? !p?.notes.length);
         t.notes = p?.notes ?? [];
-        t.preset = p?.preset ?? 0;
+        t.preset = p?.preset ?? b.sounds?.[i] ?? 0;
         t.roundRobin = p?.roundRobin;
       });
       return s;

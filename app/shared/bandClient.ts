@@ -9,6 +9,8 @@ type Part = {
 };
 export class TurnExpired extends Error {}
 export type Band = {
+  theme: string | null;
+  sounds: number[] | null;
   expiresAt: number | null;
   serverNow: number;
   deadline?: number;

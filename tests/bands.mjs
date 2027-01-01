@@ -1,6 +1,8 @@
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
+import { daily, themeAt } from "../lib/themes.mjs";
+import { validPools, defaultSounds } from "../lib/genreSounds.mjs";
 import { perform } from "../db/bands.ts";
 const sql = new DatabaseSync(":memory:");
 sql.exec(readFileSync("db/0000_lame_spectrum.sql", "utf8"));
@@ -37,11 +39,26 @@ const data = (g) => ({
   room: g.room,
   rev: g.rev,
   lease: g.lease,
-  part: { preset: 1, notes: [{ pitch: g.mine ? 45 : 1, step: 2, length: 1 }] },
+  part: { preset: g.sounds[g.mine], notes: [{ pitch: g.mine ? 45 : 1, step: 2, length: 1 }] },
 });
 const a = await call(1, "match"),
   { room } = a;
 assert.equal((await call(1, "match")).mine, a.mine);
+const settings=sql.prepare("SELECT genre,pools FROM genre_sounds").all();
+assert.equal(settings.length,18);
+for(const g of settings){
+  assert(validPools(JSON.parse(g.pools)));
+  assert.deepEqual(JSON.parse(g.pools),defaultSounds(g.genre));
+}
+assert.equal(a.theme,themeAt(now));
+assert(a.sounds.every((id,i)=>defaultSounds(a.genre)[i].includes(id)));
+assert.equal(a.parts[0].preset,a.sounds[a.mine]);
+const tampered=data(a);
+tampered.part.preset=(tampered.part.preset+1)%8;
+await assert.rejects(call(1,"save",tampered),/assigned/);
+await assert.rejects(call(1,"submit",tampered),/assigned/);
+const forced=[[5],[5],[6],[9]];
+sql.prepare("UPDATE genre_sounds SET pools=?").run(JSON.stringify(forced));
 await assert.rejects(call(2, "join", { room }));
 await assert.rejects(call(2, "create"));
 await assert.rejects(call(2, "save", data(a)));
@@ -52,13 +69,20 @@ const edit = await call(1, "save", data(a));
 await assert.rejects(call(1, "save", data(a)));
 const other = await call(2, "match");
 assert.notEqual(other.room, room);
+assert.deepEqual(other.sounds,[5,5,6,9]);
+assert.equal(other.parts[0].preset,other.sounds[other.mine]);
 await call(2, "leave", other);
 await call(1, "submit", data(edit));
 await assert.rejects(call(1, "save", data(edit)));
+now+=86400000;
 const solo = await call(1, "match");
+assert.notEqual(solo.theme,a.theme);
 assert.notEqual(solo.room, room);
 const b = await call(2, "match");
 assert.equal(b.room, room);
+assert.deepEqual(b.sounds,a.sounds);
+assert.equal(b.theme,a.theme);
+assert.equal(b.parts.find(p=>p.seat===b.mine).preset,b.sounds[b.mine]);
 assert.equal(b.parts.length, 2);
 assert.equal(b.parts[0].notes.length, 1);
 const draft = await call(2, "save", data(b));
@@ -70,6 +94,7 @@ now += 16 * 60 * 1000;
 await assert.rejects(call(3, "save", data(temp)));
 const c = await call(4, "match");
 assert.equal(c.room, room);
+assert.deepEqual(c.sounds,a.sounds);
 assert.equal(c.parts.length, 3);
 await call(4, "submit", data(c));
 assert.equal((await call(2, "read", { room })).parts.length, 2);
@@ -82,6 +107,15 @@ assert.deepEqual(
   [a.mine, b.mine, c.mine, d.mine],
 );
 assert.equal(new Set(song.parts.map((p) => p.seat)).size, 4);
+assert(song.parts.every(p=>p.preset===a.sounds[p.seat]));
+assert.equal(song.theme,a.theme);
+for(const noon of ["2026-03-08T18:00Z","2026-11-01T18:00Z","2026-12-31T18:00Z"]) {
+  const day=daily(Date.parse(noon));
+  assert.equal(themeAt(day.until-1),day.theme);
+  assert.notEqual(themeAt(day.until),day.theme);
+  assert.equal(new Intl.DateTimeFormat("en-GB",{timeZone:"America/Vancouver",hour:"2-digit",minute:"2-digit"}).format(day.until),"00:00");
+}
+console.log("Daily rollover, genre palettes, assignment persistence and tamper checks passed.");
 assert.equal((await call(1, "history")).history[0].finished, 4);
 assert.equal((await call(99, "read", { room })).finished, 4);
 console.log(

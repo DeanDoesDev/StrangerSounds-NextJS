@@ -20,10 +20,10 @@ export const lessons = [
   {
     name: "Loop",
     title: "Repeat one bar",
-    text: "A loop repeats the same music. Use it to hear changes to one bar without waiting for the other three. Switching bars moves the loop. Practice still has four bars.",
+    text: "A loop repeats the same music. Use it to hear changes to one bar without waiting for the other three. In the studio, selecting another bar moves the loop. Here we’ll stay on Bar 1.",
     task: "Turn on Loop this bar and play until the playhead wraps around.",
     result:
-      "You heard the same bar start again. Turn looping off to hear all four bars.",
+      "You heard the same bar start again. The remaining lessons keep Bar 1 looping so your notes stay in view.",
   },
   {
     name: "Playhead",
@@ -36,7 +36,7 @@ export const lessons = [
   {
     name: "Length",
     title: "Hold a piano note",
-    text: "Start on an empty piano square. Hold down and drag sideways before you let go. A wider note lasts longer. Four squares equal one beat. This works on Bass and Lead too. Use the sound menu to choose your lead instrument.",
+    text: "Start on an empty piano square. Hold down and drag sideways before you let go. A wider note lasts longer. Four squares equal one beat. This works on Bass and Lead too. In solo you can choose any sound. In a band the genre determines your sound.",
     task: "Drag across at least four empty squares on the same row. Try C4 under beat 1.",
     result:
       "That’s a single sustained note. The drums underneath keep time while you play.",
@@ -44,7 +44,7 @@ export const lessons = [
   {
     name: "Delete",
     title: "Erase a note",
-    text: "Click any part of a colored note to delete the entire note. To change its length, erase it and draw it again. Clicking an empty square adds a new note.",
+    text: "Click any part of a colored note to delete the entire note. In the studio, drag a note’s right edge to resize it. Clicking an empty square adds a new note.",
     task: "Click a colored piano note to erase it. If the grid is empty, add one first.",
     result: "The whole note is gone. Try drawing a shorter one in its place.",
   },
@@ -57,10 +57,26 @@ export const lessons = [
       "Same letter, different pitch. Move back to the original octave to find your earlier notes.",
   },
   {
+    name: "Hints",
+    title: "What does this button do?",
+    text: "In the studio, hover over an unfamiliar toolbar button for a moment to see a hint. Try the icons below. You can also focus them with Tab or tap them here.",
+    task: "Find the button that copies selected notes.",
+    result:
+      "The two overlapping pages mean Copy. Next you’ll use it to repeat part of a bar.",
+  },
+  {
+    name: "Copy",
+    title: "Highlight, copy and paste",
+    text: "Hold Shift and drag across notes, or turn on Select and drag. Press Copy, click a new step on the beat ruler, then press Paste. Ctrl+C and Ctrl+V work too, or use ⌘ on Mac.",
+    task: "Highlight a colored note. If the grid is empty, draw a short note near beat 1 first.",
+    result:
+      "Your notes keep their pitch, length and spacing. In the studio, Copy with nothing highlighted copies the entire bar.",
+  },
+  {
     name: "Finish",
     title: "Pass the song on",
     text: "In a new band, your first four bars repeat as bars 5–8 until you choose Customize second half. You can hear earlier parts and view their locked notes. Submit locks your part and passes the song to the next player. Find the finished mix in My bands after all four turns.",
-    task: "Duplicate bar copies your current instrument into the next bar. Shift-drag to select a smaller section for Copy and Paste.",
+    task: "Check your band’s theme and assigned sound before you start. In solo, the theme is optional and all sounds are available.",
     result: "",
   },
 ];

@@ -884,7 +884,11 @@ export default function Editor({
           )}
           <div className="tools">
             <h1>{idx ? names[idx] + " roll" : "Drum sequencer"}</h1>
-            <label className="box preset">
+            {band?.sounds ? (
+              <span className="box preset" title="Your band's genre determines the assigned sound. Solo mode lets you choose.">
+                <LockKeyhole size={15} /> {presets[idx][band.sounds[idx]]}
+              </span>
+            ) : <label className="box preset">
               <span />
               {presets[idx][track.preset]}
               <ChevronDown />
@@ -910,7 +914,7 @@ export default function Editor({
                   </option>
                 ))}
               </select>
-            </label>
+            </label>}
             {idx === 0 && hasTakes(track.preset) && (
               <label className="takeToggle" title="Cycle through alternate recordings of the same drum. Leave off for identical hits.">
                 <input type="checkbox" checked={track.roundRobin === true}

@@ -11,6 +11,10 @@ import {
   Play,
   Repeat2,
   RotateCcw,
+  Copy,
+  ClipboardPaste,
+  MousePointer2,
+  Undo2,
 } from "lucide-react";
 import { initial, type Note } from "../store";
 import * as audio from "../audio";
@@ -35,6 +39,13 @@ function demo() {
   ]);
   return song;
 }
+type Point = { pitch: number; step: number };
+type Area = { from: Point; to: Point };
+const tools = [
+  { Icon: Undo2, label: "Undo the last edit" },
+  { Icon: Copy, label: "Copy selected notes" },
+  { Icon: ClipboardPaste, label: "Paste at the playhead" },
+];
 type Gesture = {
   pitch: number;
   start: number;
@@ -47,7 +58,15 @@ export default function Tutorial() {
     [achieved, mark] = useState<number[]>([]);
   const [pos, seek] = useState(0),
     [playing, run] = useState(false),
-    [loop, repeat] = useState(false);
+    [loop, repeat] = useState(true);
+  const [selecting, mode] = useState(false);
+  const [area, highlight] = useState<Area | null>(null);
+  const anchor = useRef<Point | null>(null);
+  const [clip, copy] = useState<Note[]>([]);
+  const [help, explain] = useState("");
+  const barsLesson = phase === 1,
+    copying = phase === 8;
+  const fixed = !barsLesson && phase !== 2;
   const [oct, shift] = useState(4),
     [hint, tell] = useState(""),
     [error, warn] = useState("");
@@ -80,6 +99,7 @@ export default function Tutorial() {
     run(false);
   }
   function jump(n: number, looping = loop) {
+    if (!barsLesson) n = Math.max(0, Math.min(15, n));
     if (playing) pause();
     audio.cue(n);
     seek(n);
@@ -87,6 +107,10 @@ export default function Tutorial() {
     if (playing) play(n, looping);
   }
   function play(start = pos, looping = loop) {
+    if (phase === 2 && !looping) {
+      tell("First press Loop this bar, then Play.");
+      return;
+    }
     warn("");
     run(true);
     audio.cue(start);
@@ -112,7 +136,7 @@ export default function Tutorial() {
           previous = n;
         },
         [],
-        looping ? Math.floor(start / 16) : null,
+        !barsLesson ? 0 : looping ? Math.floor(start / 16) : null,
         () => source.current,
       )
       .catch(() => {
@@ -131,11 +155,77 @@ export default function Tutorial() {
     tell("");
     warn("");
     setPhase(i);
-    const n = i === 2 ? 16 : i === 5 ? offset : 0;
-    repeat(false);
+    highlight(null);
+    anchor.current = null;
+    mode(false);
+    copy([]);
+    explain("");
+    const n = 0;
+    repeat(i !== 1 && i !== 2);
     seek(n);
     audio.cue(n);
-    if (i === 4 || i === 6) shift(4);
+    if (i === 4 || i === 6 || i === 8) shift(4);
+  }
+  function inside(pitch: number, step: number, length = 1) {
+    return (
+      !!area &&
+      pitch >= Math.min(area.from.pitch, area.to.pitch) &&
+      pitch <= Math.max(area.from.pitch, area.to.pitch) &&
+      step <= Math.max(area.from.step, area.to.step) &&
+      step + length > Math.min(area.from.step, area.to.step)
+    );
+  }
+  const picked = song.tracks[2].notes.filter((n) =>
+    inside(n.pitch, n.step, n.length),
+  );
+  function collect() {
+    if (!picked.length) {
+      tell("Select a colored note first.");
+      return;
+    }
+    const start = Math.min(...picked.map((n) => n.step));
+    copy(picked.map((n) => ({ ...n, step: n.step - start })));
+    highlight(null);
+    anchor.current = null;
+    if (playing) pause();
+    tell("Copied. Choose a different step on the beat ruler, then Paste.");
+  }
+  function paste() {
+    if (!clip.length) {
+      tell("Copy your highlighted notes first.");
+      return;
+    }
+    const start = area ? Math.min(area.from.step, area.to.step) : pos;
+    const incoming = clip.map((n) => ({ ...n, step: n.step + start }));
+    const notes = source.current.tracks[2].notes;
+    if (
+      incoming.some(
+        (n) =>
+          n.step + n.length > 16 ||
+          notes.some(
+            (a) =>
+              a.pitch === n.pitch &&
+              a.step < n.step + n.length &&
+              n.step < a.step + a.length,
+          ),
+      )
+    ) {
+      tell("Choose an empty spot with enough room in Bar 1, then paste again.");
+      return;
+    }
+    const next = structuredClone(source.current);
+    next.tracks[2].notes.push(...incoming);
+    source.current = next;
+    update(next);
+    highlight(null);
+    complete();
+  }
+  function startArea(pitch: number, step: number) {
+    if (playing) pause();
+    const point = { pitch, step };
+    anchor.current = point;
+    highlight({ from: point, to: point });
+    tell("");
   }
   function reset() {
     const fresh = demo();
@@ -148,6 +238,25 @@ export default function Tutorial() {
   useEffect(() => () => audio.stop(true), []);
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (
+        copying &&
+        (e.ctrlKey || e.metaKey) &&
+        !e.altKey &&
+        ["c", "v"].includes(e.key.toLowerCase())
+      ) {
+        e.preventDefault();
+        if (!e.repeat) {
+          if (e.key.toLowerCase() === "c") collect();
+          else paste();
+        }
+        return;
+      }
+      if (copying && e.key === "Escape") {
+        highlight(null);
+        anchor.current = null;
+        mode(false);
+        tell("");
+      }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.code === "Space") {
         e.preventDefault();
@@ -193,6 +302,10 @@ export default function Tutorial() {
     if (phase === 5 && d.erase) complete();
   }
   function begin(pitch: number, start: number, id: number) {
+    if (copying) {
+      highlight(null);
+      tell("");
+    }
     const original = source.current.tracks[index].notes;
     const erase = original.some(
       (n) => n.pitch === pitch && start >= n.step && start < n.step + n.length,
@@ -224,7 +337,10 @@ export default function Tutorial() {
   const info =
     phase === 3 && !playing && pos % 16 === 8
       ? "That’s beat 3. Press Play."
-      : hint || lesson.task;
+      : hint ||
+        (copying && picked.length
+          ? picked.length + " selected. Press Copy."
+          : lesson.task);
   return (
     <div className={"learn" + (piano ? " keysMode" : "")}>
       <div className="learnTop">
@@ -262,14 +378,18 @@ export default function Tutorial() {
           </div>
           <div className="assignment" role="status">
             <strong>
-              {last ? "Copying music" : done ? "✓ Nice work" : "Try it"}
+              {last ? "Your first band" : done ? "✓ Nice work" : "Try it"}
             </strong>
             {done ? lesson.result : info}
           </div>
         </div>
         <div className="trainer">
           <div className="controls">
-            <button className="startBeat" onClick={toggle}>
+            <button
+              title={playing ? "Pause playback" : "Play from the playhead"}
+              className="startBeat"
+              onClick={toggle}
+            >
               {playing ? <Pause /> : <Play />}
               {playing ? "Pause" : "Play"}
             </button>
@@ -280,7 +400,16 @@ export default function Tutorial() {
             <button
               className="repeatBeat"
               aria-pressed={loop}
-              onClick={() => jump(pos, !loop)}
+              disabled={fixed}
+              title={
+                fixed
+                  ? "Practice stays on Bar 1"
+                  : "Repeat only the current bar"
+              }
+              onClick={() => {
+                tell("");
+                jump(pos, !loop);
+              }}
             >
               <Repeat2 />
               {loop ? "Looping bar " + (bar + 1) : "Loop this bar"}
@@ -291,6 +420,7 @@ export default function Tutorial() {
               <button
                 key={i}
                 aria-pressed={bar === i}
+                disabled={!barsLesson && i !== 0}
                 onClick={() => jump(i * 16)}
               >
                 Bar {i + 1}
@@ -305,6 +435,64 @@ export default function Tutorial() {
               </button>
             ))}
           </div>
+          {phase === 7 && (
+            <div className="lessonTools">
+              {tools.map(({ Icon, label }, i) => {
+                const reveal = () => {
+                  explain(label);
+                  if (i === 1) complete();
+                };
+                return (
+                  <button
+                    key={label}
+                    title={label}
+                    aria-label={label}
+                    onPointerEnter={reveal}
+                    onClick={reveal}
+                    onFocus={reveal}
+                  >
+                    <Icon />
+                  </button>
+                );
+              })}
+              <span role="status">{help || "Hover, focus or tap an icon"}</span>
+            </div>
+          )}
+          {copying && (
+            <div className="lessonTools">
+              <button
+                aria-pressed={selecting}
+                title="Drag to highlight notes"
+                onClick={() => {
+                  mode(!selecting);
+                  highlight(null);
+                  tell("");
+                }}
+              >
+                <MousePointer2 />
+                Select
+              </button>
+              <button
+                title="Copy selected notes"
+                disabled={!picked.length}
+                onClick={collect}
+              >
+                <Copy />
+                Copy
+              </button>
+              <button
+                title="Paste at the playhead"
+                disabled={!clip.length}
+                onClick={paste}
+              >
+                <ClipboardPaste />
+                Paste
+              </button>
+              <span>
+                {picked.length} selected · {clip.length} copied
+              </span>
+            </div>
+          )}
           <div className="editTitle">
             <b>{piano ? "Piano" : "Drums"}</b>
             {piano ? (
@@ -337,6 +525,14 @@ export default function Tutorial() {
                 onPointerDown={(e) => {
                   if (!playing && e.button === 0) {
                     e.currentTarget.setPointerCapture(e.pointerId);
+                    if (copying) {
+                      highlight(null);
+                      tell(
+                        clip.length
+                          ? "Press Paste to place the copied notes."
+                          : "",
+                      );
+                    }
                     jump(column(e));
                   }
                 }}
@@ -371,9 +567,28 @@ export default function Tutorial() {
                   onPointerDown={(e) => {
                     if (e.button !== 0 || !e.isPrimary) return;
                     e.currentTarget.setPointerCapture(e.pointerId);
-                    begin(pitch, column(e), e.pointerId);
+                    if (copying && (selecting || e.shiftKey))
+                      startArea(pitch, column(e));
+                    else begin(pitch, column(e), e.pointerId);
                   }}
                   onPointerMove={(e) => {
+                    if (
+                      copying &&
+                      anchor.current &&
+                      e.currentTarget.hasPointerCapture(e.pointerId)
+                    ) {
+                      const target = document
+                        .elementFromPoint(e.clientX, e.clientY)
+                        ?.closest<HTMLElement>("[data-practice-pitch]");
+                      highlight({
+                        from: anchor.current,
+                        to: {
+                          pitch: Number(target?.dataset.practicePitch ?? pitch),
+                          step: column(e),
+                        },
+                      });
+                      return;
+                    }
                     const d = gesture.current;
                     if (
                       d &&
@@ -382,7 +597,10 @@ export default function Tutorial() {
                     )
                       paint(d, d.start - (d.start % 16) + column(e) - offset);
                   }}
-                  onLostPointerCapture={() => (gesture.current = null)}
+                  onLostPointerCapture={() => {
+                    gesture.current = null;
+                    anchor.current = null;
+                  }}
                 >
                   {steps.map((j) => {
                     const step = offset + j,
@@ -399,16 +617,20 @@ export default function Tutorial() {
                     return (
                       <button
                         key={j}
+                        data-practice-pitch={pitch}
                         aria-label={label + " " + (j + 1)}
                         aria-pressed={!!note}
                         className={[
                           pos === step ? "at" : "",
                           guide ? "guide" : "",
+                          copying && inside(pitch, step) ? "highlighted" : "",
                           note && note.step < step ? "connected" : "",
                         ].join(" ")}
                         onClick={(e) => {
                           if (e.detail === 0) {
-                            begin(pitch, step, -1);
+                            if (copying && (selecting || e.shiftKey))
+                              startArea(pitch, step);
+                            else begin(pitch, step, -1);
                             gesture.current = null;
                           }
                         }}

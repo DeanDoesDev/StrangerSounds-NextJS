@@ -1,4 +1,5 @@
 "use client";
+import { DailyTheme } from "../shared/DailyTheme";
 import { useState, useRef, useEffect } from "react";
 import { Headphones, Users, FolderOpen, Save } from "lucide-react";
 import Editor from "../shared/Editor";
@@ -272,7 +273,8 @@ export default function Solo() {
       <strong style={{ overflowWrap: "anywhere" }}>
         <Headphones /> {title}
       </strong>
-      <button disabled={busy} onClick={() => go("/")}>
+      <DailyTheme compact />
+        <button disabled={busy} onClick={() => go("/")}>
         Home
       </button>
       <button disabled={busy} onClick={() => go("/songs")}>

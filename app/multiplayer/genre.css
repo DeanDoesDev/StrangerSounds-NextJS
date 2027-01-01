@@ -226,3 +226,17 @@
     font-size: 11px;
   }
 }
+.genreDialog .songPrompt {
+  padding: 10px 14px;
+  margin: 12px 0;
+  border-radius: 10px;
+  color: #ffcf82;
+  background: #ffbe5512;
+  line-height: 1.4;
+}
+.genreDialog .assignedVoice {
+  display: block;
+  color: var(--part);
+  font-size: 19px;
+  margin-top: 6px;
+}

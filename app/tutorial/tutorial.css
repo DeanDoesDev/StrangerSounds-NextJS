@@ -54,7 +54,7 @@
 .course nav,
 .measures {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(10, minmax(0, 1fr));
   gap: 6px;
 }
 .course nav button {
@@ -397,5 +397,48 @@
   }
   .learn .pRow {
     min-width: 276px;
+  }
+}
+.learn .lessonTools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+}
+.learn .lessonTools button {
+  background: #30313d;
+  border: 1px solid #464856;
+}
+.learn .lessonTools button[aria-pressed="true"],
+.learn .lessonTools button:hover:not(:disabled) {
+  color: #17171c;
+  background: var(--tone);
+}
+.learn .lessonTools span {
+  color: var(--tone);
+  font-size: 13px;
+}
+.learn .cells button.highlighted {
+  box-shadow: inset 0 0 0 2px #74ffd0;
+  outline: 1px solid #74ffd0;
+  z-index: 1;
+}
+.learn .repeatBeat:disabled {
+  opacity: 0.85;
+  cursor: default;
+}
+@media (max-width: 980px) {
+  .course nav button {
+    flex-direction: column;
+    font-size: 11px;
+  }
+}
+@media (max-width: 620px) {
+  .course nav button span {
+    display: none;
+  }
+  .learn .lessonTools button {
+    padding: 7px;
   }
 }

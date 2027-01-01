@@ -1,3 +1,4 @@
+import { defaultSounds, validPools } from "../../../lib/genreSounds.mjs";
 import { auth } from "../../../lib/auth";
 import { ensureStyles, validate, Problem } from "../../../db/bands";
 import { sql, db } from "../../../lib/db";
@@ -78,11 +79,12 @@ export async function POST(req: Request) {
   if (["genres", "saveGenre", "parts"].includes(action)) ensureStyles(db);
   if (action === "genres") {
     return json(
-      all(`SELECT g.name,g.bpms,e.rev,e.content FROM band_genres g
+      all(`SELECT g.name,g.bpms,e.rev,e.content,s.pools FROM band_genres g LEFT JOIN genre_sounds s ON s.genre=g.name
       LEFT JOIN genre_examples e ON g.name=e.genre ORDER BY g.name COLLATE NOCASE`).map(
         (row) => ({
           name: row.name,
           bpms: JSON.parse(String(row.bpms)),
+          pools: row.pools ? JSON.parse(String(row.pools)) : defaultSounds(String(row.name)),
           rev: row.rev ?? 0,
           guide: row.content ? JSON.parse(String(row.content)) : null,
         }),
@@ -100,6 +102,7 @@ export async function POST(req: Request) {
       b.bpms.some((x: number) => !Number.isInteger(x) || x < 50 || x > 220)
     )
       return fail("Choose a name and integer BPMs from 50 to 220.");
+    if(!validPools(b.pools)) return fail("Choose at least one valid sound for each role.");
     const tips = b.tips;
     if (
       !Array.isArray(tips) ||
@@ -165,6 +168,7 @@ export async function POST(req: Request) {
         content,
         rev + 1,
       );
+      run("INSERT INTO genre_sounds(genre,pools) VALUES(?,?) ON CONFLICT(genre) DO UPDATE SET pools=excluded.pools", name, JSON.stringify(b.pools));
       audit(name);
       sql.exec("COMMIT");
       return json({ rev: rev + 1 });

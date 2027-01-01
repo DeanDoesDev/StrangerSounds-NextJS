@@ -48,7 +48,7 @@ for (let i = 0; i < 4; i++) {
   assert.equal(g.parts.length, i + 1);
   const part = {
     notes: [{ pitch: g.mine ? 57 : 0, step: 0, length: 1 }],
-    preset: 0,
+    preset: g.sounds[g.mine],
   };
   const f = { room, rev: g.rev, lease: g.lease, part };
   await api(i, "save", f);
@@ -106,6 +106,17 @@ const adm = (action, id, fields = {}, status = 200) =>
 await post(9, "admin", { action: "overview" }, 401);
 await adm("overview", null, {}, 403);
 db.prepare("INSERT INTO studio_admin VALUES(?)").run(owner);
+const catalog=await adm("genres");
+assert(catalog.every(g=>g.pools.length===4 && g.pools.every(p=>p.length)));
+const publish={name:"Palette test",create:true,rev:0,bpms:[98],tips:Array(4).fill("Test tip"),
+  tracks:[0,1,2,3].map(i=>({preset:0,volume:75,notes:[{pitch:i?48:1,step:0,length:1}]}))};
+for(const pools of [[[],[0],[0],[0]],[[8],[0],[0],[0]],[[0],[0],[0],[0,0]]])
+  await adm("saveGenre",null,{...publish,pools},400);
+const pools=[[3],[5],[6],[9]];
+await adm("saveGenre",null,{...publish,pools});
+assert.deepEqual((await adm("genres")).find(g=>g.name===publish.name).pools,pools);
+const today=await (await fetch(url+"/api/daily")).json();
+assert(today.theme && today.until>today.now);
 await post(2, "admin", { action: "backup", confirm: "BACKUP" }, 403);
 await post(2, "admin", { action: "block", id: owner }, 403);
 const snapshot = await adm("overview");

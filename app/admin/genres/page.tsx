@@ -1,11 +1,17 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Editor from "../../shared/Editor";
-import { names, colors, useStudio, current } from "../../store";
+import { presets, names, colors, useStudio, current } from "../../store";
 import { guideSong, type Guide } from "../../multiplayer/guideSong";
 import "./genres.css";
 
-type Row = { name: string; bpms: number[]; rev: number; guide: Guide | null };
+type Row = {
+  pools: number[][];
+  name: string;
+  bpms: number[];
+  rev: number;
+  guide: Guide | null;
+};
 async function request(body: object) {
   const r = await fetch("/api/admin", {
     method: "POST",
@@ -18,6 +24,7 @@ async function request(body: object) {
 }
 
 export default function Genres() {
+  const [pools, setPools] = useState<number[][]>([]);
   const [rows, list] = useState<Row[]>([]),
     [active, select] = useState<Row | null>(null);
   const [name, title] = useState(""),
@@ -51,6 +58,7 @@ export default function Genres() {
       forward: [],
     });
     select(copy ? null : row);
+    setPools(row?.pools ?? presets.map((options) => options.map((_, i) => i)));
     title(copy ? "" : (row?.name ?? ""));
     tempo(row?.bpms.join(", ") ?? "120");
     write(row ? [...base.tips] : ["", "", "", ""]);
@@ -95,6 +103,8 @@ export default function Genres() {
   }, []);
   async function publish() {
     if (busy) return;
+    if (pools.some((p) => !p.length))
+      return report("Choose at least one sound in every role.");
     const bpms = [
       ...new Set(
         tempos
@@ -135,11 +145,12 @@ export default function Genres() {
         action: "saveGenre",
         name: name.trim(),
         bpms,
+        pools,
         rev: active?.rev ?? 0,
         create: !active,
         ...guide,
       });
-      const row = { name: name.trim(), bpms, rev: result.rev, guide };
+      const row = { name: name.trim(), bpms, pools, rev: result.rev, guide };
       list((old) =>
         [...old.filter((g) => g.name !== row.name), row].sort((a, b) =>
           a.name.localeCompare(b.name),
@@ -247,6 +258,45 @@ export default function Genres() {
               />
             </label>
           </div>
+          <details className="soundRules">
+            <summary>
+              Band sounds ·{" "}
+              {pools.map((pool, i) => names[i] + " " + pool.length).join(" / ")}
+            </summary>
+            <p>
+              New bands draw one sound per role. Choose at least one per column.
+              Solo projects and the example editor keep all sounds.
+            </p>
+            <div>
+              {presets.map((choices, role) => (
+                <fieldset key={role} disabled={busy}>
+                  <legend style={{ color: colors[role] }}>{names[role]}</legend>
+                  {choices.map((sound, id) => (
+                    <label key={id}>
+                      <input
+                        type="checkbox"
+                        checked={pools[role]?.includes(id) ?? false}
+                        onChange={(e) => {
+                          const add = e.currentTarget.checked;
+                          change();
+                          setPools((prev) =>
+                            prev.map((pool, i) =>
+                              i !== role
+                                ? pool
+                                : add
+                                  ? [...pool, id]
+                                  : pool.filter((v) => v !== id),
+                            ),
+                          );
+                        }}
+                      />
+                      {sound}
+                    </label>
+                  ))}
+                </fieldset>
+              ))}
+            </div>
+          </details>
           <div role="status">
             {message ||
               (dirty ? "Unpublished edits · " : "") +

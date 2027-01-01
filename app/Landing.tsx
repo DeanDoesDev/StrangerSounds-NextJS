@@ -1,4 +1,5 @@
 "use client";
+import { DailyTheme } from "./shared/DailyTheme";
 import { useState, useEffect, useRef } from "react";
 import { Login } from "./shared/Login";
 import { useInbox } from "./shared/useInbox";
@@ -104,7 +105,8 @@ export default function Landing() {
             Get a random instrument. Add your part to an eight-bar loop, then pass
             it on. Come back to hear what everyone made together.
           </p>
-          <div className="ctas">
+          <DailyTheme />
+        <div className="ctas">
             <button
               className="sun"
               onClick={() => location.assign("/multiplayer")}

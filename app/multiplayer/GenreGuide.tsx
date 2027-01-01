@@ -70,7 +70,7 @@ export default function GenreGuide({
     };
   }, [view, band.room]);
   const assigned = band.mine >= 0 ? band.mine : selected;
-  const key = "ss:started:" + band.room + ":" + band.mine;
+  const key = "ss:started:" + band.room + ":" + band.mine + ":" + band.lease;
   const intro = view === "intro";
   const Icon = icons[intro ? assigned : index];
   useLayoutEffect(() => {
@@ -181,6 +181,16 @@ export default function GenreGuide({
               <h2 id="genreTitle">
                 You’re on <em>{names[assigned]}</em>
               </h2>
+              {band.sounds && (
+                <strong className="assignedVoice">
+                  {presets[assigned][band.sounds[assigned]]}
+                </strong>
+              )}
+              {band.theme && (
+                <div className="songPrompt">
+                  Song theme · <strong>{band.theme}</strong>
+                </div>
+              )}
               <div className="genreMeta">
                 {band.genre} <span>·</span> {band.bpm} BPM <span>·</span>{" "}
                 {band.bars} bars
@@ -188,7 +198,8 @@ export default function GenreGuide({
               <p>
                 {band.bars === 8 &&
                   "Bars 5–8 repeat your first four until you customize them. "}
-                {assigned === 3 &&
+                {!band.sounds &&
+                  assigned === 3 &&
                   "Use the sound menu beside Lead roll to choose your instrument. "}
                 Tap the genre badge in the editor for a playing tip and a short
                 example.
@@ -208,6 +219,11 @@ export default function GenreGuide({
               </button>
               <div className="genreKicker">PLAYING GUIDE · {band.bpm} BPM</div>
               <h2 id="genreTitle">{band.genre}</h2>
+              {band.theme && (
+                <div className="songPrompt">
+                  Song theme · <strong>{band.theme}</strong>
+                </div>
+              )}
               <div className="genreParts">
                 {[...names, "Full band"].map((name, i) => (
                   <button
@@ -269,13 +285,14 @@ function ExamplePlayer({
       bpm: band.bpm,
       tracks: data.tracks.map((t, i) => ({
         ...t,
+        preset: band.sounds?.[i] ?? t.preset,
         mute: !full && i !== index,
         solo: false,
         notes: full || i === index ? t.notes : [],
       })),
     };
     return { song, lanes, tip: data.tips[index], known: data.known };
-  }, [guide, band.genre, band.bpm, full, index]);
+  }, [guide, band.genre, band.bpm, band.sounds, full, index]);
   const [state, set] = useState<"idle" | "loading" | "playing" | "error">(
     "idle",
   );

@@ -1,3 +1,5 @@
+import { defaultSounds } from "../lib/genreSounds.mjs";
+import { themeAt } from "../lib/themes.mjs";
 import { validSound } from "../lib/drumKits.mjs";
 // Initial catalog. After first launch edit band_genres in SQLite.
 // These are creative prompts, not required tempos for an entire genre.
@@ -60,6 +62,20 @@ export function ensureStyles(db: Database) {
       room TEXT PRIMARY KEY NOT NULL, genre TEXT NOT NULL,
       bpm INTEGER NOT NULL CHECK(bpm BETWEEN 50 AND 220)
     )`),
+    statement(`CREATE TABLE IF NOT EXISTS genre_sounds (
+      genre TEXT PRIMARY KEY, pools TEXT NOT NULL CHECK(json_valid(pools)))`),
+    statement(
+      `INSERT OR IGNORE INTO genre_sounds(genre,pools)
+      SELECT g.name,coalesce(j.value,?) FROM band_genres g LEFT JOIN json_each(?) j ON j.key=g.name`,
+      JSON.stringify(defaultSounds("")),
+      JSON.stringify(
+        Object.fromEntries(genres.map(([name]) => [name, defaultSounds(name)])),
+      ),
+    ),
+    statement(`CREATE TABLE IF NOT EXISTS band_settings (
+      room TEXT PRIMARY KEY, theme TEXT NOT NULL, sounds TEXT NOT NULL CHECK(json_valid(sounds)))`),
+    statement(`CREATE TRIGGER IF NOT EXISTS remove_band_settings AFTER DELETE ON band_styles
+      BEGIN DELETE FROM band_settings WHERE room=OLD.room; END`),
     // Only rooms created after this migration receive eight bars.
     statement(
       `CREATE TABLE IF NOT EXISTS eight_bar_rooms(room TEXT PRIMARY KEY)`,
@@ -138,13 +154,15 @@ export function validate(raw: any, seat: number, final: boolean, bars: number) {
         ...first,
         ...first.map((n: { step: number }) => ({ ...n, step: n.step + 64 })),
       ],
-      preset: raw.preset, roundRobin: raw.roundRobin,
+      preset: raw.preset,
+      roundRobin: raw.roundRobin,
       linked,
     });
   }
   return JSON.stringify({
     notes,
-    preset: raw.preset, roundRobin: raw.roundRobin,
+    preset: raw.preset,
+    roundRobin: raw.roundRobin,
     ...(bars === 8 ? { linked: false } : {}),
   });
 }
@@ -181,6 +199,7 @@ export async function perform(
   ensureStyles(db);
   if (action === "match") {
     const newRoom = crypto.randomUUID();
+    const lease = crypto.randomUUID();
     // SQLite serializes the batch. Re-check availability inside the write so
     // simultaneous requests cannot reserve the same turn.
     const result = await db.batch<{ room: string }>([
@@ -202,7 +221,7 @@ export async function perform(
         uid,
         now,
         now + lifetime,
-        crypto.randomUUID(),
+        lease,
         uid,
       ),
       // Only the brand new room can match this UUID. Pick genre first
@@ -218,12 +237,32 @@ export async function perform(
         newRoom,
         newRoom,
       ),
+      // Freeze all four voices now. Replacement players inherit the same sound.
+      q(
+        `INSERT INTO band_settings(room,theme,sounds)
+         SELECT style.room,?,json_array(
+           (SELECT value FROM json_each(pool.data,'$[0]') ORDER BY random() LIMIT 1),
+           (SELECT value FROM json_each(pool.data,'$[1]') ORDER BY random() LIMIT 1),
+           (SELECT value FROM json_each(pool.data,'$[2]') ORDER BY random() LIMIT 1),
+           (SELECT value FROM json_each(pool.data,'$[3]') ORDER BY random() LIMIT 1))
+         FROM band_styles style JOIN (
+           SELECT g.name,coalesce(s.pools,?) AS data FROM band_genres g LEFT JOIN genre_sounds s ON g.name=s.genre
+         ) pool ON pool.name=style.genre WHERE style.room=?`,
+        themeAt(now),
+        JSON.stringify(defaultSounds("")),
+        newRoom,
+      ),
+      q(
+        `UPDATE seats SET part=json_set(part,'$.preset',json_extract(settings.sounds,'$[' || seats.seat || ']'))
+         FROM band_settings settings WHERE seats.room=settings.room AND seats.lease=?`,
+        lease,
+      ),
       q(
         "SELECT room FROM seats WHERE uid=? AND pool=1 AND done=0 ORDER BY since LIMIT 1",
         uid,
       ),
     ]);
-    room = result[3].results[0]?.room;
+    room = result[5].results[0]?.room;
     if (!room) throw new Problem("No turn available. Try again.");
   } else if (["save", "submit", "leave", "renew"].includes(action)) {
     const seat = await q(
@@ -256,6 +295,11 @@ export async function perform(
         ...args,
       ).run();
     else {
+      if (
+        q("SELECT 1 FROM band_settings WHERE room=?", room).first() &&
+        b.part?.preset !== JSON.parse(seat.part).preset
+      )
+        throw new Problem("Use the sound assigned to your part.", 400);
       const part = validate(
         b.part,
         seat.seat,
@@ -307,6 +351,10 @@ export async function perform(
       (r.done && mine && (!mine.done || r.since < mine.since)),
   );
 
+  const settings = q(
+    "SELECT theme,sounds FROM band_settings WHERE room=?",
+    room,
+  ).first<{ theme: string; sounds: string }>();
   const style = q(
     "SELECT genre,bpm FROM band_styles WHERE room=?",
     room,
@@ -314,6 +362,8 @@ export async function perform(
   return {
     room,
     bars: q("SELECT 1 FROM eight_bar_rooms WHERE room=?", room).first() ? 8 : 4,
+    theme: settings?.theme ?? null,
+    sounds: settings ? JSON.parse(settings.sounds) : null,
     genre: style?.genre ?? "Freestyle",
     bpm: style?.bpm ?? 120,
     pool: !!results[0].pool,

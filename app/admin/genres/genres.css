@@ -60,3 +60,42 @@
 .genreAdmin button:hover {
   filter: brightness(1.14);
 }
+.soundRules {
+  margin: 10px 0 12px;
+  font-size: 13px;
+}
+.soundRules summary {
+  cursor: pointer;
+  color: #ffca74;
+  font-weight: 600;
+}
+.soundRules p {
+  margin: 10px 0;
+  color: #bec1ce;
+}
+.soundRules > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(153px, 1fr));
+  gap: 12px;
+  max-height: 32vh;
+  overflow: auto;
+}
+.soundRules fieldset {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.soundRules label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+.soundRules input[type="checkbox"] {
+  appearance: auto;
+  width: 15px;
+  height: 15px;
+  accent-color: var(--gold);
+  padding: 0;
+}

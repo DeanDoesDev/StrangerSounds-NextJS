@@ -1,4 +1,5 @@
 "use client";
+import { DailyTheme } from "../shared/DailyTheme";
 import { useEffect, useRef, useState } from "react";
 import {
   AudioWaveform,
@@ -234,7 +235,8 @@ export default function Dashboard({
           How to play <ArrowUpRight />
         </a>
       </div>
-      <div className="hubGrid">
+      <DailyTheme />
+        <div className="hubGrid">
         <button className="hubCard" onClick={join} disabled={joining}>
           <InstrumentArt record />
           <Shuffle />
