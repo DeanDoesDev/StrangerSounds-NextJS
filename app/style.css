@@ -965,3 +965,9 @@ output {
 .takeToggle input { appearance: auto; accent-color: var(--accent); width: 16px; height: 16px; cursor: inherit; }
 .takeToggle:has(:disabled) { opacity: .6; cursor: default; }
 @media (max-width: 520px) { .takeToggle { order: 4; } }
+.mix22,.mix22 label{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.mix22{padding:9px 2.4vw;border-bottom:1px solid var(--line);gap:18px;font-size:13px;color:#ccc}
+.mix22 input{accent-color:var(--gold);width:92px}
+.mix22 label{text-transform:capitalize}
+.mix22 button{background:#292b34;padding:8px 13px}
+.mix22 button[aria-pressed=true]{color:var(--gold)}

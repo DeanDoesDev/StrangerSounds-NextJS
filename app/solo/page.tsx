@@ -104,7 +104,7 @@ export default function Solo() {
             const draft = JSON.parse(raw);
             if (draft.bars > 4 && !localStorage.getItem(key + "-legacy"))
               localStorage.setItem(key + "-legacy", raw);
-            draft.bars = Math.max(4, draft.bars);
+            draft.bars = Math.max(1, draft.bars);
             song = draft;
           }
           show("Saved locally");
@@ -307,7 +307,7 @@ export default function Solo() {
     </div>
   );
   return (
-    <Editor
+    <Editor soloTitle={title}
       idx={idx}
       select={select}
       panel={panel}

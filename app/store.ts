@@ -24,11 +24,21 @@ export const names = ["Drums", "Bass", "Piano", "Lead"];
 export const colors = ["#ffbe55", "#5cdebc", "#b59aff", "#ff858e"];
 export const presets = [
   kitNames,
-  ["Electric bass", "Fuzz bass", "Deep sub", ...bassBanks.map(b => b.name)],
-  ["Upright piano", "Glass piano", "Mellow keys", ...pianoBanks.map(b => b.name)],
+  ["Electric bass", "Fuzz bass", "Deep sub", ...bassBanks.map((b) => b.name)],
+  [
+    "Upright piano",
+    "Glass piano",
+    "Mellow keys",
+    ...pianoBanks.map((b) => b.name),
+  ],
   leadNames,
 ];
-export type Note = { step: number; pitch: number; length: number };
+export type Note = {
+  velocity?: number;
+  step: number;
+  pitch: number;
+  length: number;
+};
 export type Song = {
   bars: number;
   bpm: number;
@@ -37,6 +47,8 @@ export type Song = {
     notes: Note[];
     preset: number;
     roundRobin?: boolean;
+    reverb?: number;
+    delay?: number;
     volume: number;
     mute: boolean;
     solo: boolean;

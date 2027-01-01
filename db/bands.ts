@@ -137,6 +137,13 @@ export function validate(raw: any, seat: number, final: boolean, bars: number) {
   )
     bad();
   if (final && !raw.notes.length) throw new Problem("Add a note first.", 400);
+  const fx = { volume: raw.volume, reverb: raw.reverb, delay: raw.delay };
+  if (
+    Object.values(fx).some(
+      (v) => v !== undefined && (!Number.isFinite(v) || v < 0 || v > 100),
+    )
+  )
+    bad();
   const used = new Set<number>();
   const notes = raw.notes.map((n: any) => {
     if (!n || ![n.pitch, n.step, n.length].every(Number.isInteger)) bad();
@@ -156,13 +163,19 @@ export function validate(raw: any, seat: number, final: boolean, bars: number) {
       if (used.has(id)) bad();
       used.add(id);
     }
-    return { pitch, step, length };
+    if (
+      n.velocity !== undefined &&
+      (!Number.isInteger(n.velocity) || n.velocity < 1 || n.velocity > 100)
+    )
+      bad();
+    return { pitch, step, length, velocity: n.velocity };
   });
   const linked = bars === 8 && raw.linked === true;
   if (linked) {
     const first = notes.filter((n: { step: number }) => n.step < 64);
     if (final && !first.length) bad();
     return JSON.stringify({
+      ...fx,
       notes: [
         ...first,
         ...first.map((n: { step: number }) => ({ ...n, step: n.step + 64 })),
@@ -173,6 +186,7 @@ export function validate(raw: any, seat: number, final: boolean, bars: number) {
     });
   }
   return JSON.stringify({
+    ...fx,
     notes,
     preset: raw.preset,
     roundRobin: raw.roundRobin,
@@ -189,12 +203,45 @@ export async function perform(
     db.prepare(sql).bind(...values);
   const action = b?.action;
   let room = b?.room;
+  if (action === "invite") {
+    ensureStyles(db);
+    if (typeof b.token !== "string") throw new Problem("Invalid invite.", 400);
+    const match = q(
+      "SELECT room FROM invites WHERE token=? AND room NOT IN (SELECT room FROM hidden)",
+      b.token,
+    ).first<{ room: string }>();
+    if (!match) throw new Problem("This invitation is no longer active.", 404);
+    room = match.room;
+    db.batch([
+      q("DELETE FROM seats WHERE room=? AND done=0 AND until<=?", room, now),
+      q(
+        `WITH roles(n) AS (VALUES(0),(1),(2),(3))
+      INSERT INTO seats(room,seat,uid,pool,since,until,lease,part)
+      SELECT i.room,n,?,0,?,?,?,json_object('notes',json_array(),'preset',json_extract(s.sounds,'$['||n||']'))
+      FROM invites i JOIN band_settings s USING(room) CROSS JOIN roles
+      WHERE i.token=? AND i.room NOT IN (SELECT room FROM hidden)
+      AND NOT EXISTS(SELECT 1 FROM seats a WHERE a.room=i.room AND (a.uid=? OR a.seat=n OR a.done=0))
+      ORDER BY random() LIMIT 1`,
+        uid,
+        now,
+        now + lifetime,
+        crypto.randomUUID(),
+        b.token,
+        uid,
+      ),
+    ]);
+    if (!q("SELECT 1 FROM seats WHERE room=? AND uid=?", room, uid).first())
+      throw new Problem(
+        "Another player is recording or this band is full. Try the invite again after their turn.",
+      );
+    return perform(db, uid, { action: "read", room }, now);
+  }
   const live = "(done=1 OR until>?)";
   if (action === "history") {
     ensureStyles(db);
     settle(q, dates(now).voting);
     const r = await q(
-      `SELECT r.title,r.day,r.place,coalesce(r.place IS NOT NULL AND art.acknowledged=0,0) award,
+      `SELECT coalesce(r.title,(SELECT title FROM invites WHERE room=a.room)) title,r.day,r.place,coalesce(r.place IS NOT NULL AND art.acknowledged=0,0) award,
       NOT EXISTS(SELECT 1 FROM seen WHERE room=a.room AND uid=a.uid) AS unread,max(b.since) AS updated,
       a.since AS joined,coalesce(style.genre,'Freestyle') AS genre,coalesce(style.bpm,120) AS bpm,
       a.room,a.seat,a.done,a.pool,count(*) AS players,sum(b.done) AS finished
@@ -208,6 +255,7 @@ export async function perform(
   }
   if (
     action !== "match" &&
+    action !== "private" &&
     (typeof room !== "string" || !/^([a-f0-9-]{36})$/.test(room))
   )
     throw new Problem("Invalid band address.", 400);
@@ -243,7 +291,8 @@ export async function perform(
       throw new Problem("Voting is closed or you played on this song.", 403);
     return { liked: b.on };
   }
-  if (action === "match") {
+  if (action === "match" || action === "private") {
+    const priv = action === "private";
     const newRoom = crypto.randomUUID();
     const lease = crypto.randomUUID();
     // SQLite serializes the batch. Re-check availability inside the write so
@@ -252,22 +301,25 @@ export async function perform(
       q("DELETE FROM seats WHERE done=0 AND until<=?", now),
       q(
         `WITH target(id) AS (
-        SELECT coalesce((SELECT room FROM seats WHERE pool=1 AND room<>? AND room NOT IN (SELECT room FROM hidden) GROUP BY room
+        SELECT coalesce((SELECT room FROM seats WHERE ?=0 AND pool=1 AND room<>? AND room NOT IN (SELECT room FROM hidden) GROUP BY room
           HAVING count(*)<4 AND min(done)=1 AND max(uid=?)=0
           ORDER BY count(*) DESC,min(since),room LIMIT 1),?)
         ), roles(n) AS (VALUES(0),(1),(2),(3))
         INSERT INTO seats(room,seat,uid,pool,since,until,lease,part)
-        SELECT id,n,?,1,?,?,?,json_object('notes',json_array(),'preset',CASE WHEN n=0 THEN 3 ELSE 0 END) FROM target CROSS JOIN roles
+        SELECT id,n,?,?,?, ?,?,json_object('notes',json_array(),'preset',CASE WHEN n=0 THEN 3 ELSE 0 END) FROM target CROSS JOIN roles
         WHERE NOT EXISTS (SELECT 1 FROM seats WHERE room=id AND (done=0 OR seat=n))
-        AND NOT EXISTS (SELECT 1 FROM seats WHERE uid=? AND done=0 AND pool=1)
+        AND (?=1 OR NOT EXISTS (SELECT 1 FROM seats WHERE uid=? AND done=0 AND pool=1))
         ORDER BY random() LIMIT 1`,
+        +priv,
         typeof b.excludeRoom === "string" ? b.excludeRoom : "",
         uid,
         newRoom,
         uid,
+        +!priv,
         now,
         now + lifetime,
         lease,
+        +priv,
         uid,
       ),
       // Only the brand new room can match this UUID. Pick genre first
@@ -303,12 +355,24 @@ export async function perform(
          FROM band_settings settings WHERE seats.room=settings.room AND seats.lease=?`,
         lease,
       ),
-      q(
-        "SELECT room FROM seats WHERE uid=? AND pool=1 AND done=0 ORDER BY since LIMIT 1",
-        uid,
-      ),
+      ...(priv
+        ? [
+            q("DELETE FROM releases WHERE room=?", newRoom),
+            q(
+              "INSERT INTO invites VALUES(?,?,NULL)",
+              newRoom,
+              crypto.randomUUID(),
+            ),
+            q("SELECT room FROM seats WHERE room=?", newRoom),
+          ]
+        : [
+            q(
+              "SELECT room FROM seats WHERE uid=? AND pool=1 AND done=0 ORDER BY since LIMIT 1",
+              uid,
+            ),
+          ]),
     ]);
-    room = result[5].results[0]?.room;
+    room = result[result.length - 1].results[0]?.room;
     if (!room) throw new Problem("No turn available. Try again.");
   } else if (["save", "submit", "leave", "renew"].includes(action)) {
     const seat = await q(
@@ -382,22 +446,65 @@ export async function perform(
         ),
       ];
       if (action === "submit") {
-        statements.push(
-          q(
-            `INSERT INTO artists(room,seat,alias) SELECT ?,?,? WHERE changes()=1 AND EXISTS(SELECT 1 FROM releases WHERE room=?)`,
-            room,
-            seat.seat,
-            clean(b.alias, 28, "Anonymous"),
-            room,
-          ),
-          q(
-            `UPDATE releases SET title=?,day=? WHERE room=? AND day IS NULL AND changes()=1 AND (SELECT count(*) FROM seats WHERE room=? AND done=1)=4`,
-            clean(b.title, 64, "Track " + room.slice(0, 6)),
-            dates(now).date,
-            room,
-            room,
-          ),
-        );
+        const handle =
+          b.credit === true && seat.pool
+            ? q("SELECT handle FROM profiles WHERE uid=?", uid).first<{
+                handle: string;
+              }>()?.handle
+            : null;
+        if (b.credit === true && seat.pool && !handle)
+          throw new Problem("Set up your public profile first.", 400);
+        const title = clean(b.title, 64, "Track " + room.slice(0, 6));
+        if (!seat.pool) {
+          statements.push(
+            q(
+              "INSERT INTO artists(room,seat,alias) SELECT ?,?,? WHERE changes()=1 AND EXISTS(SELECT 1 FROM invites WHERE room=?)",
+              room,
+              seat.seat,
+              clean(b.alias, 28, "Anonymous"),
+              room,
+            ),
+            q(
+              "UPDATE invites SET title=? WHERE room=? AND changes()=1 AND (SELECT count(*) FROM seats WHERE room=? AND done=1)=4",
+              title,
+              room,
+              room,
+            ),
+          );
+        } else {
+          statements.push(
+            q(
+              `INSERT INTO artists(room,seat,alias) SELECT ?,?,? WHERE changes()=1 AND EXISTS(SELECT 1 FROM releases WHERE room=?)`,
+              room,
+              seat.seat,
+              handle ? "@" + handle : clean(b.alias, 28, "Anonymous"),
+              room,
+            ),
+            q(
+              `UPDATE releases SET title=?,day=? WHERE room=? AND day IS NULL AND changes()=1 AND (SELECT count(*) FROM seats WHERE room=? AND done=1)=4`,
+              title,
+              dates(now).date,
+              room,
+              room,
+            ),
+          );
+          if (handle)
+            statements.push(
+              q(
+                "INSERT INTO links SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM artists WHERE room=? AND seat=? AND alias=?) AND EXISTS(SELECT 1 FROM seats WHERE room=? AND seat=? AND lease=? AND rev=? AND done=1)",
+                room,
+                seat.seat,
+                dates(now).date,
+                room,
+                seat.seat,
+                "@" + handle,
+                room,
+                seat.seat,
+                b.lease,
+                Number(b.rev) + 1,
+              ),
+            );
+        }
       }
       if (!db.batch(statements)[0].results.length)
         throw new Problem("Track changed in another tab. Reopen My bands.");
@@ -419,7 +526,7 @@ export async function perform(
   if (!results.length) throw new Problem("This band has expired.", 404);
   const mine = results.find((r) => r.uid === uid);
   const finished = results.filter((r) => r.done).length;
-  if (!mine && finished !== 4)
+  if (!mine && (finished !== 4 || !results[0].pool))
     throw new Problem("This song is unfinished or your turn expired.", 403);
   const waiting =
     !!mine && !mine.done && results.find((r) => !r.done)?.uid !== uid;
@@ -444,15 +551,26 @@ export async function perform(
     day: string | null;
   }>();
   return {
+    invite:
+      mine && !mine.pool
+        ? q("SELECT token FROM invites WHERE room=?", room).first<{
+            token: string;
+          }>()?.token
+        : undefined,
     competition: !!release,
-    title: release?.title,
+    title: release
+      ? release.title
+      : q("SELECT title FROM invites WHERE room=?", room).first<{
+          title: string;
+        }>()?.title,
     day: release?.day,
-    credits: release?.day
-      ? q(
-          "SELECT seat,alias FROM artists WHERE room=? ORDER BY seat",
-          room,
-        ).all().results
-      : [],
+    credits:
+      finished === 4
+        ? q(
+            "SELECT seat,alias FROM artists WHERE room=? ORDER BY seat",
+            room,
+          ).all().results
+        : [],
     room,
     bars: q("SELECT 1 FROM eight_bar_rooms WHERE room=?", room).first() ? 8 : 4,
     theme: settings?.theme ?? null,

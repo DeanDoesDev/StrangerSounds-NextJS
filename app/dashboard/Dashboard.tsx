@@ -218,7 +218,7 @@ export default function Dashboard({
           </a>
           <a href="/discover">Discover</a><a href="/discover?day=album">Albums</a>
           <a href="/bands">My bands {unread > 0 && <b>{unread}</b>}</a>
-          <a href="/songs">My songs</a>
+          <a href="/songs">My songs</a><a href="/artist">Profile</a>
         </div>
         <button
           className="hubAccount"
@@ -233,7 +233,7 @@ export default function Dashboard({
         <h1>
           Welcome back, <span>{who}.</span>
         </h1>
-        <a href="/tutorial">
+        <a href="/invite">Private band +</a><a href="/tutorial">
           How to play <ArrowUpRight />
         </a>
       </div>

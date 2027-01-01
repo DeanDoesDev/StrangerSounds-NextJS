@@ -1,7 +1,7 @@
 import { auth } from "../../../lib/auth";
 import { db } from "../../../lib/db";
 import { ensureStyles } from "../../../db/bands";
-import { catalog } from "../../../lib/contest.mjs";
+import { catalog, settle, dates } from "../../../lib/contest.mjs";
 export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
@@ -14,8 +14,9 @@ export async function GET(request: Request) {
     });
   ensureStyles(db);
   if (room) {
+    settle(q, dates(Date.now()).voting);
     const record = q(
-      `SELECT g.bpm FROM releases r JOIN band_styles g USING(room) WHERE r.room=? AND r.day IS NOT NULL AND r.room NOT IN (SELECT room FROM hidden)`,
+      `SELECT r.title,r.room,r.day,r.place,g.bpm,g.genre,s.theme FROM releases r JOIN band_styles g USING(room) JOIN band_settings s USING(room) WHERE r.room=? AND r.day IS NOT NULL AND r.room NOT IN (SELECT room FROM hidden)`,
       room,
     ).first<{ bpm: number }>();
     if (!record) return reply({ error: "Song unavailable." }, 404);
@@ -24,7 +25,15 @@ export async function GET(request: Request) {
       room,
     ).all<{ part: string }>().results;
     if (rows.length !== 4) return reply({ error: "Song unavailable." }, 404);
-    return reply({ ...record, parts: rows.map((x) => JSON.parse(x.part)) });
+    const credits = q(
+      "SELECT a.seat,a.alias,p.handle FROM artists a LEFT JOIN links l USING(room,seat) LEFT JOIN seats s ON s.room=l.room AND s.seat=l.seat LEFT JOIN profiles p ON p.uid=s.uid WHERE a.room=? ORDER BY a.seat",
+      room,
+    ).all().results;
+    return reply({
+      ...record,
+      credits,
+      parts: rows.map((x) => JSON.parse(x.part)),
+    });
   }
   const session = await auth.api.getSession({ headers: request.headers });
   return reply({

@@ -181,3 +181,27 @@ sql.prepare("DELETE FROM hidden WHERE room=?").run(rooms[1]);
 now+=86400000*4;
 assert.deepEqual(browse(album.selected).tracks,album.tracks);
 console.log("Release privacy, credits, voting window, album snapshot, moderation and notices passed.");
+
+const secret=await call(1080,"private");
+assert(secret.invite && !secret.pool && !secret.competition);
+const privateRoom=secret.room;
+await assert.rejects(call(1081,"invite",{token:secret.invite}),/another player/i);
+await assert.rejects(call(1081,"invite",{token:privateRoom}),/invitation/i);
+assert.notEqual((await call(1082,"match")).room,privateRoom);
+for(let i=0;i<4;i++){
+ const turn=await call(1080+i,"invite",{token:secret.invite});
+ assert.equal(turn.room,privateRoom);
+ const f=data(turn);
+ f.part.volume=55; f.part.reverb=17;f.part.delay=21;f.part.notes[0].velocity=65;
+ const locked=await call(1080+i,"submit",{...f,title:"Private demo",alias:"Guest"});
+ assert.equal(locked.finished,i+1);
+}
+const finalPrivate=await call(1080,"read",{room:privateRoom});
+assert.equal(finalPrivate.credits.length,4);
+assert.equal(finalPrivate.title,"Private demo");
+assert.equal(finalPrivate.parts[2].notes[0].velocity,65);
+assert.equal(finalPrivate.parts[2].delay,21);
+await assert.rejects(call(1090,"read",{room:privateRoom}));
+assert.equal(sql.prepare("SELECT * FROM releases WHERE room=?").get(privateRoom),undefined);
+assert(!browse("today").tracks.some(t=>t.room===privateRoom));
+console.log("Private invites, sequential turns, mix and note velocity passed");

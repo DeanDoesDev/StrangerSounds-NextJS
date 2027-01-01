@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link2, ArrowLeft, Check, Radio, X, Shuffle } from "lucide-react";
 import { TurnNotice, clock } from "./TurnNotice";
 import GenreGuide from "./GenreGuide";
@@ -35,6 +35,20 @@ export default function Multiplayer() {
   } = useBandSession(member);
   const [flag, flagging] = useState(false),
     [copied, notify] = useState(false);
+  const [artist, setArtist] = useState(""),
+    [credit, linkCredit] = useState(false);
+  useEffect(() => {
+    if (!member) return;
+    const refresh = () => {
+      void fetch("/api/artist")
+        .then((r) => r.json())
+        .then((d) => setArtist(d.artist?.handle || ""))
+        .catch(() => {});
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [member]);
   const [alias, setAlias] = useState(""),
     [title, setTitle] = useState("");
   const [link, setLink] = useState("");
@@ -106,16 +120,46 @@ export default function Multiplayer() {
               : "Awaiting next player"
             : status}
         </small>
-        {band.finished === 4 && (
+        {band.invite && band.finished < 4 && (
+          <button
+            onClick={async () => {
+              const url = location.origin + "/invite?key=" + band.invite;
+              try {
+                await navigator.clipboard.writeText(url);
+                notify(true);
+                setTimeout(() => notify(false), 2500);
+              } catch {
+                setLink(url);
+              }
+            }}
+          >
+            <Link2 />
+            {copied ? "Copied" : "Invite friends"}
+          </button>
+        )}
+        {band.day && (
+          <a style={{ color: "var(--gold)" }} href={"/listen?id=" + band.room}>
+            Watch & export video ↗
+          </a>
+        )}
+        {band.finished === 4 && band.pool && (
           <button
             title="Copy finished song link"
             onClick={async () => {
               try {
-                await navigator.clipboard.writeText(location.href);
+                await navigator.clipboard.writeText(
+                  band.day
+                    ? location.origin + "/listen?id=" + band.room
+                    : location.href,
+                );
                 notify(true);
                 setTimeout(() => notify(false), 2000);
               } catch {
-                setLink(location.href);
+                setLink(
+                  band.day
+                    ? location.origin + "/listen?id=" + band.room
+                    : location.href,
+                );
               }
             }}
           >
@@ -180,7 +224,7 @@ export default function Multiplayer() {
           {confirm === "discard"
             ? "Exit without syncing?"
             : confirm === "submit"
-              ? band?.competition && band.finished === 3
+              ? (band?.competition || band?.invite) && band.finished === 3
                 ? "Name your song"
                 : "Lock your track?"
               : "Release your seat?"}
@@ -192,12 +236,16 @@ export default function Multiplayer() {
               ? "You can’t edit your part after submission. Come back to My bands to hear the finished song."
               : "Your draft will be removed and another player can take your instrument."}
         </p>
-        {confirm === "submit" && band?.competition && (
+        {confirm === "submit" && band && (band.competition || band.invite) && (
           <div className="publicCredit">
-            <p>
-              The finished song and credits will be public on Discover. Voting
-              opens the next day at midnight in Vancouver.
-            </p>
+            {band.invite ? (
+              <p>Only this band’s members can see your private credit.</p>
+            ) : (
+              <p>
+                The finished song and credits will be public on Discover. Voting
+                opens the next day at midnight in Vancouver.
+              </p>
+            )}
             {band.finished === 3 && (
               <label>
                 Song title
@@ -211,15 +259,34 @@ export default function Multiplayer() {
                 />
               </label>
             )}
-            <label>
-              Public artist name (optional)
-              <input
-                placeholder="Anonymous"
-                maxLength={28}
-                value={alias}
-                onChange={(e) => setAlias(e.target.value)}
-              />
-            </label>
+            {band.competition &&
+              (artist ? (
+                <label>
+                  <input
+                    style={{ display: "inline", width: "auto", marginRight: 8 }}
+                    type="checkbox"
+                    checked={credit}
+                    onChange={(e) => linkCredit(e.target.checked)}
+                  />
+                  Credit @{artist} and list on my profile
+                </label>
+              ) : (
+                <a target="_blank" rel="noopener" href="/artist">
+                  Set up an artist profile ↗
+                </a>
+              ))}
+            {(!band.competition || !credit) && (
+              <label>
+                {band.invite ? "Band nickname" : "Public artist name"}{" "}
+                (optional)
+                <input
+                  placeholder="Anonymous"
+                  maxLength={28}
+                  value={alias}
+                  onChange={(e) => setAlias(e.target.value)}
+                />
+              </label>
+            )}
           </div>
         )}
         <button
@@ -227,7 +294,7 @@ export default function Multiplayer() {
           disabled={
             loading ||
             (confirm === "submit" &&
-              band?.competition &&
+              !!(band?.competition || band?.invite) &&
               band.finished === 3 &&
               !title.trim())
           }
@@ -239,6 +306,7 @@ export default function Multiplayer() {
                   confirm === "submit"
                     ? {
                         alias: alias.trim(),
+                        credit: !!band?.competition && credit,
                         title: band?.finished === 3 ? title.trim() : undefined,
                       }
                     : undefined,

@@ -86,7 +86,7 @@ export function recovery(owner: string, b: any) {
         notes: i === seat ? part.notes : [],
         preset: i === seat ? part.preset : 0,
         roundRobin: i === seat ? part.roundRobin : undefined,
-        volume: 75,
+        volume:i===seat?part.volume??75:75,reverb:i===seat?part.reverb:undefined,delay:i===seat?part.delay:undefined,
         mute: false,
         solo: false,
       })),

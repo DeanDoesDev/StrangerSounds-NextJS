@@ -61,7 +61,7 @@ export async function POST(request: Request) {
     const b = JSON.parse(body + decoder.decode());
     if (!b || typeof b.action !== "string")
       throw new Problem("Invalid request.", 400);
-    if (b.action === "match") {
+    if (["match","private","invite"].includes(b.action)) {
       quota(uid, "match", 10);
       prepareRecovery();
       pruneRecovery();

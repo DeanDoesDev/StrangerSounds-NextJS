@@ -1,4 +1,5 @@
 "use client";
+import SoloReel from "./SoloReel";
 import { hasTakes, worldRows } from "../../lib/drumKits.mjs";
 import type { Band } from "./bandClient";
 import type { ReactNode } from "react";
@@ -107,6 +108,7 @@ function DrumIcon({ p }: { p: number }) {
   );
 }
 type EditorProps = {
+  soloTitle?: string;
   idx: number;
   select: (i: number) => void;
   panel: ReactNode | ((pause: () => void) => ReactNode);
@@ -119,6 +121,7 @@ type EditorProps = {
   saveStatus?: string;
 };
 export default function Editor({
+  soloTitle,
   idx,
   select,
   panel,
@@ -131,6 +134,10 @@ export default function Editor({
   saveStatus,
 }: EditorProps) {
   const { song, edit, back, forward, undo } = useStudio();
+  const [velocity, setVelocity] = useState(100),
+    [metro, toggleMetro] = useState(false),
+    [reel, showReel] = useState(false);
+  const clicks = useRef(false);
   const [bar, setBar] = useState(0),
     [pos, seek] = useState(-1),
     [playing, run] = useState(false);
@@ -336,6 +343,8 @@ export default function Editor({
         },
         order.current,
         range,
+        undefined,
+        () => clicks.current,
       )
       .catch(() => {
         halt();
@@ -619,7 +628,7 @@ export default function Editor({
         t.notes = t.notes.filter(
           (a) => a.pitch !== pitch || a.step !== found.step,
         );
-      else t.notes.push({ pitch, step, length: 1 });
+      else t.notes.push({ pitch, step, length: 1, velocity });
     });
     if (!found && !playing) audio.preview(idx, pitch);
   }
@@ -634,10 +643,15 @@ export default function Editor({
       );
       if (!d.erase) {
         if (idx)
-          t.notes.push({ pitch: d.pitch, step: low, length: high - low + 1 });
+          t.notes.push({
+            pitch: d.pitch,
+            step: low,
+            length: high - low + 1,
+            velocity,
+          });
         else
           for (let j = low; j <= high; j++)
-            t.notes.push({ pitch: d.pitch, step: j, length: 1 });
+            t.notes.push({ pitch: d.pitch, step: j, length: 1, velocity });
       }
     }, false);
     d.last = step;
@@ -744,6 +758,85 @@ export default function Editor({
             if (playing) halt(false);
           })
         : panel}
+      {!fixedBars && (
+        <div className="mix22">
+          <button
+            aria-pressed={metro}
+            onClick={() => {
+              clicks.current = !metro;
+              toggleMetro(!metro);
+            }}
+          >
+            Metronome {metro ? "on" : "off"}
+          </button>
+          <label title="Select notes with Shift + drag to change their velocity, or set the velocity of new notes.">
+            Velocity{" "}
+            {selectedNotes.length
+              ? "(" + selectedNotes.length + " selected)"
+              : "· new"}
+            <input
+              type="range"
+              min={1}
+              max={100}
+              disabled={locked}
+              value={
+                selectedNotes[0]?.velocity ??
+                (selectedNotes.length ? 100 : velocity)
+              }
+              onChange={(e) => {
+                const v = +e.target.value;
+                if (!selectedNotes.length) setVelocity(v);
+                else
+                  change((t) =>
+                    t.notes.filter(isSelected).forEach((n) => (n.velocity = v)),
+                  );
+              }}
+            />
+            {selectedNotes[0]?.velocity ??
+              (selectedNotes.length ? 100 : velocity)}
+          </label>
+          {(["reverb", "delay"] as const).map((key) => {
+            const value =
+              track[key] ?? (key === "delay" ? 0 : [8, 3, 12, 18][idx]);
+            return (
+              <label key={key}>
+                {key}
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  disabled={locked}
+                  value={value}
+                  onChange={(e) =>
+                    change((t) => {
+                      t[key] = +e.target.value;
+                    })
+                  }
+                />
+                {value}
+              </label>
+            );
+          })}
+          {(soloTitle || (band?.invite && band.finished === 4)) && (
+            <button
+              onClick={() => {
+                halt();
+                showReel(true);
+              }}
+            >
+              Video & artwork
+            </button>
+          )}
+        </div>
+      )}
+      {reel && (
+        <SoloReel
+          band={band}
+          song={song}
+          title={band?.title || soloTitle || "Solo"}
+          close={() => showReel(false)}
+        />
+      )}
       {toast}
       {modal}
       <div className="workspace">
@@ -885,43 +978,61 @@ export default function Editor({
           <div className="tools">
             <h1>{idx ? names[idx] + " roll" : "Drum sequencer"}</h1>
             {band?.sounds ? (
-              <span className="box preset" title="Your band's genre determines the assigned sound. Solo mode lets you choose.">
+              <span
+                className="box preset"
+                title="Your band's genre determines the assigned sound. Solo mode lets you choose."
+              >
                 <LockKeyhole size={15} /> {presets[idx][band.sounds[idx]]}
               </span>
-            ) : <label className="box preset">
-              <span />
-              {presets[idx][track.preset]}
-              <ChevronDown />
-              <select
-                aria-label="Sound preset"
-                disabled={locked}
-                value={track.preset}
-                onChange={(e) => {
-                  const choice = Number(e.target.value);
-                  change((t) => {
-                    t.preset = choice;
-                    if (idx === 0 && !hasTakes(choice)) delete t.roundRobin;
-                  });
-                  if (idx !== 0 && !playing && !locked)
-                    void audio
-                      .preview(idx, idx === 1 ? 36 : idx === 2 ? 60 : 69, idx === 3 ? 0.24 : 0.7)
-                      .catch(() => say("Could not preview this sound."));
-                }}
-              >
-                {presets[idx].map((item, j) => (
-                  <option key={item} value={j}>
-                    {item}
-                  </option>
-                ))}
-              </select>
-            </label>}
+            ) : (
+              <label className="box preset">
+                <span />
+                {presets[idx][track.preset]}
+                <ChevronDown />
+                <select
+                  aria-label="Sound preset"
+                  disabled={locked}
+                  value={track.preset}
+                  onChange={(e) => {
+                    const choice = Number(e.target.value);
+                    change((t) => {
+                      t.preset = choice;
+                      if (idx === 0 && !hasTakes(choice)) delete t.roundRobin;
+                    });
+                    if (idx !== 0 && !playing && !locked)
+                      void audio
+                        .preview(
+                          idx,
+                          idx === 1 ? 36 : idx === 2 ? 60 : 69,
+                          idx === 3 ? 0.24 : 0.7,
+                        )
+                        .catch(() => say("Could not preview this sound."));
+                  }}
+                >
+                  {presets[idx].map((item, j) => (
+                    <option key={item} value={j}>
+                      {item}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {idx === 0 && hasTakes(track.preset) && (
-              <label className="takeToggle" title="Cycle through alternate recordings of the same drum. Leave off for identical hits.">
-                <input type="checkbox" checked={track.roundRobin === true}
-                  disabled={locked} onChange={e => {
+              <label
+                className="takeToggle"
+                title="Cycle through alternate recordings of the same drum. Leave off for identical hits."
+              >
+                <input
+                  type="checkbox"
+                  checked={track.roundRobin === true}
+                  disabled={locked}
+                  onChange={(e) => {
                     const enabled = e.currentTarget.checked;
-                    change(t => { t.roundRobin = enabled; });
-                  }} />
+                    change((t) => {
+                      t.roundRobin = enabled;
+                    });
+                  }}
+                />
                 Round robin
               </label>
             )}
@@ -1016,7 +1127,7 @@ export default function Editor({
                   value={song.bars}
                   onChange={(e) => resizeSong(Number(e.target.value))}
                 >
-                  {[4, 8, 16, 32].map((n) => (
+                  {[1, 2, 4, 6, 8, 12, 16, 24, 32].map((n) => (
                     <option key={n} value={n}>
                       {n} bars
                     </option>
@@ -1276,6 +1387,9 @@ export default function Editor({
                             aria-pressed={!!note}
                             style={{
                               position: "relative",
+                              opacity: note?.velocity
+                                ? 0.4 + note.velocity * 0.006
+                                : 1,
                               ...(note && isSelected(note)
                                 ? {
                                     outline: "2px solid white",

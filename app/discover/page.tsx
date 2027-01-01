@@ -15,6 +15,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { names, colors, initial, type Song } from "../store";
+import { share } from "../shared/share";
 import { call, songURL } from "../shared/bandClient";
 import { Login } from "../shared/Login";
 import * as audio from "../audio";
@@ -30,7 +31,7 @@ type Entry = {
   liked: number;
   place: number | null;
   score: number;
-  credits: { seat: number; alias: string }[];
+  credits: { seat: number; alias: string; handle?: string }[];
 };
 type Album = { day: string; themes: string; tracks: number };
 type Data = {
@@ -344,7 +345,9 @@ export default function Discover() {
                       )}
                     </button>
                     <div className="trackLabel">
-                      <strong>{t.title}</strong>
+                      <a href={"/listen?id=" + t.room}>
+                        <strong>{t.title} ↗</strong>
+                      </a>
                       <small>
                         {t.genre} · {t.bpm} BPM · {t.theme}
                       </small>
@@ -368,6 +371,16 @@ export default function Discover() {
                     ) : null}
                   </div>
                   {playing === t.room && <progress max={1} value={progress} />}
+                  <a
+                    style={{
+                      float: "right",
+                      fontSize: 13,
+                      color: "var(--gold)",
+                    }}
+                    href={"/listen?id=" + t.room}
+                  >
+                    Watch & share ↗
+                  </a>
                   <details>
                     <summary>
                       <Users size={14} /> Credits <ChevronDown size={15} />
@@ -376,7 +389,17 @@ export default function Discover() {
                       {names.map((name, k) => (
                         <div key={name}>
                           <b style={{ color: colors[k] }}>{name}</b>
-                          {t.credits.find((c) => c.seat === k)?.alias}
+                          {t.credits
+                            .filter((c) => c.seat === k)
+                            .map((c) =>
+                              c.handle ? (
+                                <a key={k} href={"/artist?name=" + c.handle}>
+                                  {c.alias} ↗
+                                </a>
+                              ) : (
+                                c.alias
+                              ),
+                            )}
                         </div>
                       ))}
                     </div>
@@ -388,6 +411,18 @@ export default function Discover() {
               ))}
             </div>
             <aside>
+              {album && tracks.length > 0 ? (
+                <button
+                  onClick={() =>
+                    share(
+                      "StrangerSounds · " + theme,
+                      "/discover?day=" + data.selected,
+                    )
+                  }
+                >
+                  Share album ↗
+                </button>
+              ) : null}
               <h3>
                 <Disc3 /> Album archive
               </h3>

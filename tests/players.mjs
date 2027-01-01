@@ -40,6 +40,10 @@ for (let i = 0; i < 4; i++) {
   }
 }
 console.log("4 signups, login, logout and unauthorized requests passed");
+const profile={handle:"Strummer",bio:"Hello!",avatar:4};
+await post(0,"artist",profile);
+await post(1,"artist",{...profile,handle:"strummer"},409);
+await post(2,"artist",{...profile,handle:"x@"},400);
 let room;
 for (let i = 0; i < 4; i++) {
   const g = await api(i, "match");
@@ -53,7 +57,7 @@ for (let i = 0; i < 4; i++) {
   const f = { room, rev: g.rev, lease: g.lease, part };
   await api(i, "save", f);
   if (i > 0) assert.equal((await api(0, "read", { room })).parts.length, 1);
-  const locked = await api(i, "submit", { ...f, rev: 1, alias:"Artist "+i, title:"Night "+i });
+  const locked = await api(i, "submit", { ...f, rev: 1, credit:i===0,alias:"Artist "+i, title:"Night "+i });
   const feed=await (await fetch(url+"/api/discover?day=today")).json()
   assert.equal(feed.tracks.length,i===3?1:0)
   if(i===3){
@@ -65,6 +69,12 @@ for (let i = 0; i < 4; i++) {
    await api(9,"vote",{room,on:true},401)
    const preview=await (await fetch(url+"/api/discover?room="+room)).json()
    assert.equal(preview.parts.length,4)
+   assert.equal(preview.credits.find(c=>c.handle)?.alias,"@Strummer")
+   const artist=await (await fetch(url+"/api/artist?name=strummer")).json()
+   assert.equal(artist.songs.length,1)
+   assert.equal(artist.streak,1)
+   assert(!JSON.stringify(artist).includes("@example.com"))
+   assert.equal(artist.songs[0].votes,null)
   }
   assert.equal(locked.finished, i + 1);
 }

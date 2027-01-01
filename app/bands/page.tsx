@@ -142,7 +142,7 @@ export default function Bands() {
         <a href="/">
           <ArrowLeft size={16} /> Home
         </a>
-      <a href="/discover">Discover</a></nav><AlbumNotices items={items}/>
+      <a href="/invite">Private band +</a><a href="/discover">Discover</a></nav><AlbumNotices items={items}/>
       <div className="collectionHeading">
         <div>
           <h1>My bands</h1>
@@ -270,7 +270,7 @@ export default function Bands() {
                   <Icon />
                 </span>
                 <div>
-                  <strong style={{overflowWrap:"anywhere"}}>{h.title||"Band #"+h.room.slice(0,8)} {h.place?" · Album #"+h.place:""}</strong>
+                  <strong style={{overflowWrap:"anywhere"}}>{!h.pool?"Private · ":""}{h.title||"Band #"+h.room.slice(0,8)} {h.place?" · Album #"+h.place:""}</strong>
                   <small style={{ color: colour }}>
                     {names[h.seat]} · {new Date(h.updated).toLocaleDateString()}
                   </small>

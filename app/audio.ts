@@ -1,4 +1,3 @@
-
 import { takeCount } from "../lib/drumKits.mjs";
 import { frame } from "./transport";
 import { preload, sampled } from "./samples";
@@ -22,21 +21,14 @@ const MIX = {
 // between live playback and offline exports.
 
 function createImpulse(c: BaseAudioContext) {
-  const length = Math.floor(
-    c.sampleRate * MIX.reverbDuration
-  );
+  const length = Math.floor(c.sampleRate * MIX.reverbDuration);
 
-  const buffer = c.createBuffer(
-    2,
-    length,
-    c.sampleRate
-  );
+  const buffer = c.createBuffer(2, length, c.sampleRate);
 
   let seed = 123456;
 
   function random() {
-    seed =
-      (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
 
     return seed / 4294967296;
   }
@@ -47,18 +39,11 @@ function createImpulse(c: BaseAudioContext) {
     for (let j = 0; j < length; j++) {
       const progress = j / length;
 
-      const decay = Math.pow(
-        1 - progress,
-        MIX.reverbDecay
-      );
+      const decay = Math.pow(1 - progress, MIX.reverbDecay);
 
-      const attack = Math.min(
-        1,
-        j / (c.sampleRate * 0.008)
-      );
+      const attack = Math.min(1, j / (c.sampleRate * 0.008));
 
-      data[j] =
-        (random() * 2 - 1) * decay * attack;
+      data[j] = (random() * 2 - 1) * decay * attack;
     }
   }
 
@@ -81,15 +66,13 @@ class Rack {
 
   panners: StereoPannerNode[] = [];
   sends: GainNode[] = [];
+  echoes: GainNode[] = [];
+  delay: DelayNode;
 
   constructor(public c: BaseAudioContext) {
     // Noise buffer for synthesized instruments.
 
-    this.noise = c.createBuffer(
-      1,
-      c.sampleRate * 2,
-      c.sampleRate
-    );
+    this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
 
     const data = this.noise.getChannelData(0);
 
@@ -110,9 +93,7 @@ class Rack {
     this.masterGain = c.createGain();
     this.masterGain.gain.value = MIX.masterVolume;
 
-    this.master
-      .connect(this.masterGain)
-      .connect(c.destination);
+    this.master.connect(this.masterGain).connect(c.destination);
 
     // Shared stereo room reverb.
 
@@ -144,50 +125,51 @@ class Rack {
       .connect(this.reverbReturn)
       .connect(this.master);
 
+    this.delay = c.createDelay(2);
+    const feedback = c.createGain();
+    feedback.gain.value = 0.27;
+    this.delay.connect(feedback).connect(this.delay);
+    this.delay.connect(this.master);
     // Individual instrument channels.
 
-    this.buses = Array.from(
-      { length: 4 },
-      (_, i) => {
-        const g = c.createGain();
+    this.buses = Array.from({ length: 4 }, (_, i) => {
+      const g = c.createGain();
 
-        const pan = c.createStereoPanner();
-        pan.pan.value = MIX.pan[i];
+      const pan = c.createStereoPanner();
+      pan.pan.value = MIX.pan[i];
 
-        const send = c.createGain();
-        send.gain.value = MIX.reverb[i];
+      const send = c.createGain();
+      send.gain.value = MIX.reverb[i];
 
-        // Dry signal.
-        g.connect(pan).connect(this.master);
+      // Dry signal.
+      g.connect(pan).connect(this.master);
 
-        // Wet signal.
-        pan.connect(send).connect(this.reverb);
+      // Wet signal.
+      pan.connect(send).connect(this.reverb);
 
-        this.panners.push(pan);
-        this.sends.push(send);
+      const echo = c.createGain();
+      echo.gain.value = 0;
+      pan.connect(echo).connect(this.delay);
+      this.echoes.push(echo);
+      this.panners.push(pan);
+      this.sends.push(send);
 
-        return g;
-      }
-    );
+      return g;
+    });
   }
 
   mix(s: Song, immediate = false) {
+    this.delay.delayTime.value = 45 / s.bpm;
     this.buses.forEach((b, i) => {
-      const volume = audible(s, i)
-        ? s.tracks[i].volume / 100
-        : 0;
+      this.sends[i].gain.value =
+        (s.tracks[i].reverb ?? MIX.reverb[i] * 100) / 100;
+      this.echoes[i].gain.value = (s.tracks[i].delay ?? 0) / 155;
+      const volume = audible(s, i) ? s.tracks[i].volume / 100 : 0;
 
       if (immediate) {
-        b.gain.setValueAtTime(
-          volume,
-          this.c.currentTime
-        );
+        b.gain.setValueAtTime(volume, this.c.currentTime);
       } else {
-        b.gain.setTargetAtTime(
-          volume,
-          this.c.currentTime,
-          0.005
-        );
+        b.gain.setTargetAtTime(volume, this.c.currentTime, 0.005);
       }
     });
   }
@@ -198,6 +180,8 @@ class Rack {
     this.panners.forEach((p) => p.disconnect());
     this.sends.forEach((s) => s.disconnect());
 
+    this.delay.disconnect();
+    this.echoes.forEach((g) => g.disconnect());
     this.reverb.disconnect();
     this.reverbReturn.disconnect();
 
@@ -213,21 +197,20 @@ class Rack {
     t: number,
     dur: number,
     k: number,
-    roundRobin = false
+    roundRobin = false,
+    velocity = 100,
   ) {
     const c = this.c;
     const out = c.createGain();
 
-    out.connect(this.buses[i]);
+    const dynamic = c.createGain();
+    dynamic.gain.value = velocity / 100;
+    out.connect(dynamic).connect(this.buses[i]);
 
     // Hi-hat choking.
 
     if (!i && k !== 7 && p >= 3 && p <= 5) {
-      this.hat?.gain.setTargetAtTime(
-        0,
-        t,
-        0.004
-      );
+      this.hat?.gain.setTargetAtTime(0, t, 0.004);
 
       this.hat = out;
     }
@@ -253,7 +236,7 @@ class Rack {
       d: number,
       end = hz,
       offset = 0,
-      attack = 0.003
+      attack = 0.003,
     ) => {
       const start = t + offset;
       const g = c.createGain();
@@ -262,15 +245,9 @@ class Rack {
 
       g.gain.setValueAtTime(0, start);
 
-      g.gain.linearRampToValueAtTime(
-        vol,
-        start + attack
-      );
+      g.gain.linearRampToValueAtTime(vol, start + attack);
 
-      g.gain.exponentialRampToValueAtTime(
-        0.0001,
-        start + d + 0.04
-      );
+      g.gain.exponentialRampToValueAtTime(0.0001, start + d + 0.04);
 
       if (type === "noise") {
         const n = c.createBufferSource();
@@ -283,10 +260,7 @@ class Rack {
 
         n.connect(f).connect(g);
 
-        n.start(
-          start,
-          Math.random() * 0.45
-        );
+        n.start(start, Math.random() * 0.45);
 
         n.stop(start + d + 0.05);
 
@@ -300,15 +274,9 @@ class Rack {
 
         o.type = type;
 
-        o.frequency.setValueAtTime(
-          hz,
-          start
-        );
+        o.frequency.setValueAtTime(hz, start);
 
-        o.frequency.exponentialRampToValueAtTime(
-          end,
-          start + 0.06
-        );
+        o.frequency.exponentialRampToValueAtTime(end, start + 0.06);
 
         o.connect(g);
 
@@ -329,34 +297,11 @@ class Rack {
       const tune = [1, 0.84, 1.14][k];
       const tail = [1, 1.5, 0.72][k];
 
-      const hiss = (
-        hz: number,
-        v: number,
-        d: number,
-        delay = 0
-      ) =>
-        voice(
-          "noise",
-          hz * tune,
-          v,
-          d * tail,
-          hz,
-          delay
-        );
+      const hiss = (hz: number, v: number, d: number, delay = 0) =>
+        voice("noise", hz * tune, v, d * tail, hz, delay);
 
-      const hit = (
-        hz: number,
-        v: number,
-        d: number,
-        bend = 1
-      ) =>
-        voice(
-          "sine",
-          hz * tune * bend,
-          v,
-          d * tail,
-          hz * tune
-        );
+      const hit = (hz: number, v: number, d: number, bend = 1) =>
+        voice("sine", hz * tune * bend, v, d * tail, hz * tune);
 
       switch (p) {
         case 0:
@@ -371,34 +316,20 @@ class Rack {
 
         case 2:
           for (let j = 0; j < 4; j++) {
-            hiss(
-              820,
-              0.27,
-              j === 3 ? 0.25 : 0.018,
-              j * 0.012
-            );
+            hiss(820, 0.27, j === 3 ? 0.25 : 0.018, j * 0.012);
           }
           break;
 
         case 3:
         case 4:
         case 5:
-          hiss(
-            7100,
-            0.28,
-            [0.09, 0.68, 0.055][p - 3]
-          );
+          hiss(7100, 0.28, [0.09, 0.68, 0.055][p - 3]);
           break;
 
         case 6:
         case 7:
         case 8:
-          hit(
-            [211, 146, 94][p - 6],
-            0.62,
-            0.46,
-            1.38
-          );
+          hit([211, 146, 94][p - 6], 0.62, 0.46, 1.38);
           hiss(800, 0.09, 0.06);
           break;
 
@@ -410,18 +341,10 @@ class Rack {
         case 10:
         case 11:
         case 12:
-          hiss(
-            4500,
-            p === 10 ? 0.38 : 0.1,
-            p === 10 ? 0.96 : 0.54
-          );
+          hiss(4500, p === 10 ? 0.38 : 0.1, p === 10 ? 0.96 : 0.54);
 
           for (const f of [1, 1.41, 2.32, 3.05]) {
-            hit(
-              f * [1520, 2180, 875][p - 10],
-              p === 12 ? 0.1 : 0.043,
-              0.76
-            );
+            hit(f * [1520, 2180, 875][p - 10], p === 12 ? 0.1 : 0.043, 0.76);
           }
           break;
 
@@ -449,42 +372,24 @@ class Rack {
     const f = 440 * 2 ** ((p - 69) / 12);
     const d = dur + 0.09;
 
-    out.gain.setTargetAtTime(
-      0,
-      t + dur,
-      0.018
-    );
+    out.gain.setTargetAtTime(0, t + dur, 0.018);
 
     if (i === 1) {
       voice(
-        k === 1
-          ? "sawtooth"
-          : k === 2
-            ? "sine"
-            : "triangle",
+        k === 1 ? "sawtooth" : k === 2 ? "sine" : "triangle",
         f,
         k === 1 ? 0.22 : 0.49,
-        d * 3
+        d * 3,
       );
 
-      voice(
-        "sine",
-        f * 2,
-        k === 2 ? 0.08 : 0.22,
-        d * 1.4
-      );
+      voice("sine", f * 2, k === 2 ? 0.08 : 0.22, d * 1.4);
 
       voice("sine", f * 4, 0.085, 0.12);
     } else if (i === 2) {
       voice("sine", f, 0.24, d * 2);
       voice("sine", f * 2.004, 0.11, d);
 
-      voice(
-        "sine",
-        f * ([3, 5, 1.005][k] ?? 3),
-        0.085,
-        k === 2 ? d : 0.34
-      );
+      voice("sine", f * ([3, 5, 1.005][k] ?? 3), 0.085, k === 2 ? d : 0.34);
 
       voice("sine", f * 6, 0.04, 0.07);
     } else {
@@ -495,36 +400,21 @@ class Rack {
     }
   }
 
-  step(
-    s: Song,
-    n: number,
-    t: number,
-    pickup = false
-  ) {
+  step(s: Song, n: number, t: number, pickup = false) {
     s.tracks.forEach((track, i) =>
       track.notes.forEach((a) => {
-        if (
-          a.step === n ||
-          (
-            pickup &&
-            a.step < n &&
-            a.step + a.length > n
-          )
-        ) {
+        if (a.step === n || (pickup && a.step < n && a.step + a.length > n)) {
           this.play(
             i,
             a.pitch,
             t,
-            (
-              Math.min(
-                a.step + a.length - n,
-                s.bars * 16 - n
-              ) * 15
-            ) / s.bpm,
-            track.preset, track.roundRobin
+            (Math.min(a.step + a.length - n, s.bars * 16 - n) * 15) / s.bpm,
+            track.preset,
+            track.roundRobin,
+            a.velocity,
           );
         }
-      })
+      }),
     );
   }
 }
@@ -540,9 +430,7 @@ export async function ready() {
   await Tone.start();
 
   if (!rack) {
-    rack = new Rack(
-      Tone.getContext().rawContext as AudioContext
-    );
+    rack = new Rack(Tone.getContext().rawContext as AudioContext);
 
     rack.mix(current(), true);
 
@@ -556,7 +444,7 @@ export function sync() {
   if (rack) {
     const drums = current().tracks[0];
     if (drums.preset >= 3 && Tone.getTransport().state === "started") {
-      for (const row of new Set(drums.notes.map(n => n.pitch))) {
+      for (const row of new Set(drums.notes.map((n) => n.pitch))) {
         void preload(rack.c, 0, row, drums.preset, drums.roundRobin);
       }
     }
@@ -564,23 +452,18 @@ export function sync() {
       for (const i of [1, 2]) {
         const track = current().tracks[i];
         if (track.preset < 3) continue;
-        for (const pitch of new Set(track.notes.map(n => n.pitch))) {
+        for (const pitch of new Set(track.notes.map((n) => n.pitch))) {
           void preload(rack.c, i, pitch, track.preset);
         }
       }
     }
     rack.mix(current());
 
-    Tone.getTransport().bpm.value =
-      current().bpm;
+    Tone.getTransport().bpm.value = current().bpm;
   }
 }
 
-export async function preview(
-  i: number,
-  p: number,
-  duration = 0.24
-) {
+export async function preview(i: number, p: number, duration = 0.24) {
   const r = await ready();
 
   const { preset, roundRobin } = current().tracks[i];
@@ -590,13 +473,7 @@ export async function preview(
   // The rack may have been disposed while loading.
   if (rack !== r || current().tracks[i].preset !== preset) return;
 
-  r.play(
-    i,
-    p,
-    r.c.currentTime,
-    duration,
-    preset, roundRobin
-  );
+  r.play(i, p, r.c.currentTime, duration, preset, roundRobin);
 }
 
 export function cue(step: number) {
@@ -607,7 +484,8 @@ export async function start(
   draw: (n: number, layer: number) => void,
   order: number[] = [],
   loop: number | null = null,
-  readSong: () => Song = current
+  readSong: () => Song = current,
+  click: () => boolean = () => false,
 ) {
   const id = ++epoch;
 
@@ -619,6 +497,7 @@ export async function start(
 
   const clock = Tone.getTransport();
 
+  r.mix(readSong(), true);
   clock.bpm.value = readSong().bpm;
 
   if (event !== undefined) {
@@ -635,12 +514,18 @@ export async function start(
     const s = readSong();
     const scheduled = tick++;
 
-    const { step: n, layer: pass } = frame(
-      scheduled,
-      s.bars,
-      loop
-    );
+    const { step: n, layer: pass } = frame(scheduled, s.bars, loop);
 
+    if (click() && n % 4 === 0) {
+      const osc = r.c.createOscillator(),
+        gain = r.c.createGain();
+      osc.frequency.value = n % 16 === 0 ? 1500 : 960;
+      gain.gain.setValueAtTime(0.12, time);
+      gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.06);
+      osc.connect(gain).connect(r.master);
+      osc.start(time);
+      osc.stop(time + 0.07);
+    }
     const layer = order.length ? pass : 0;
 
     r.step(
@@ -648,15 +533,13 @@ export async function start(
         ? {
             ...s,
             tracks: s.tracks.map((t, i) =>
-              order.indexOf(i) < layer
-                ? t
-                : { ...t, notes: [] }
+              order.indexOf(i) < layer ? t : { ...t, notes: [] },
             ),
           }
         : s,
       n,
       time,
-      pickup
+      pickup,
     );
 
     pickup = false;
@@ -692,16 +575,13 @@ export function stop(reset: boolean) {
   rack = undefined;
 }
 
-async function loadSong(
-  c: BaseAudioContext,
-  s: Song
-) {
+async function loadSong(c: BaseAudioContext, s: Song) {
   await Promise.all(
     s.tracks.flatMap((track, i) =>
       track.notes.map((n) =>
-        preload(c, i, n.pitch, track.preset, track.roundRobin)
-      )
-    )
+        preload(c, i, n.pitch, track.preset, track.roundRobin),
+      ),
+    ),
   );
 }
 
@@ -717,14 +597,20 @@ export async function renderWav(s: Song) {
   // Extra time for instrument releases and reverb.
 
   const duration =
-    steps * dt + Math.max(MIX.exportTail,
-      ...s.tracks[0].notes.map(n => s.tracks[0].preset >= 3 && [10,11,12].includes(n.pitch)
-        ? [6,4.6,4][n.pitch-10] - (steps-n.step)*dt : 0));
+    steps * dt +
+    Math.max(
+      MIX.exportTail,
+      ...s.tracks[0].notes.map((n) =>
+        s.tracks[0].preset >= 3 && [10, 11, 12].includes(n.pitch)
+          ? [6, 4.6, 4][n.pitch - 10] - (steps - n.step) * dt
+          : 0,
+      ),
+    );
 
   const ctx = new OfflineAudioContext(
     channels,
     Math.ceil(rate * duration),
-    rate
+    rate,
   );
 
   const r = new Rack(ctx);
@@ -750,28 +636,19 @@ export async function renderWav(s: Song) {
   let peak = 0;
 
   for (let j = 0; j < frames; j++) {
-    peak = Math.max(
-      peak,
-      Math.abs(left[j]),
-      Math.abs(right[j])
-    );
+    peak = Math.max(peak, Math.abs(left[j]), Math.abs(right[j]));
   }
 
-  const gain = peak > 0.98
-    ? 0.98 / peak
-    : 1;
+  const gain = peak > 0.98 ? 0.98 / peak : 1;
 
   const bitsPerSample = 16;
   const bytesPerSample = bitsPerSample / 8;
 
-  const blockAlign =
-    channels * bytesPerSample;
+  const blockAlign = channels * bytesPerSample;
 
   const dataSize = frames * blockAlign;
 
-  const bytes = new ArrayBuffer(
-    44 + dataSize
-  );
+  const bytes = new ArrayBuffer(44 + dataSize);
 
   const view = new DataView(bytes);
 
@@ -795,11 +672,7 @@ export async function renderWav(s: Song) {
 
   view.setUint32(24, rate, true);
 
-  view.setUint32(
-    28,
-    rate * blockAlign,
-    true
-  );
+  view.setUint32(28, rate * blockAlign, true);
 
   view.setUint16(32, blockAlign, true);
   view.setUint16(34, bitsPerSample, true);
@@ -809,14 +682,9 @@ export async function renderWav(s: Song) {
   view.setUint32(40, dataSize, true);
 
   function pcm(value: number) {
-    const v = Math.max(
-      -1,
-      Math.min(1, value * gain)
-    );
+    const v = Math.max(-1, Math.min(1, value * gain));
 
-    return Math.round(
-      v < 0 ? v * 32768 : v * 32767
-    );
+    return Math.round(v < 0 ? v * 32768 : v * 32767);
   }
 
   // Interleave left and right audio samples.
@@ -824,25 +692,14 @@ export async function renderWav(s: Song) {
   for (let j = 0; j < frames; j++) {
     const offset = 44 + j * blockAlign;
 
-    view.setInt16(
-      offset,
-      pcm(left[j]),
-      true
-    );
+    view.setInt16(offset, pcm(left[j]), true);
 
-    view.setInt16(
-      offset + 2,
-      pcm(right[j]),
-      true
-    );
+    view.setInt16(offset + 2, pcm(right[j]), true);
   }
 
   r.dispose();
 
-  return new Blob(
-    [bytes],
-    { type: "audio/wav" }
-  );
+  return new Blob([bytes], { type: "audio/wav" });
 }
 
 export async function exportWav() {
@@ -855,8 +712,5 @@ export async function exportWav() {
 
   a.click();
 
-  setTimeout(
-    () => URL.revokeObjectURL(a.href),
-    5000
-  );
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
