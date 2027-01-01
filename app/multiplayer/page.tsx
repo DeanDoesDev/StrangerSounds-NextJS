@@ -1,4 +1,5 @@
 "use client";
+import Reveal from "../shared/Reveal";
 import { messages } from "../../lib/community.mjs";
 import { useState, useEffect } from "react";
 import { Link2, ArrowLeft, Check, Radio, X, Shuffle } from "lucide-react";
@@ -15,6 +16,8 @@ import { useBandSession } from "./useBandSession";
 export default function Multiplayer() {
   const { member, isPending, alert, flash } = useInbox();
   const {
+    submitted,
+    showSubmitted,
     expired,
     seconds,
     extend,
@@ -65,7 +68,7 @@ export default function Multiplayer() {
           onClick={() => (error ? ask("discard") : control("exit"))}
         >
           <ArrowLeft />
-          Solo
+          Return home
         </button>
         <strong>
           <Radio />
@@ -243,7 +246,9 @@ export default function Multiplayer() {
           {confirm === "discard"
             ? "Any unsaved edits will be lost. Close this dialog to keep retrying."
             : confirm === "submit"
-              ? "You can’t edit your part after submission. Come back to My bands to hear the finished song."
+              ? band?.finished === 3
+                ? "This locks your part and completes the song."
+                : "Your part will be locked. You can keep listening after you submit."
               : "Your draft will be removed and another player can take your instrument."}
         </p>
         {confirm === "submit" && band && (band.competition || band.invite) && (
@@ -446,7 +451,19 @@ export default function Multiplayer() {
       band={band}
       loading={loading}
       panel={panel}
-      modal={notice ?? overlay}
+      modal={
+        notice ??
+        (submitted === band.room && band.finished < 4 ? (
+          <Reveal
+            title=""
+            credits={band.credits}
+            finished={band.finished}
+            close={() => showSubmitted("")}
+          />
+        ) : (
+          overlay
+        ))
+      }
       toast={
         alert && (
           <button

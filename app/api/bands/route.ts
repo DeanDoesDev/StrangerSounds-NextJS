@@ -140,12 +140,15 @@ export async function POST(request: Request) {
       return respond({ reported: true });
     }
     const data = await perform(db, uid, b);
+    let reveal = false;
     if ("finished" in data && data.finished === 4 && data.mine >= 0)
-      sql.prepare("INSERT OR IGNORE INTO seen VALUES(?,?)").run(data.room, uid);
+      reveal = !!sql
+        .prepare("INSERT OR IGNORE INTO seen VALUES(?,?)")
+        .run(data.room, uid).changes;
     if (b.action === "submit" && data.finished === 4 && mailEnabled)
       after(() => announce(data.room, uid));
     if (b.action === "history" && mailEnabled) after(() => albumMail());
-    return respond(data);
+    return respond(reveal ? { ...data, reveal } : data);
   } catch (e) {
     if (e instanceof Problem) return respond({ error: e.message }, e.status);
     if (e instanceof SyntaxError)

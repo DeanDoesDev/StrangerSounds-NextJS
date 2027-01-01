@@ -175,6 +175,13 @@ export default function GenreGuide({
               <div className="genreKicker">
                 YOUR TURN · {band.finished + 1} OF 4
               </div>
+              <p>
+                {band.finished === 0
+                  ? "You’re starting this song. No parts submitted yet."
+                  : band.finished === 1
+                    ? "1 player has finished their part."
+                    : band.finished + " players have finished their parts."}
+              </p>
               <div className="genreIcon">
                 <Icon size={40} />
               </div>

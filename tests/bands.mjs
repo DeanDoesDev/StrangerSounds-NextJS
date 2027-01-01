@@ -230,3 +230,17 @@ take.part.notes[0].lag=3;
 const result=await call(2010,"submit",take);
 assert.equal(result.parts.find(p=>p.seat===rescue.mine).swing,42);
 console.log("Favorites, reactions, reunions, rescue turns, hints and swing passed.");
+
+const {repairPublicReleases}=await import("../db/bands.ts");
+const completed=rescue.room;
+sql.prepare("UPDATE releases SET day=NULL,title='Recovered' WHERE room=?").run(completed);
+assert(!browse("today").tracks.some(t=>t.room===completed));
+repairPublicReleases(db);
+assert.equal(browse("today").tracks.find(t=>t.room===completed).title,"Recovered");
+sql.prepare("DELETE FROM releases WHERE room=?").run(completed);
+repairPublicReleases(db);
+repairPublicReleases(db);
+assert.equal(browse("today").tracks.filter(t=>t.room===completed).length,1);
+assert.equal(sql.prepare("SELECT 1 FROM releases WHERE room=?").get(privateRoom),undefined);
+assert.equal((await call(1080,"read",{room:privateRoom})).credits.every(x=>!x.handle&&x.avatar==null),true);
+console.log("Missing release repair and private credits passed.");

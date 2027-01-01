@@ -22,6 +22,7 @@ function reset(song: Song) {
 }
 
 export function useBandSession(member: string | undefined) {
+  const [submitted, showSubmitted] = useState("");
   const [idx, select] = useState(0);
 
   const [room, setRoom] = useState<string | null>(null);
@@ -124,7 +125,7 @@ export function useBandSession(member: string | undefined) {
     setBand(b);
   }
 
-  function exit(path = "/solo") {
+  function exit(path = "/dashboard") {
     active.current = null;
     location.assign(path);
   }
@@ -213,7 +214,7 @@ export function useBandSession(member: string | undefined) {
       });
       if (active.current !== b) return;
       if (action === "leave" || leaving) {
-        exit(goToBands || action === "leave" ? "/bands" : "/solo");
+        exit(goToBands || action === "leave" ? "/bands" : "/dashboard");
         return;
       }
       if (
@@ -221,11 +222,12 @@ export function useBandSession(member: string | undefined) {
         (next.lease !== b.lease ||
           (!next.locked && next.rev !== b.rev + (action === "save" ? 1 : 0)))
       )
-        throw new Error("Seat changed. Return to solo and reopen the band.");
+        throw new Error("Seat changed. Return home and reopen the band.");
       if (action !== "read") renew.current = Date.now();
       if (action === "save" || action === "submit") last.current = snapshot;
 
       receive(next);
+      if (action === "submit" && next.locked) showSubmitted(next.room);
       report("");
       statusSet(
         !next.locked && JSON.stringify(partAt(next.mine)) !== last.current
@@ -346,6 +348,8 @@ export function useBandSession(member: string | undefined) {
     else busy(false);
   }
   return {
+    submitted,
+    showSubmitted,
     hasUnsynced: () =>
       !!band &&
       !band.locked &&

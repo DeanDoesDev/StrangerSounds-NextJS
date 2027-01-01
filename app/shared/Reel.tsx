@@ -1,6 +1,7 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
 import { colors, names, presets, audible, type Song } from "../store";
+import Reveal from "./Reveal";
 import { renderWav } from "../audio";
 import { share } from "./share";
 import { Play, Square, Download, Video, Share2 } from "lucide-react";
@@ -300,9 +301,12 @@ export default function Reel({ release: r }: { release: Release }) {
   const [style, choose] = useState("Piano roll"),
     [caption, captionSet] = useState("");
   useEffect(() => {
-    if (r.room && new URLSearchParams(location.search).has("reveal"))
+    if (r.room && new URLSearchParams(location.search).has("reveal")) {
       choose("Band reveal");
+      celebrate(true);
+    }
   }, [r.room]);
+  const [party, celebrate] = useState(false);
   const skip = useRef(() => {});
   const [intro, setIntro] = useState(false);
   const view = () => (style === "Band reveal" ? staged(r) : r);
@@ -447,6 +451,15 @@ export default function Reel({ release: r }: { release: Release }) {
   }
   return (
     <div className="reel22">
+      {party && (
+        <Reveal
+          title={r.title}
+          credits={r.credits}
+          published
+          close={() => celebrate(false)}
+          play={() => void start(false)}
+        />
+      )}
       <canvas
         width="1080"
         height="1920"

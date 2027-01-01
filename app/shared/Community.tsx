@@ -45,7 +45,7 @@ export function useCommunity() {
   useEffect(() => {
     let live = true;
     function update() {
-      fetch("/api/community")
+      fetch("/api/community", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
           if (live && d) set(d);
@@ -53,10 +53,12 @@ export function useCommunity() {
         .catch(() => {});
     }
     update();
-    const id = setInterval(update, 60000);
+    window.addEventListener("focus", update);
+    const id = setInterval(update, 30000);
     return () => {
       live = false;
       clearInterval(id);
+      window.removeEventListener("focus", update);
     };
   }, []);
   return data;

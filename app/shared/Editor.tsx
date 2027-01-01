@@ -1,4 +1,5 @@
 "use client";
+import Reveal, { PlayerCredit } from "./Reveal";
 import Palette from "./Palette";
 import SoloReel from "./SoloReel";
 import { hasTakes, worldRows } from "../../lib/drumKits.mjs";
@@ -134,6 +135,10 @@ export default function Editor({
   saved = false,
   saveStatus,
 }: EditorProps) {
+  const [celebrate, party] = useState(false);
+  useEffect(() => {
+    if (band?.reveal && band.finished === 4) party(true);
+  }, [band?.room, band?.reveal, band?.finished]);
   const { song, edit, back, forward, undo } = useStudio();
   const [velocity, setVelocity] = useState(100),
     [metro, toggleMetro] = useState(false),
@@ -684,7 +689,7 @@ export default function Editor({
   }
   useEffect(() => {
     function keys(e: KeyboardEvent) {
-      if (modal || loading || reel || browser) return;
+      if (celebrate || modal || loading || reel || browser) return;
       if (
         (e.target as HTMLElement)?.closest(
           "input, select, textarea, [contenteditable=true]",
@@ -1203,6 +1208,15 @@ export default function Editor({
       )}
       {toast}
       {modal}
+      {celebrate && band?.finished === 4 && (
+        <Reveal
+          title={band.title || "Song complete"}
+          published={!!band.day}
+          credits={band.credits}
+          close={() => party(false)}
+          play={() => toggle(true)}
+        />
+      )}
       <div className="workspace">
         <aside>
           <div className="section">
@@ -1282,8 +1296,14 @@ export default function Editor({
             <div className="partinfo">
               {band.finished === 4 ? (
                 <div className="reveal">
-                  <button className="box" onClick={() => toggle(true)}>
-                    ▶ Play in order
+                  <button
+                    className="box"
+                    onClick={() => {
+                      halt();
+                      party(true);
+                    }}
+                  >
+                    ▶ Reveal song
                   </button>
                   {band.parts.map((p, i) => (
                     <span
@@ -1339,6 +1359,7 @@ export default function Editor({
               )}
             </div>
           )}
+          {band && <PlayerCredit band={band} seat={idx} />}
           <div className="tools">
             <h1>{idx ? names[idx] + " roll" : "Drum sequencer"}</h1>
             {band?.sounds ? (

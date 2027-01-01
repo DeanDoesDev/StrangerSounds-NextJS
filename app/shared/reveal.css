@@ -1,0 +1,194 @@
+.credit24 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  color: #faf9f6;
+  overflow-wrap: anywhere;
+}
+.credit24 i {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: #18181c;
+  flex: none;
+}
+.credit24 small {
+  display: block;
+  color: #adaeba;
+  font-size: 12px;
+  margin-bottom: 3px;
+}
+.credit24 a {
+  font-weight: bold;
+  color: var(--gold);
+}
+dialog.party24 {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  margin: auto;
+  width: min(92vw, 440px);
+  max-height: 92dvh;
+  overflow: auto;
+  text-align: center;
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 50% 23%, #4c3658, transparent 48%), #191921;
+  border: 1px solid #504558;
+  padding: 27px;
+  color: white;
+  box-shadow: 0 20px 100px #0009;
+  animation: arrive24 0.35s ease-out;
+}
+.party24::backdrop {
+  background: #080811df;
+  backdrop-filter: blur(8px);
+}
+.party24 h2 {
+  font-size: clamp(25px, 5vw, 34px);
+  letter-spacing: -1px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+.party24 p {
+  color: #dad6e7;
+  font-size: 15px;
+  line-height: 1.5;
+  margin: 9px 0;
+  overflow-wrap: anywhere;
+}
+.stamp24 {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #ffca77;
+  font-weight: 800;
+}
+.disc24 {
+  margin: 22px auto;
+  width: 110px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle, #ffc058 27%, transparent 28%),
+    repeating-radial-gradient(circle, #15141f 0 3px, #292738 4px 5px);
+  box-shadow:
+    0 0 0 1px #827583,
+    0 0 34px #d79bff40;
+  animation: rotate24 6s linear infinite;
+}
+.disc24 svg {
+  color: #17181b;
+}
+.lineup24 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 16px 0;
+}
+.lineup24 div {
+  display: grid;
+  background: #ffffff09;
+  padding: 9px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.lineup24 small {
+  font-size: 11px;
+  margin-bottom: 3px;
+  font-weight: bold;
+}
+.party24 button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  width: 100%;
+  background: #32313f;
+  color: white;
+  border-radius: 11px;
+  padding: 13px;
+  margin: 8px 0 0;
+  gap: 9px;
+  font-size: 14px;
+}
+.party24 button.cta24 {
+  background: #ffbe55;
+  color: #19171d;
+}
+.party24 button.cta24:hover:not(:disabled) {
+  background: #ffd693;
+  color: #17171c;
+}
+.party24 button.home24 {
+  background: transparent;
+  color: #cac6d5;
+}
+.party24 .play24 {
+  display: flex;
+  gap: 7px;
+}
+.party24 .play24 button + button {
+  width: 48px;
+}
+.party24 .confetti24 {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.confetti24 b {
+  display: block;
+  position: absolute;
+  width: 6px;
+  height: 12px;
+  top: -14px;
+  animation: fall24 linear both;
+}
+.pop24 .confetti24 b {
+  animation-name: burst24;
+  z-index: 3;
+}
+.pop24 .disc24 {
+  animation: spin24 0.9s ease-out both;
+}
+@keyframes arrive24 {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.94);
+  }
+}
+@keyframes rotate24 {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes fall24 {
+  to {
+    transform: translate(22px, 80vh) rotate(540deg);
+  }
+}
+@keyframes burst24 {
+  to {
+    transform: translate(-32px, 100vh) rotate(-720deg);
+  }
+}
+@keyframes spin24 {
+  to {
+    transform: rotate(440deg) scale(1.14);
+    box-shadow: 0 0 48px #ffbe55a0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.party24,
+  .party24 * {
+    animation: none !important;
+  }
+}

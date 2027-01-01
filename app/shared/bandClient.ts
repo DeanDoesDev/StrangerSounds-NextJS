@@ -18,7 +18,13 @@ export type Band = {
   competition: boolean;
   title?: string;
   day?: string;
-  credits: { seat: number; alias: string }[];
+  reveal?: boolean;
+  credits: {
+    seat: number;
+    alias: string;
+    avatar?: number | null;
+    handle?: string | null;
+  }[];
   theme: string | null;
   sounds: number[] | null;
   expiresAt: number | null;

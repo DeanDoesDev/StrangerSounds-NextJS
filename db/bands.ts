@@ -1,7 +1,7 @@
 import { defaultSounds } from "../lib/genreSounds.mjs";
 import { tables, messages, reactions } from "../lib/community.mjs";
 import { contestSchema, dates, settle } from "../lib/contest.mjs";
-import { themeAt } from "../lib/themes.mjs";
+import { dayKey, themeAt } from "../lib/themes.mjs";
 import { validSound } from "../lib/drumKits.mjs";
 // Initial catalog. After first launch edit band_genres in SQLite.
 // These are creative prompts, not required tempos for an entire genre.
@@ -104,7 +104,46 @@ export function ensureStyles(db: Database) {
       WHEN NOT EXISTS(SELECT 1 FROM seats WHERE room=OLD.room)
       BEGIN DELETE FROM band_styles WHERE room=OLD.room; END`),
   ]);
+  repairPublicReleases(db);
   initialized.add(db);
+}
+
+// A release placeholder or a submitted public credit proves the room
+// participated in Discover. Older sessions without that evidence stay private.
+export function repairPublicReleases(db: Database) {
+  const q = (s: string, ...args: unknown[]) => db.prepare(s).bind(...args);
+  const missing = q(`SELECT s.room,max(s.since) completed
+ FROM seats s JOIN band_settings b USING(room) JOIN band_styles g USING(room)
+ LEFT JOIN releases r USING(room)
+ WHERE r.day IS NULL AND s.room NOT IN (SELECT room FROM hidden)
+ AND NOT EXISTS(SELECT 1 FROM invites WHERE room=s.room)
+ AND (r.room IS NOT NULL OR EXISTS(SELECT 1 FROM artists a WHERE a.room=s.room))
+ GROUP BY s.room HAVING count(*)=4 AND min(s.pool)=1 AND min(s.done)=1`).all<{
+    room: string;
+    completed: number;
+  }>().results;
+  for (const { room, completed } of missing) {
+    db.batch([
+      q(
+        `INSERT INTO releases(room,title,day)
+    SELECT ?,?,? WHERE (SELECT count(*) FROM seats WHERE room=? AND done=1 AND pool=1)=4
+    AND NOT EXISTS(SELECT 1 FROM invites WHERE room=?)
+    AND NOT EXISTS(SELECT 1 FROM hidden WHERE room=?)
+    ON CONFLICT(room) DO UPDATE SET day=excluded.day,title=coalesce(nullif(releases.title,''),excluded.title)
+    WHERE releases.day IS NULL`,
+        room,
+        "Track " + room.slice(0, 6),
+        dayKey(completed),
+        room,
+        room,
+        room,
+      ),
+      q(
+        "INSERT OR IGNORE INTO artists(room,seat,alias) SELECT room,seat,'Anonymous' FROM seats WHERE room=? AND pool=1 AND done=1",
+        room,
+      ),
+    ]);
+  }
 }
 
 export class Problem extends Error {
@@ -453,6 +492,14 @@ export async function perform(
          FROM band_settings settings WHERE seats.room=settings.room AND seats.lease=?`,
         lease,
       ),
+      ...(!priv
+        ? [
+            q(
+              "INSERT OR IGNORE INTO releases(room) SELECT room FROM band_settings WHERE room=?",
+              newRoom,
+            ),
+          ]
+        : []),
       ...(b.rescue === true && !priv
         ? [
             q(
@@ -595,10 +642,18 @@ export async function perform(
               room,
             ),
             q(
-              `UPDATE releases SET title=?,day=? WHERE room=? AND day IS NULL AND changes()=1 AND (SELECT count(*) FROM seats WHERE room=? AND done=1)=4`,
+              `UPDATE releases SET title=?,day=? WHERE room=? AND day IS NULL
+              AND (SELECT count(*) FROM seats WHERE room=? AND done=1 AND pool=1)=4
+              AND EXISTS(SELECT 1 FROM seats WHERE room=? AND seat=? AND lease=? AND rev=? AND done=1)
+              AND NOT EXISTS(SELECT 1 FROM invites WHERE room=?)`,
               title,
-              dates(now).date,
+              dayKey(now),
               room,
+              room,
+              room,
+              seat.seat,
+              b.lease,
+              Number(b.rev) + 1,
               room,
             ),
           );
@@ -696,13 +751,21 @@ export async function perform(
           title: string;
         }>()?.title,
     day: release?.day,
-    credits:
-      finished === 4
-        ? q(
-            "SELECT seat,alias FROM artists WHERE room=? ORDER BY seat",
-            room,
-          ).all().results
-        : [],
+    credits: q(
+      `SELECT a.seat,coalesce('@'||p.handle,a.alias) alias,p.avatar,p.handle
+ FROM artists a JOIN seats s USING(room,seat)
+ LEFT JOIN links l ON l.room=a.room AND l.seat=a.seat AND s.pool=1
+ LEFT JOIN profiles p ON p.uid=s.uid AND l.room IS NOT NULL
+ WHERE a.room=? AND s.done=1 ORDER BY a.seat`,
+      room,
+    )
+      .all<{
+        seat: number;
+        alias: string;
+        avatar: number | null;
+        handle: string | null;
+      }>()
+      .results.filter((c) => visible.some((r) => r.seat === c.seat)),
     room,
     bars: q("SELECT 1 FROM eight_bar_rooms WHERE room=?", room).first() ? 8 : 4,
     theme: settings?.theme ?? null,

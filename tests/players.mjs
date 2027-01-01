@@ -50,6 +50,12 @@ for (let i = 0; i < 4; i++) {
   if (!i) room = g.room;
   assert.equal(g.room, room);
   assert.equal(g.parts.length, i + 1);
+  assert.equal(g.credits.length,i);
+  if(i){
+    const linked=g.credits.find(c=>c.handle==="Strummer")
+    assert.equal(linked.avatar,4)
+    assert(!JSON.stringify(g.credits).includes("@example.com"))
+  }
   const part = {
     notes: [{ pitch: g.mine ? 57 : 0, step: 0, length: 1 }],
     preset: g.sounds[g.mine],
@@ -61,6 +67,7 @@ for (let i = 0; i < 4; i++) {
   const feed=await (await fetch(url+"/api/discover?day=today")).json()
   assert.equal(feed.tracks.length,i===3?1:0)
   if(i===3){
+   assert.equal(locked.reveal,true)
    assert.equal(feed.tracks[0].title,"Night 3")
    assert.equal(feed.tracks[0].credits.length,4)
    assert(!JSON.stringify(feed).includes("@example.com"))

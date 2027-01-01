@@ -86,7 +86,8 @@ export default function Discover() {
       version = 0,
       until = 0,
       next = 0;
-    const day = new URLSearchParams(location.search).get("day") || "";
+    const param = new URLSearchParams(location.search).get("day");
+    const day = param === "vote" ? "" : param || "today";
     async function refresh() {
       const id = ++version;
       try {
@@ -112,6 +113,13 @@ export default function Discover() {
       }
     }
     void refresh();
+    const onFocus = () => {
+      if (day === "today") void refresh();
+    };
+    window.addEventListener("focus", onFocus);
+    const follow = setInterval(() => {
+      if (!document.hidden) onFocus();
+    }, 20000);
     const timer = setInterval(() => {
       if (!until) return;
       const left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
@@ -125,6 +133,8 @@ export default function Discover() {
     return () => {
       alive = false;
       clearInterval(timer);
+      clearInterval(follow);
+      window.removeEventListener("focus", onFocus);
       epoch.current++;
       audio.stop(true);
     };
@@ -229,7 +239,7 @@ export default function Discover() {
           </span>
           StrangerSounds
         </a>
-        <a href="/discover" aria-current={voting ? "page" : undefined}>
+        <a href="/discover?day=vote" aria-current={voting ? "page" : undefined}>
           Vote
         </a>
         <a href="/discover?day=today" aria-current={today ? "page" : undefined}>
