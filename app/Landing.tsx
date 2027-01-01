@@ -1,4 +1,5 @@
 "use client";
+import { More, BandArt } from "./shared/Pocket";
 import { DailyTheme } from "./shared/DailyTheme";
 import { useState, useEffect, useRef } from "react";
 import { Login } from "./shared/Login";
@@ -77,19 +78,25 @@ export default function Landing() {
           className="links"
           style={{ flexWrap: "wrap", justifyContent: "flex-end" }}
         >
-          <button onClick={()=>location.assign("/discover")}>Discover</button>
-          <button onClick={tour}>How to play</button>
-          <button onClick={() => location.assign("/songs")}>My songs</button>
-          {member && (
-            <button onClick={join}>
-              <Bell />
-              My bands {unread > 0 && "(" + unread + ")"}
-            </button>
-          )}
+          <button
+            className="find25"
+            onClick={() => location.assign("/discover")}
+          >
+            Discover
+          </button>
+          <button className="tour25" onClick={tour}>
+            How to play
+          </button>
           <button className="account" onClick={account}>
             <UserRound />
             {member || "Sign in"}
           </button>
+          <div className="compact25">
+            <More icon label="Menu">
+              <a href="/discover">Discover</a>
+              <button onClick={tour}>How to play</button>
+            </More>
+          </div>
         </div>
       </nav>
       <div className="hero">
@@ -103,11 +110,11 @@ export default function Landing() {
             <i>One song.</i>
           </h1>
           <p>
-            Get a random instrument. Add your part to an eight-bar loop, then pass
-            it on. Come back to hear what everyone made together.
+            Pick up a random instrument. Add your part, pass it on, and hear the
+            song come together.
           </p>
           <DailyTheme />
-        <div className="ctas">
+          <div className="ctas">
             <button
               className="sun"
               onClick={() => location.assign("/multiplayer")}
@@ -118,43 +125,10 @@ export default function Landing() {
               <Headphones /> Solo studio
             </button>
           </div>
-          <small>No musical experience needed. Take your turn anytime.</small>
         </div>
         <div className="deckwrap">
-          <div className="deck">
-            <div className="deckhead">
-              <b>SS–04</b>
-              <span>STEREO</span>
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-            </div>
-            <div className="platter">
-              <div className={"vinyl " + (hit >= 0 ? "spinning" : "")}>
-                <div
-                  className="vinlabel"
-                  style={{ background: colors[hit] || colors[0] }}
-                >
-                  <AudioWaveform />
-                  <b>STRANGER</b>
-                  <b>SOUNDS</b>
-                  <em />
-                  <small>04 • 120</small>
-                </div>
-              </div>
-              <div className="tonearm">
-                <div />
-                <b />
-                <i />
-              </div>
-              <div className="dial" />
-              <div className="dial two" />
-            </div>
+          <div className="demo25">
+            <BandArt />
             <div className="pads">
               {icons.map((Icon, i) => (
                 <button
@@ -177,7 +151,7 @@ export default function Landing() {
           </div>
           <div className="try">
             <Radio />
-            Tap a pad to try the sound
+            Tap an instrument to hear it
           </div>
         </div>
       </div>

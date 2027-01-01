@@ -1,4 +1,5 @@
 "use client";
+import { Nav } from "../shared/Pocket";
 import { Community } from "../shared/Community";
 import { AlbumNotices } from "../shared/AlbumNotices";
 import { useState, useEffect } from "react";
@@ -127,26 +128,8 @@ export default function Bands() {
     );
   return (
     <main className="collection">
-      <nav style={{ flexWrap: "wrap" }}>
-        <a className="brand" href="/">
-          <span>
-            <AudioWaveform />
-          </span>
-          StrangerSounds
-        </a>
-        <a
-          href="/songs"
-          style={{ marginLeft: "auto", color: "var(--gold)", fontWeight: 600 }}
-        >
-          My songs
-        </a>
-        <a href="/">
-          <ArrowLeft size={16} /> Home
-        </a>
-        <a href="/invite">Private band +</a>
-        <a href="/discover">Discover</a>
-      </nav>
-      <Community bands />
+      <Nav page="/bands" />
+
       <AlbumNotices items={items} />
       <div className="collectionHeading">
         <div>
@@ -215,6 +198,7 @@ export default function Bands() {
           ))}
         </details>
       )}
+      <Community bands />
       <div className="filterBar">
         <div>
           {filters.map((f, i) => (
@@ -234,7 +218,7 @@ export default function Bands() {
           <Search size={16} />
           <input
             value={text}
-            placeholder="Instrument or band ID"
+            placeholder="Search bands"
             aria-label="Search my bands"
             onChange={(e) => search(e.target.value)}
           />

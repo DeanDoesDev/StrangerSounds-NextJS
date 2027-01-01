@@ -1,4 +1,5 @@
 "use client";
+import { More, BandArt } from "../shared/Pocket";
 import Reveal from "../shared/Reveal";
 import { messages } from "../../lib/community.mjs";
 import { useState, useEffect } from "react";
@@ -62,13 +63,15 @@ export default function Multiplayer() {
   );
   const panel = (pause: () => void) =>
     band ? (
-      <div className="bandbar">
+      <div className="bandbar group25">
         <button
           disabled={loading}
+          aria-label="Return home"
+          title="Return home"
           onClick={() => (error ? ask("discard") : control("exit"))}
         >
           <ArrowLeft />
-          Return home
+          <span className="return25">Return home</span>
         </button>
         <strong>
           <Radio />
@@ -77,16 +80,7 @@ export default function Multiplayer() {
             : band.locked
               ? "Song in progress"
               : "Turn " + (band.finished + 1) + " of 4"}{" "}
-          · {band.room.slice(0, 6)}
         </strong>
-        {band.title && band.day && (
-          <a
-            style={{ color: "var(--gold)" }}
-            href={"/discover?day=" + band.day + "#" + band.room}
-          >
-            Discover ↗
-          </a>
-        )}
         {!!band.hint && !band.locked && (
           <span style={{ color: "var(--gold)" }}>
             Previous player · {messages[band.hint]}
@@ -108,31 +102,39 @@ export default function Multiplayer() {
               : "Spot expires in " + clock(seconds) + " · Stay"}
           </button>
         )}
-        <div className="seats">
-          {names.map((name, i) => {
-            const p = band.parts.find((x) => x.seat === i);
-            return (
-              <button
-                key={name}
-                style={{ color: p ? colors[i] : "#90939d" }}
-                onClick={() => select(i)}
-              >
-                {p?.done ? <Check /> : p ? "●" : "○"} {name}
-                {band.credits?.find((c) => c.seat === i)?.alias &&
-                  " · " + band.credits.find((c) => c.seat === i)?.alias}
-                {band.mine === i ? " (you)" : ""}
-              </button>
-            );
-          })}
-        </div>
-        <small>
-          {band.finished}/4 locked ·{" "}
-          {band.locked && band.finished < 4
-            ? band.composing
-              ? "Composing"
-              : "Awaiting next player"
-            : status}
-        </small>
+        <More label="Band">
+          <small>
+            #{band.room.slice(0, 6)} · {band.finished}/4 locked ·{" "}
+            {band.locked && band.finished < 4
+              ? band.composing
+                ? "Composing"
+                : "Waiting for a player"
+              : status}
+          </small>
+          {band.title && band.day && (
+            <a
+              style={{ color: "var(--gold)" }}
+              href={"/discover?day=" + band.day + "#" + band.room}
+            >
+              Discover
+            </a>
+          )}
+          <button
+            className={band.locked ? "gold" : ""}
+            disabled={loading}
+            onClick={() => control("bands")}
+          >
+            My bands
+          </button>
+          {band.parts.some((p) => p.done && p.seat !== band.mine) && (
+            <button onClick={() => flagging(true)}>Report</button>
+          )}
+          {!band.locked && (
+            <button disabled={loading} onClick={() => ask("leave")}>
+              Leave band
+            </button>
+          )}
+        </More>
         {band.invite && band.finished < 4 && (
           <button
             onClick={async () => {
@@ -152,7 +154,7 @@ export default function Multiplayer() {
         )}
         {band.day && (
           <a style={{ color: "var(--gold)" }} href={"/listen?id=" + band.room}>
-            Watch & export video ↗
+            Watch & export video
           </a>
         )}
         {band.finished === 4 && band.pool && (
@@ -182,9 +184,6 @@ export default function Multiplayer() {
         )}
         {!band.locked && (
           <>
-            <button disabled={loading} onClick={() => ask("leave")}>
-              Leave
-            </button>
             <button
               className="gold"
               disabled={loading || !hasNotes}
@@ -194,19 +193,9 @@ export default function Multiplayer() {
                 ask("submit");
               }}
             >
-              Submit {names[band.mine]}
+              Submit<span className="role25">{names[band.mine]}</span>
             </button>
           </>
-        )}
-        <button
-          className={band.locked ? "gold" : ""}
-          disabled={loading}
-          onClick={() => control("bands")}
-        >
-          My bands
-        </button>
-        {band.parts.some((p) => p.done && p.seat !== band.mine) && (
-          <button onClick={() => flagging(true)}>Report</button>
         )}
         {error && <p>{error}</p>}
         {link && (
@@ -308,7 +297,7 @@ export default function Multiplayer() {
                 </label>
               ) : (
                 <a target="_blank" rel="noopener" href="/artist">
-                  Set up an artist profile ↗
+                  Set up an artist profile
                 </a>
               ))}
             {(!band.competition || !credit) && (
@@ -393,6 +382,7 @@ export default function Multiplayer() {
     return (
       <div className="matchPage">
         <div className="lobby">
+          <BandArt />
           <h2>{room ? "Opening your band" : "Play with others"}</h2>
           {error && <p role="alert">{error}</p>}
           {room ? (
@@ -406,9 +396,8 @@ export default function Multiplayer() {
           ) : (
             <>
               <p>
-                Write four bars on a random instrument. They repeat for eight
-                bars unless you customize the second half. If you already have a
-                turn, you’ll pick up where you left off.
+                Add four bars on a random instrument. You can customize the
+                second half or let it repeat.
               </p>
               <button className="gold" disabled={loading} onClick={match}>
                 <Shuffle />

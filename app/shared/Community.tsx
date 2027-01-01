@@ -125,7 +125,7 @@ export function Social({
             )}
             {d.request &&
               (d.request.total === 4 ? (
-                <a href="/bands">Reunion ready ↗</a>
+                <a href="/bands">Reunion ready</a>
               ) : (
                 <button
                   disabled={pending || !!d.request.voted}
@@ -189,47 +189,53 @@ export function Community({ bands = false }: { bands?: boolean }) {
   const s = d.stats;
   return (
     <div className="club23">
-      <div className="rail23">
-        <a href="/feed">Swipe feed ↗</a>
-        <a href="/feed?tab=Saved">Record shelf ↗</a>
-        {s.rescue > 0 && (
-          <button
-            disabled={pending}
-            title="Finish a band that needs its fourth musician, or resume your current turn"
-            onClick={() => act("match", { rescue: true })}
-          >
-            Finish a song · {s.rescue} waiting
-          </button>
-        )}
-        {s.composing > 0 && <span>{s.composing} active turns</span>}
-        {s.waiting > 0 && <span>{s.waiting} bands waiting</span>}
-        {!!d.tracks.filter((t) => t.day === d.today).length && (
-          <span>
-            {d.tracks.filter((t) => t.day === d.today).length} finished today
-          </span>
-        )}
-        {d.typical > 0 && (
-          <span>
-            Typical handoff to finish ·{" "}
-            {Math.max(1, Math.round(d.typical / 60000))} min
-          </span>
-        )}
-        {bands && d.mail && (
-          <button
-            disabled={pending}
-            onClick={() => act("prizeMail", { on: !d.subscribed })}
-          >
-            {d.subscribed ? "Stop album emails" : "Email me about album wins"}
-          </button>
-        )}
-      </div>
+      <details className="pulse25">
+        <summary>
+          Community activity{" "}
+          {s.rescue > 0 ? "· " + s.rescue + " ready to finish" : ""}
+        </summary>
+        <div className="rail23">
+          <a href="/feed">Song feed</a>
+          <a href="/feed?tab=Saved">Record shelf</a>
+          {s.rescue > 0 && (
+            <button
+              disabled={pending}
+              title="Finish a band that needs its fourth musician, or resume your current turn"
+              onClick={() => act("match", { rescue: true })}
+            >
+              Finish a song · {s.rescue} waiting
+            </button>
+          )}
+          {s.composing > 0 && <span>{s.composing} active turns</span>}
+          {s.waiting > 0 && <span>{s.waiting} bands waiting</span>}
+          {!!d.tracks.filter((t) => t.day === d.today).length && (
+            <span>
+              {d.tracks.filter((t) => t.day === d.today).length} finished today
+            </span>
+          )}
+          {d.typical > 0 && (
+            <span>
+              Typical handoff to finish ·{" "}
+              {Math.max(1, Math.round(d.typical / 60000))} min
+            </span>
+          )}
+          {bands && d.mail && (
+            <button
+              disabled={pending}
+              onClick={() => act("prizeMail", { on: !d.subscribed })}
+            >
+              {d.subscribed ? "Stop album emails" : "Email me about album wins"}
+            </button>
+          )}
+        </div>
+      </details>
       {d.reunions.map((r) => (
         <div className="rail23" key={r.room}>
           <b>
             {r.title} · Reunion {r.total}/4
           </b>
           {r.token ? (
-            <a href={"/invite?key=" + r.token}>Open private reunion ↗</a>
+            <a href={"/invite?key=" + r.token}>Open private reunion</a>
           ) : r.voted ? (
             <span>Waiting for the others</span>
           ) : (

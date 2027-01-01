@@ -43,11 +43,11 @@ export default function SoloReel({
       style={{
         overflowY: "auto",
         display: "block",
-        background: "#101114",
+        background: "var(--night)",
         zIndex: 2000,
       }}
     >
-      <div className="ssShow">
+      <div className="ssShow clip25">
         <nav>
           <button onClick={close}>← Studio</button>
           {band ? (

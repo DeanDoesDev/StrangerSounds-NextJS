@@ -1,4 +1,5 @@
 "use client";
+import { More } from "../shared/Pocket";
 import { DailyTheme } from "../shared/DailyTheme";
 import { useState, useRef, useEffect } from "react";
 import { Headphones, Users, FolderOpen, Save } from "lucide-react";
@@ -185,7 +186,10 @@ export default function Solo() {
     const snapshot = useStudio.getState().song;
     wait(true);
     try {
-      const created = await songs("create", { title: newTitle, song: snapshot });
+      const created = await songs("create", {
+        title: newTitle,
+        song: snapshot,
+      });
       if (snapshot !== useStudio.getState().song) {
         report(
           "Song saved. You made more edits while saving, so this project is still open.",
@@ -269,32 +273,35 @@ export default function Solo() {
       )
     );
   const panel = (
-    <div className="bandbar">
+    <div className="bandbar solo25">
       <strong style={{ overflowWrap: "anywhere" }}>
         <Headphones /> {title}
       </strong>
-      <DailyTheme compact />
-        <button disabled={busy} onClick={() => go("/")}>
+
+      <button disabled={busy} onClick={() => go("/")}>
         Home
       </button>
-      <button disabled={busy} onClick={() => go("/songs")}>
-        <FolderOpen />
-        My songs
-      </button>
-      <button
-        disabled={busy}
-        onClick={() =>
-          id
-            ? window.open("/tutorial", "_blank", "noopener")
-            : go("/tutorial?from=solo")
-        }
-      >
-        Tutorial
-      </button>
-      <button disabled={busy} onClick={() => go("/multiplayer")}>
-        <Users />
-        Play with others
-      </button>
+      <More label="Project">
+        <DailyTheme compact />
+        <button disabled={busy} onClick={() => go("/songs")}>
+          <FolderOpen />
+          My songs
+        </button>
+        <button
+          disabled={busy}
+          onClick={() =>
+            id
+              ? window.open("/tutorial", "_blank", "noopener")
+              : go("/tutorial?from=solo")
+          }
+        >
+          Tutorial
+        </button>
+        <button disabled={busy} onClick={() => go("/multiplayer")}>
+          <Users />
+          Play with others
+        </button>
+      </More>
       <button
         className="gold"
         disabled={busy || (!id && isPending)}
@@ -307,7 +314,8 @@ export default function Solo() {
     </div>
   );
   return (
-    <Editor soloTitle={title}
+    <Editor
+      soloTitle={title}
       idx={idx}
       select={select}
       panel={panel}

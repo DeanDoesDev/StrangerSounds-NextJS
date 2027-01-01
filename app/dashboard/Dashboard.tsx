@@ -1,4 +1,5 @@
 "use client";
+import { Nav, BandArt } from "../shared/Pocket";
 import { Community } from "../shared/Community";
 import { AlbumNotices } from "../shared/AlbumNotices";
 import { DailyTheme } from "../shared/DailyTheme";
@@ -21,86 +22,6 @@ import { call, songURL, type Item } from "../shared/bandClient";
 import { songs, studioURL, message, type Entry } from "../shared/songs";
 import { initial, names } from "../store";
 import "./dashboard.css";
-
-function InstrumentArt({ record = false }: { record?: boolean }) {
-  return record ? (
-    <svg className="hubArt" viewBox="0 0 220 200" aria-hidden="true">
-      <g transform="translate(132 114) rotate(-24)">
-        <circle r="99" fill="#d18a2d" cy="7" />
-        <circle r="99" fill="#17181c" />
-        {Array.from({ length: 17 }, (_, i) => (
-          <circle key={i} r={36 + i * 3.5} stroke="#39383a" fill="none" />
-        ))}
-        <path
-          d="M-30 -91L-8 -30L11 -29L43 -86Q5 -102 -30 -91M30 91L8 30L-11 29L-43 86Q-5 102 30 91"
-          fill="#fff"
-          opacity=".14"
-        />
-        <circle r="33" fill="#ff764e" />
-        <circle r="27" fill="none" stroke="#201d22" />
-        <path d="M-21 -7H21M-21 7H21" stroke="#201d22" strokeWidth="2" />
-        <circle r="4" fill="#19191c" />
-      </g>
-      <path
-        d="M41 30v30M26 45h30M75 9v16M67 17h16"
-        stroke="#312231"
-        strokeWidth="4"
-        strokeLinecap="round"
-      />
-    </svg>
-  ) : (
-    <svg className="hubArt" viewBox="0 0 220 200" aria-hidden="true">
-      <g transform="translate(7 86) rotate(-22)">
-        <rect y="8" width="232" height="142" rx="14" fill="#67549c" />
-        <rect width="232" height="142" rx="14" fill="#222028" />
-        {[0, 1, 2, 3].map((i) => (
-          <g key={i} transform={`translate(${24 + i * 27} 23)`}>
-            <circle r="9" fill="#514956" />
-            <path
-              d="M0 0v-7"
-              stroke="#fcce76"
-              strokeWidth="2"
-              transform={`rotate(${i * 46 - 60})`}
-            />
-          </g>
-        ))}
-        {[0, 1, 2, 3].map((i) => (
-          <rect
-            key={i}
-            x={139 + i * 19}
-            y="16"
-            width="14"
-            height="14"
-            rx="3"
-            fill={i === 2 ? "#ffbe55" : "#bdabfa"}
-          />
-        ))}
-        {Array.from({ length: 10 }, (_, i) => (
-          <rect
-            key={i}
-            x={11 + i * 21}
-            y="43"
-            width="19"
-            height="87"
-            rx="3"
-            fill="#faf6e9"
-          />
-        ))}
-        {[1, 2, 4, 5, 6, 8, 9].map((i) => (
-          <rect
-            key={i}
-            x={4 + i * 21}
-            y="42"
-            width="12"
-            height="51"
-            rx="3"
-            fill="#201e27"
-          />
-        ))}
-      </g>
-    </svg>
-  );
-}
 
 export default function Dashboard({
   name,
@@ -206,73 +127,41 @@ export default function Dashboard({
 
   return (
     <main className="hub">
-      <nav aria-label="Main">
-        <a className="brand" href="/dashboard">
-          <span>
-            <AudioWaveform />
-          </span>
-          StrangerSounds
-        </a>
-        <div className="hubLinks">
-          <a href="/dashboard" aria-current="page">
-            Dashboard
-          </a>
-          <a href="/discover">Discover</a>
-          <a href="/discover?day=album">Albums</a>
-          <a href="/bands">My bands {unread > 0 && <b>{unread}</b>}</a>
-          <a href="/songs">My songs</a>
-          <a href="/artist">Profile</a>
-        </div>
-        <button
-          className="hubAccount"
-          aria-label="Your account"
-          onClick={() => setAccount(true)}
-        >
-          <UserRound />
-          {who}
-        </button>
-      </nav>
-      <div className="hubTitle">
-        <h1>
-          Welcome back, <span>{who}.</span>
-        </h1>
-        <a href="/invite">Private band +</a>
-        <a href="/tutorial">
-          How to play <ArrowUpRight />
-        </a>
-      </div>
-      <DailyTheme />
-      <Community />
+      <Nav
+        page="/dashboard"
+        unread={unread}
+        account={
+          <button
+            className="hubAccount"
+            aria-label="Your account"
+            onClick={() => setAccount(true)}
+          >
+            <UserRound />
+            {who}
+          </button>
+        }
+      />
       <AlbumNotices items={history} />
-      <div className="hubGrid">
-        <button className="hubCard" onClick={join} disabled={joining}>
-          <InstrumentArt record />
-          <Shuffle />
-          <strong>
-            {joining
-              ? "Finding a band…"
-              : active
-                ? "Resume your turn"
-                : "Join a band"}
-          </strong>
-          <span>
-            {active
-              ? names[active.seat] + " · " + active.genre
-              : "Four players, one song"}
-          </span>
-          <i>
-            <ArrowRight />
-          </i>
-        </button>
-        <button className="hubCard soloCard" onClick={openNew}>
-          <InstrumentArt />
-          <Headphones />
-          <strong>New solo song</strong>
-          <span>Start with a blank project</span>
-          <i>
-            <Plus />
-          </i>
-        </button>
+      <div className="daily25">
+        <div>
+          <h1>Hey, {who}!</h1>
+          <DailyTheme />
+          <div className="ctas">
+            <button className="sun" onClick={join} disabled={joining}>
+              <Shuffle />
+              {joining
+                ? "Finding a band…"
+                : active
+                  ? "Resume your turn"
+                  : "Join a band"}
+            </button>
+            <button className="plain" onClick={openNew}>
+              <Plus />
+              New solo song
+            </button>
+          </div>
+        </div>
+        <BandArt />
       </div>
       {problem && <p role="alert">{problem}</p>}
       <div className="hubGrid hubLower">
@@ -381,6 +270,7 @@ export default function Dashboard({
           )}
         </section>
       </div>
+      <Community />
       <div className="hubFoot">
         <a href="/solo">
           Open local draft <ArrowUpRight />

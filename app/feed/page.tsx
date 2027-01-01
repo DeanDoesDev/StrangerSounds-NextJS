@@ -1,4 +1,5 @@
 "use client";
+import { Nav } from "../shared/Pocket";
 import { useState, useEffect, useRef } from "react";
 import Reel, { type Release } from "../shared/Reel";
 import { initial } from "../store";
@@ -112,16 +113,7 @@ export default function Feed() {
   });
   return (
     <main className="ssShow feed23">
-      <nav>
-        <a href="/" className="brand">
-          <span>
-            <AudioWaveform />
-          </span>
-          StrangerSounds
-        </a>
-        <a href="/discover">Discover</a>
-        <a href="/artist">Profile</a>
-      </nav>
+      <Nav page="/feed" />
       <div className="rail23">
         <select
           aria-label="Collection"
@@ -150,7 +142,7 @@ export default function Feed() {
             <option key={g}>{g}</option>
           ))}
         </select>
-        {ranks && (
+        {ranks && periods.length > 0 && (
           <>
             <select
               aria-label="Period"
@@ -173,8 +165,8 @@ export default function Feed() {
             </button>
           </>
         )}
-        {!!tracks.length && (
-          <>
+        {tracks.length > 1 && (
+          <div className="pager25">
             <button aria-label="Previous song" onClick={() => move(-1)}>
               ↑
             </button>
@@ -182,10 +174,10 @@ export default function Feed() {
             <button aria-label="Next song" onClick={() => move(1)}>
               ↓
             </button>
-          </>
+          </div>
         )}
       </div>
-      {ranks && (
+      {ranks && periods.length > 0 && (
         <p>
           Daily album picks ranked by final votes for this{" "}
           {tab === "Weekly"
@@ -200,9 +192,11 @@ export default function Feed() {
         "Loading feed…"
       ) : !track ? (
         <p>
-          {!d.member
-            ? "Sign in on Discover to see personal collections."
-            : "No tracks here yet. Try another collection."}
+          {ranks && !periods.length
+            ? "Charts will appear once the first daily album is ready."
+            : !d.member
+              ? "Sign in on Discover to see personal collections."
+              : "No tracks here yet. Try another collection."}
         </p>
       ) : (
         error ||
@@ -226,7 +220,7 @@ export default function Feed() {
               voting={track.day === d.voting}
               liked={!!track.liked}
             />
-            <a href={"/listen?id=" + id}>Open song ↗</a>
+            <a href={"/listen?id=" + id}>Open song</a>
           </div>
         ))
       )}

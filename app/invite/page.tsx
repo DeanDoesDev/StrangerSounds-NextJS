@@ -1,4 +1,5 @@
 "use client";
+import { BandArt } from "../shared/Pocket";
 import { useState, useEffect } from "react";
 import { call, songURL } from "../shared/bandClient";
 import { Login } from "../shared/Login";
@@ -24,6 +25,7 @@ export default function Invite() {
   return (
     <div className="veil">
       <div className="lobby">
+        <BandArt />
         <h2>{token ? "You're invited" : "Private band"}</h2>
         <p>
           Four friends, one song. Each player submits a part before the next

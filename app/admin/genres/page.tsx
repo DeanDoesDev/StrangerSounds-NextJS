@@ -216,48 +216,55 @@ export default function Genres() {
               {busy ? "Publishing…" : "Publish genre"}
             </button>
           </div>
-          <div className="gaFields">
-            {!active && (
+          <details
+            className="metadata25"
+            key={active?.name || "new"}
+            open={!active}
+          >
+            <summary>Tempo & playing tips</summary>
+            <div className="gaFields">
+              {!active && (
+                <label>
+                  Genre name
+                  <input
+                    placeholder="Genre name"
+                    maxLength={40}
+                    disabled={busy}
+                    value={name}
+                    onChange={(e) => {
+                      change();
+                      title(e.target.value);
+                    }}
+                  />
+                </label>
+              )}
               <label>
-                Genre name
+                Allowed BPMs
                 <input
-                  placeholder="Genre name"
-                  maxLength={40}
                   disabled={busy}
-                  value={name}
+                  placeholder="96, 100, 104"
+                  value={tempos}
                   onChange={(e) => {
                     change();
-                    title(e.target.value);
+                    tempo(e.target.value);
                   }}
                 />
               </label>
-            )}
-            <label>
-              Allowed BPMs
-              <input
-                disabled={busy}
-                placeholder="96, 100, 104"
-                value={tempos}
-                onChange={(e) => {
-                  change();
-                  tempo(e.target.value);
-                }}
-              />
-            </label>
-            <label style={{ color: colors[idx] }}>
-              {names[idx]} playing tip
-              <textarea
-                rows={2}
-                maxLength={300}
-                value={tips[idx]}
-                disabled={busy}
-                onChange={(e) => {
-                  change();
-                  write(tips.map((v, i) => (i === idx ? e.target.value : v)));
-                }}
-              />
-            </label>
-          </div>
+              <label style={{ color: colors[idx] }}>
+                {names[idx]} playing tip
+                <textarea
+                  rows={2}
+                  maxLength={300}
+                  value={tips[idx]}
+                  disabled={busy}
+                  onChange={(e) => {
+                    change();
+                    write(tips.map((v, i) => (i === idx ? e.target.value : v)));
+                  }}
+                />
+              </label>
+            </div>
+          </details>
           <details className="soundRules">
             <summary>
               Band sounds ·{" "}

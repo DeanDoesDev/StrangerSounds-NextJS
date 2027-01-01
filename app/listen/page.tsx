@@ -1,4 +1,5 @@
 "use client";
+import { Nav } from "../shared/Pocket";
 import { useEffect, useState } from "react";
 import { AudioWaveform } from "lucide-react";
 import { Social } from "../shared/Community";
@@ -33,20 +34,11 @@ export default function Listen() {
   }, []);
   return (
     <main className="ssShow">
-      <nav>
-        <a href="/" className="brand">
-          <span>
-            <AudioWaveform />
-          </span>
-          StrangerSounds
-        </a>
-        <a href="/discover">Discover</a>
-        <a href="/multiplayer">Join a band</a>
-      </nav>
+      <Nav page="/listen" />
       {song ? (
         <>
           <Reel release={song} />
-          <a href={songURL(song.room!)}>View in studio ↗</a>
+          <a href={songURL(song.room!)}>View in studio</a>
           <Social room={song.room!} voting={song.voting} liked={song.liked} />
         </>
       ) : (

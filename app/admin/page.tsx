@@ -317,7 +317,7 @@ export default function Admin() {
     </button>
   );
   const bar = (title: string, n: number, total: number, color: string) => (
-    <div className="meter" key={title}>
+    <div className="opsMeter" key={title}>
       <div>
         {title}
         <b>{n}</b>
@@ -505,6 +505,24 @@ export default function Admin() {
           StrangerSounds
         </a>
         <small>ADMIN</small>
+        <select
+          className="adminSelect25"
+          aria-label="Admin section"
+          value={tab}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v === "genres") location.assign("/admin/genres");
+            else go(Number(v));
+          }}
+        >
+          {pages.map((name, i) => (
+            <option value={i} key={name}>
+              {name}
+              {i === 3 && open.length ? " (" + open.length + ")" : ""}
+            </option>
+          ))}
+          <option value="genres">Genres &amp; examples</option>
+        </select>
         <div>
           {pages.map((name, i) => {
             const Icon = icons[i];
@@ -525,7 +543,7 @@ export default function Admin() {
           Back to studio
         </a>
       </div>
-      <div className="workspace">
+      <div className="opsWorkspace">
         <div className="opsrow">
           <div className="grow">
             <small>STUDIO ADMIN</small>

@@ -1,4 +1,5 @@
 "use client";
+import { More } from "./Pocket";
 import Reveal, { PlayerCredit } from "./Reveal";
 import Palette from "./Palette";
 import SoloReel from "./SoloReel";
@@ -931,23 +932,49 @@ export default function Editor({
               "Session only"
             )}
           </small>
-          <button
-            className="box export"
-            disabled={busy}
-            onClick={async () => {
-              wait(true);
-              try {
-                await audio.exportWav();
-              } catch {
-                say("Could not export WAV");
-              } finally {
-                wait(false);
-              }
-            }}
-          >
-            <Download />
-            {busy ? "Rendering…" : "Export WAV"}
-          </button>
+          {!fixedBars && (
+            <>
+              {" "}
+              <button
+                aria-expanded={more}
+                onClick={() => expand(!more)}
+                aria-pressed={more}
+              >
+                Tools
+              </button>
+              <button onClick={() => browse(true)}>Sounds</button>
+            </>
+          )}
+          <More label="Export">
+            {" "}
+            <button
+              className="box export"
+              disabled={busy}
+              onClick={async () => {
+                wait(true);
+                try {
+                  await audio.exportWav();
+                } catch {
+                  say("Could not export WAV");
+                } finally {
+                  wait(false);
+                }
+              }}
+            >
+              <Download />
+              {busy ? "Rendering…" : "Export WAV"}
+            </button>
+            {(soloTitle || (band?.invite && band.finished === 4)) && (
+              <button
+                onClick={() => {
+                  halt();
+                  showReel(true);
+                }}
+              >
+                Video & artwork
+              </button>
+            )}
+          </More>{" "}
         </div>
       </header>
       {typeof panel === "function"
@@ -955,81 +982,6 @@ export default function Editor({
             if (playing) halt(false);
           })
         : panel}
-      {!fixedBars && (
-        <div className="mix22">
-          <button onClick={() => expand(!more)} aria-pressed={more}>
-            Tools
-          </button>
-          <button onClick={() => browse(true)}>Sounds</button>
-          <button
-            aria-pressed={metro}
-            onClick={() => {
-              clicks.current = !metro;
-              toggleMetro(!metro);
-            }}
-          >
-            Metronome {metro ? "on" : "off"}
-          </button>
-          <label title="Select notes with Shift + drag to change their velocity, or set the velocity of new notes.">
-            Velocity{" "}
-            {selectedNotes.length
-              ? "(" + selectedNotes.length + " selected)"
-              : "· new"}
-            <input
-              type="range"
-              min={1}
-              max={100}
-              disabled={locked}
-              value={
-                selectedNotes[0]?.velocity ??
-                (selectedNotes.length ? 100 : velocity)
-              }
-              onChange={(e) => {
-                const v = +e.target.value;
-                if (!selectedNotes.length) setVelocity(v);
-                else
-                  change((t) =>
-                    t.notes.filter(isSelected).forEach((n) => (n.velocity = v)),
-                  );
-              }}
-            />
-            {selectedNotes[0]?.velocity ??
-              (selectedNotes.length ? 100 : velocity)}
-          </label>
-          {(["reverb", "delay"] as const).map((key) => {
-            const value =
-              track[key] ?? (key === "delay" ? 0 : [8, 3, 12, 18][idx]);
-            return (
-              <label key={key}>
-                {key}
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  disabled={locked}
-                  value={value}
-                  onChange={(e) =>
-                    change((t) => {
-                      t[key] = +e.target.value;
-                    })
-                  }
-                />
-                {value}
-              </label>
-            );
-          })}
-          {(soloTitle || (band?.invite && band.finished === 4)) && (
-            <button
-              onClick={() => {
-                halt();
-                showReel(true);
-              }}
-            >
-              Video & artwork
-            </button>
-          )}
-        </div>
-      )}
       {reel && (
         <SoloReel
           band={band}
@@ -1058,6 +1010,68 @@ export default function Editor({
       )}
       {more && (
         <div className="mix22 extra23">
+          <div className="fx25">
+            {" "}
+            <button
+              aria-pressed={metro}
+              onClick={() => {
+                clicks.current = !metro;
+                toggleMetro(!metro);
+              }}
+            >
+              Metronome {metro ? "on" : "off"}
+            </button>
+            <label title="Select notes with Shift + drag to change their velocity, or set the velocity of new notes.">
+              Velocity{" "}
+              {selectedNotes.length
+                ? "(" + selectedNotes.length + " selected)"
+                : "· new"}
+              <input
+                type="range"
+                min={1}
+                max={100}
+                disabled={locked}
+                value={
+                  selectedNotes[0]?.velocity ??
+                  (selectedNotes.length ? 100 : velocity)
+                }
+                onChange={(e) => {
+                  const v = +e.target.value;
+                  if (!selectedNotes.length) setVelocity(v);
+                  else
+                    change((t) =>
+                      t.notes
+                        .filter(isSelected)
+                        .forEach((n) => (n.velocity = v)),
+                    );
+                }}
+              />
+              {selectedNotes[0]?.velocity ??
+                (selectedNotes.length ? 100 : velocity)}
+            </label>
+            {(["reverb", "delay"] as const).map((key) => {
+              const value =
+                track[key] ?? (key === "delay" ? 0 : [8, 3, 12, 18][idx]);
+              return (
+                <label key={key}>
+                  {key}
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    disabled={locked}
+                    value={value}
+                    onChange={(e) =>
+                      change((t) => {
+                        t[key] = +e.target.value;
+                      })
+                    }
+                  />
+                  {value}
+                </label>
+              );
+            })}
+          </div>
           <label>
             Grid
             <select
@@ -1200,7 +1214,7 @@ export default function Editor({
                 </button>
               ),
           )}
-          <span>
+          <span className="help25">
             Drag notes to move · Shift + drag notes to duplicate · Select mode
             or Shift + drag empty space to highlight · Right-click to erase
           </span>
@@ -1232,6 +1246,7 @@ export default function Editor({
               >
                 <button
                   className="track"
+                  aria-pressed={idx === i}
                   onClick={() => {
                     drag.current = null;
                     select(i);
@@ -1242,6 +1257,13 @@ export default function Editor({
                   </span>
                   <strong>
                     {names[i]}
+                    {band?.parts.find((p) => p.seat === i)?.done && (
+                      <Check
+                        size={13}
+                        className="done25"
+                        aria-label="Submitted"
+                      />
+                    )}
                     {band && (band.locked || i !== band.mine) && (
                       <LockKeyhole
                         className="trackLock"
@@ -1561,26 +1583,38 @@ export default function Editor({
             </button>
             <div
               className="tabs"
+              data-many={song.bars > 4}
               ref={tabList}
               style={{ maxWidth: "100%", minWidth: 0 }}
             >
               {Array.from({ length: song.bars }, (_, j) => (
                 <button
                   key={j}
+                  aria-label={
+                    "Bar " +
+                    (j + 1) +
+                    (linked && j >= 4 ? ", repeats bar " + (j - 3) : "")
+                  }
                   aria-pressed={bar === j}
                   onClick={() => pickBar(j)}
                 >
-                  Bar {j + 1}
-                  {linked && j >= 4 ? " ↻" : ""}
+                  <span className="barName25">Bar </span>
+                  {j + 1}
+                  {linked && j >= 4 ? (
+                    <span className="repeat25"> ↻</span>
+                  ) : null}
                 </button>
               ))}
             </div>
             <button
               className="ghost"
+              title="Ghost notes"
+              aria-label="Ghost notes"
               aria-pressed={ghost}
               onClick={() => show(!ghost)}
             >
-              {ghost ? <Eye /> : <EyeOff />}Ghost notes
+              {ghost ? <Eye /> : <EyeOff />}
+              <span className="ghostName25">Ghost notes</span>
             </button>
             {idx !== 0 && (
               <button
@@ -1590,7 +1624,7 @@ export default function Editor({
                 onClick={() => setShowNoteNames((prev) => !prev)}
               >
                 <CaseSensitive />
-                Note names
+                <span className="ghostName25">Note names</span>
               </button>
             )}
           </div>

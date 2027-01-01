@@ -1,4 +1,5 @@
 "use client";
+import { Nav, More } from "../shared/Pocket";
 import { useState, useRef, useEffect } from "react";
 import {
   ArrowLeft,
@@ -158,21 +159,7 @@ export default function MySongs() {
     );
   return (
     <main className="collection soloShelf">
-      <nav>
-        <a className="brand" href="/">
-          <span>
-            <AudioWaveform />
-          </span>
-          StrangerSounds
-        </a>
-        <a href="/bands">
-          <Disc3 size={17} /> My bands
-        </a>
-        <a href="/">
-          <ArrowLeft size={16} />
-          Home
-        </a>
-      </nav>
+      <Nav page="/songs" />
       <div className="collectionHeading">
         <div>
           <h1>My songs</h1>
@@ -267,34 +254,36 @@ export default function MySongs() {
           </a>
           <div className="songTools">
             <a href={studioURL(entry.id)}>Edit</a>
-            <button disabled={!!busy} onClick={() => download(entry)}>
-              <Download /> WAV
-            </button>
-            <button
-              aria-label={"Rename " + entry.title}
-              title="Rename"
-              disabled={!!busy}
-              onClick={() => prepare("rename", entry)}
-            >
-              <Pencil />
-            </button>
-            <button
-              aria-label={"Duplicate " + entry.title}
-              title="Duplicate"
-              disabled={!!busy}
-              onClick={() => prepare("duplicate", entry)}
-            >
-              <Copy />
-            </button>
-            <button
-              className="remove"
-              aria-label={"Delete " + entry.title}
-              title="Delete"
-              disabled={!!busy}
-              onClick={() => prepare("delete", entry)}
-            >
-              <Trash2 />
-            </button>
+            <More label="More" title={"Actions for " + entry.title}>
+              <button disabled={!!busy} onClick={() => download(entry)}>
+                <Download /> WAV
+              </button>
+              <button
+                aria-label={"Rename " + entry.title}
+                title="Rename"
+                disabled={!!busy}
+                onClick={() => prepare("rename", entry)}
+              >
+                <Pencil /> Rename
+              </button>
+              <button
+                aria-label={"Duplicate " + entry.title}
+                title="Duplicate"
+                disabled={!!busy}
+                onClick={() => prepare("duplicate", entry)}
+              >
+                <Copy /> Duplicate
+              </button>
+              <button
+                className="remove"
+                aria-label={"Delete " + entry.title}
+                title="Delete"
+                disabled={!!busy}
+                onClick={() => prepare("delete", entry)}
+              >
+                <Trash2 /> Delete
+              </button>
+            </More>
           </div>
         </div>
       ))}

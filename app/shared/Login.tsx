@@ -34,7 +34,7 @@ export function Login({
   return (
     <div className="veil">
       <div className="lobby" role="dialog" aria-label="Account">
-        <button className="close" onClick={close}>
+        <button className="close" aria-label="Close" onClick={close}>
           <X />
         </button>
         {member ? (

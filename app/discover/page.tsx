@@ -1,4 +1,5 @@
 "use client";
+import { Nav } from "../shared/Pocket";
 import { useState, useEffect, useRef } from "react";
 import {
   AudioWaveform,
@@ -232,28 +233,26 @@ export default function Discover() {
             : "Community picks";
   return (
     <main className="discover">
-      <nav>
-        <a href="/" className="brand">
-          <span>
-            <AudioWaveform />
-          </span>
-          StrangerSounds
+      <Nav
+        page="/discover"
+        account={
+          !data?.member ? (
+            <button onClick={() => ask(true)}>Sign in</button>
+          ) : null
+        }
+      />
+      <div className="browse25">
+        <a href="/discover" aria-current={today ? "page" : undefined}>
+          Today
         </a>
         <a href="/discover?day=vote" aria-current={voting ? "page" : undefined}>
           Vote
         </a>
-        <a href="/discover?day=today" aria-current={today ? "page" : undefined}>
-          Today
-        </a>
         <a href="/discover?day=album" aria-current={album ? "page" : undefined}>
           Albums
         </a>
-        {data?.member ? (
-          <a href="/dashboard">Dashboard</a>
-        ) : (
-          <button onClick={() => ask(true)}>Sign in</button>
-        )}
-      </nav>
+        <a href="/feed">Song feed</a>
+      </div>
       {error && (
         <p role="alert">
           {error} <a href="">Reload</a>
@@ -263,12 +262,6 @@ export default function Discover() {
         <p role="status">Opening Discover…</p>
       ) : (
         <>
-          <a
-            style={{ float: "right", color: "var(--gold)", marginTop: 10 }}
-            href="/feed"
-          >
-            Swipe feed ↗
-          </a>
           <h1>{album ? "Daily albums" : "Discover"}</h1>
           <div
             className="releaseHero"
@@ -337,7 +330,7 @@ export default function Discover() {
                         : "Yesterday had no new releases. Songs completed today open for voting at midnight in Vancouver."}
                   </p>
                   <a href={today ? "/multiplayer" : "/discover?day=today"}>
-                    {today ? "Join a band" : "Hear today’s songs"} ↗
+                    {today ? "Join a band" : "Hear today’s songs"}
                   </a>
                 </div>
               )}
@@ -362,7 +355,7 @@ export default function Discover() {
                     </button>
                     <div className="trackLabel">
                       <a href={"/listen?id=" + t.room}>
-                        <strong>{t.title} ↗</strong>
+                        <strong>{t.title}</strong>
                       </a>
                       <small>
                         {t.genre} · {t.bpm} BPM · {t.theme}
@@ -373,7 +366,9 @@ export default function Discover() {
                         <Heart size={16} /> {t.score}
                       </span>
                     ) : t.mine ? (
-                      <a href={songURL(t.room)}>Your band ↗</a>
+                      <a href={songURL(t.room)} className="own25">
+                        Your band
+                      </a>
                     ) : voting ? (
                       <button
                         className="vote"
@@ -395,7 +390,7 @@ export default function Discover() {
                     }}
                     href={"/listen?id=" + t.room}
                   >
-                    Watch & share ↗
+                    Watch & share
                   </a>
                   <details>
                     <summary>
@@ -410,7 +405,7 @@ export default function Discover() {
                             .map((c) =>
                               c.handle ? (
                                 <a key={k} href={"/artist?name=" + c.handle}>
-                                  {c.alias} ↗
+                                  {c.alias}
                                 </a>
                               ) : (
                                 c.alias
@@ -436,7 +431,7 @@ export default function Discover() {
                     )
                   }
                 >
-                  Share album ↗
+                  Share album
                 </button>
               ) : null}
               <h3>

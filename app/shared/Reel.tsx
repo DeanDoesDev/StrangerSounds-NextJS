@@ -1,4 +1,5 @@
 "use client";
+import { More } from "./Pocket";
 import { useState, useRef, useEffect } from "react";
 import { colors, names, presets, audible, type Song } from "../store";
 import Reveal from "./Reveal";
@@ -469,7 +470,7 @@ export default function Reel({ release: r }: { release: Release }) {
       <div>
         <h1>{r.title}</h1>
         <p>
-          {r.genre} · {r.song.bpm} BPM · {r.theme}
+          {r.genre} · {r.song.bpm} BPM{r.theme && " · " + r.theme}
         </p>
         {mode === "Playing" && intro && (
           <button onClick={() => skip.current()}>Skip to full song</button>
@@ -478,7 +479,7 @@ export default function Reel({ release: r }: { release: Release }) {
           <div key={c.seat} className="ssRow">
             <b style={{ color: colors[c.seat] }}>{names[c.seat]}</b>
             {c.handle ? (
-              <a href={"/artist?name=" + c.handle}>@{c.handle} ↗</a>
+              <a href={"/artist?name=" + c.handle}>@{c.handle}</a>
             ) : (
               c.alias
             )}
@@ -531,10 +532,6 @@ export default function Reel({ release: r }: { release: Release }) {
                 <Play />
                 Watch
               </button>
-              <button onClick={() => start(true)}>
-                <Video />
-                Export video
-              </button>
             </>
           )}
           {result && (
@@ -552,10 +549,19 @@ export default function Reel({ release: r }: { release: Release }) {
               Save video
             </button>
           )}
-          <button onClick={artwork}>
-            <Download />
-            Cover PNG
-          </button>
+          {!mode && (
+            <More label="Export">
+              {" "}
+              <button onClick={() => start(true)}>
+                <Video />
+                Export video
+              </button>
+              <button onClick={artwork}>
+                <Download />
+                Cover PNG
+              </button>
+            </More>
+          )}{" "}
           {r.room && (
             <button
               onClick={() =>
@@ -570,13 +576,12 @@ export default function Reel({ release: r }: { release: Release }) {
             </button>
           )}
         </div>
-        <p>
-          1080 × 1920 · Export plays the song once. Stay on this tab until the
-          download button appears. MP4 when supported, otherwise WebM.
-        </p>
+        {mode === "Recording" && (
+          <p>Keep this tab open until the video is ready to save.</p>
+        )}
         {error && <p role="alert">{error}</p>}
         {r.place && (
-          <a href={"/discover?day=" + r.day}>Daily album · #{r.place} ↗</a>
+          <a href={"/discover?day=" + r.day}>Daily album · #{r.place}</a>
         )}
       </div>
     </div>

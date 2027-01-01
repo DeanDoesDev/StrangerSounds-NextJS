@@ -51,7 +51,7 @@
   margin-left: auto;
   color: #ff999e;
 }
-.ops .workspace {
+.ops .opsWorkspace {
   width: 100%;
   max-width: 1260px;
   min-width: 0;
@@ -197,21 +197,21 @@
 .ops .entry svg {
   color: var(--gold);
 }
-.ops .meter {
+.ops .opsMeter {
   margin: 14px 0 20px;
 }
-.ops .meter > div:first-child {
+.ops .opsMeter > div:first-child {
   display: flex;
   justify-content: space-between;
 }
-.ops .meter > div:last-child {
+.ops .opsMeter > div:last-child {
   height: 7px;
   border-radius: 6px;
   background: #303139;
   margin-top: 7px;
   overflow: hidden;
 }
-.ops .meter i {
+.ops .opsMeter i {
   display: block;
   height: 100%;
 }
@@ -336,7 +336,7 @@
     align-self: center;
     margin: 0;
   }
-  .ops .workspace {
+  .ops .opsWorkspace {
     padding: 26px 4vw;
   }
   .ops .entry {

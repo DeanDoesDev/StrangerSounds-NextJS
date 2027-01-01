@@ -1,4 +1,5 @@
 "use client";
+import { Nav } from "../shared/Pocket";
 import { useEffect, useState } from "react";
 import {
   AudioWaveform,
@@ -86,18 +87,7 @@ export default function ArtistPage() {
       })
       .catch((e) => fail(e.message));
   }, []);
-  const nav = (
-    <nav>
-      <a href="/" className="brand">
-        <span>
-          <AudioWaveform />
-        </span>
-        StrangerSounds
-      </a>
-      <a href="/discover">Discover</a>
-      <a href="/dashboard">Dashboard</a>
-    </nav>
-  );
+  const nav = <Nav page="/artist" />;
   if (login)
     return (
       <Login
@@ -344,32 +334,42 @@ export default function ArtistPage() {
               ) : s.votes !== null ? (
                 s.votes + " ♥"
               ) : (
-                "↗"
+                "›"
               )}
             </a>
           ))}
-          <h2 id="achievements">Achievements</h2>
-          <p>Share any unlocked badge.</p>
-          {badges.map(([name, info, on]) => (
-            <button
-              className="ssRow"
-              key={name}
-              disabled={!on}
-              onClick={() =>
-                share(
-                  "@" + a.handle + " unlocked " + name + " · " + info,
-                  path + "#achievements",
-                )
-              }
-            >
-              {on ? <Trophy /> : <Lock />}
-              <div>
-                {name}
-                <small>{info}</small>
-              </div>
-              {on && <Share2 />}
-            </button>
-          ))}
+          <details
+            id="achievements"
+            className="pulse25"
+            open={
+              typeof window !== "undefined" && location.hash === "#achievements"
+            }
+          >
+            <summary>
+              Achievements · {badges.filter((b) => b[2]).length}/{badges.length}
+            </summary>
+            <p>Share any unlocked badge.</p>
+            {badges.map(([name, info, on]) => (
+              <button
+                className="ssRow"
+                key={name}
+                disabled={!on}
+                onClick={() =>
+                  share(
+                    "@" + a.handle + " unlocked " + name + " · " + info,
+                    path + "#achievements",
+                  )
+                }
+              >
+                {on ? <Trophy /> : <Lock />}
+                <div>
+                  {name}
+                  <small>{info}</small>
+                </div>
+                {on && <Share2 />}
+              </button>
+            ))}
+          </details>
         </div>
         <div>
           <h2>Musical passport</h2>
