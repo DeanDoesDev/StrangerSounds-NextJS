@@ -10,7 +10,7 @@ import {
   publicTrack,
   grace,
 } from "../lib/contest.mjs";
-import { dayKey, themeAt } from "../lib/themes.mjs";
+import { dayKey, themeAt, themes } from "../lib/themes.mjs";
 import { validSound } from "../lib/drumKits.mjs";
 // Initial catalog. After first launch edit band_genres in SQLite.
 // These are creative prompts, not required tempos for an entire genre.
@@ -126,6 +126,31 @@ export function ensureStyles(db: Database) {
       WHEN NOT EXISTS(SELECT 1 FROM seats WHERE room=OLD.room)
       BEGIN DELETE FROM band_styles WHERE room=OLD.room; END`),
   ]);
+  // Normalize known legacy labels before recovering original theme dates.
+  db.prepare(
+    `UPDATE band_settings SET theme=substr(theme,instr(theme,' · ')+3)
+    WHERE instr(theme,' · ')>0
+    AND substr(theme,1,instr(theme,' · ')-1) IN (SELECT value FROM json_each(?))
+    AND substr(theme,instr(theme,' · ')+3) IN (SELECT value FROM json_each(?))`,
+  )
+    .bind(
+      JSON.stringify([
+        "Slow and sad",
+        "Playful and bouncy",
+        "Happy bounce",
+        "Tense pulse",
+        "Warm and romantic",
+        "Soft and laid-back",
+        "Heavy and fierce",
+        "Hopeful build",
+        "Funky groove",
+        "Dreamy and slow",
+        "Fast and frantic",
+        "Big and triumphant",
+      ]),
+      JSON.stringify(themes),
+    )
+    .run();
   repairPublicReleases(db);
   // A legacy room lacks a creation date. Only infer its collection if its
   // stored prompt agrees with the calendar on the first recorded turn.

@@ -21,7 +21,9 @@ if (
 mkdirSync("data", { recursive: true });
 const database = new DatabaseSync(
   process.env.SS_TEST_DB === "1"
-    ? "data/temporary-test.sqlite"
+    ? process.env.SS_DEMO_DB === "1"
+      ? "data/demo36.sqlite"
+      : "data/temporary-test.sqlite"
     : "data/studio.sqlite",
 );
 const migration = await getMigrations({

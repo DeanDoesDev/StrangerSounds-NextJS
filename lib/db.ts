@@ -4,7 +4,11 @@ export const sql = new DatabaseSync(
   join(
     process.cwd(),
     "data",
-    process.env.SS_TEST_DB === "1" ? "temporary-test.sqlite" : "studio.sqlite",
+    process.env.SS_TEST_DB === "1"
+      ? process.env.SS_DEMO_DB === "1"
+        ? "demo36.sqlite"
+        : "temporary-test.sqlite"
+      : "studio.sqlite",
   ),
 );
 sql.exec("PRAGMA busy_timeout=5000;PRAGMA journal_mode=WAL;");

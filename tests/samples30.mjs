@@ -39,6 +39,7 @@ for (let role = 0; role < 4; role++) {
 }
 assert.equal(themes.length, new Set(themes).size);
 assert(themes.length >= 240);
+assert(themes.every((t) => t.trim() && !t.includes(" · ")));
 console.log(
   count,
   "sample-backed presets,",

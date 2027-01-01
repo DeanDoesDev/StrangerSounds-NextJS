@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { daily, themeAt } from "../lib/themes.mjs";
 import { validPools, defaultSounds } from "../lib/genreSounds.mjs";
-import { perform } from "../db/bands.ts";
+import { perform, ensureStyles } from "../db/bands.ts";
 const sql = new DatabaseSync(":memory:");
 sql.exec(readFileSync("db/0000_lame_spectrum.sql", "utf8"));
 sql.exec(readFileSync("db/community.sql", "utf8"));
@@ -57,6 +57,25 @@ for (const g of settings) {
   assert.deepEqual(JSON.parse(g.pools), defaultSounds(g.genre));
 }
 assert.equal(a.theme, themeAt(now));
+const previousSettings = sql
+  .prepare("SELECT theme,sounds FROM band_settings WHERE room=?")
+  .get(room);
+sql
+  .prepare("UPDATE band_settings SET theme=? WHERE room=?")
+  .run("Slow and sad · " + a.theme, room);
+ensureStyles(adapter(sql));
+assert.deepEqual(
+  sql.prepare("SELECT theme,sounds FROM band_settings WHERE room=?").get(room),
+  previousSettings,
+);
+assert.equal(
+  sql.prepare("SELECT themeDay FROM public_starts WHERE room=?").get(room)
+    .themeDay,
+  daily(now).date,
+);
+console.log(
+  "Legacy labels removed without changing the prompt, sounds or band date.",
+);
 assert(a.sounds.every((id, i) => defaultSounds(a.genre)[i].includes(id)));
 assert.equal(a.parts[0].preset, a.sounds[a.mine]);
 const tampered = data(a);

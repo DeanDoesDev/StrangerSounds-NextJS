@@ -20,7 +20,7 @@ import {
 import type { Band } from "../shared/bandClient";
 import { worldRows } from "../../lib/drumKits.mjs";
 import { colors, names, presets, drums } from "../store";
-import { themeTip } from "./themeTip";
+
 import { renderWav } from "../audio";
 import { guideSong, type Guide } from "./guideSong";
 import "./genre.css";
@@ -203,11 +203,6 @@ export default function GenreGuide({
                     ? "Past theme · You can still finish and share"
                     : "Song theme"}
                   <strong style={{ display: "block" }}>{band.theme}</strong>
-                  {themeTip(band.theme, assigned) && (
-                    <span className="themeIdea">
-                      {themeTip(band.theme, assigned)}
-                    </span>
-                  )}
                 </div>
               )}
               <div className="genreMeta">
@@ -243,11 +238,6 @@ export default function GenreGuide({
                     ? "Past theme · You can still finish and share"
                     : "Song theme"}{" "}
                   · <strong>{band.theme}</strong>
-                  {themeTip(band.theme, index) && (
-                    <span className="themeIdea">
-                      {themeTip(band.theme, index)}
-                    </span>
-                  )}
                 </div>
               )}
               <div className="genreParts">
