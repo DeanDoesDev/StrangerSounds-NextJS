@@ -1,0 +1,266 @@
+.discover {
+  max-width: 1180px;
+  padding: 0 4vw 55px;
+  margin: auto;
+  line-height: 1.5;
+}
+.discover nav,
+.releaseLine,
+.discover h3,
+.releaseHero > div,
+.releaseHero span,
+.releaseLine > span,
+.archiveRow,
+.release summary,
+.release details a {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.discover nav {
+  padding: 23px 0;
+  border-bottom: 1px solid var(--line);
+  gap: 25px;
+  font-weight: 600;
+  color: #c6c7cf;
+  flex-wrap: wrap;
+}
+.discover .brand {
+  margin-right: auto;
+  color: white;
+}
+.discover button {
+  background: #292a31;
+  padding: 11px 15px;
+  font-weight: bold;
+  border-radius: 11px;
+}
+.discover a:hover,
+.discover [aria-current],
+.releaseHero > b,
+.releaseEmpty a,
+.releaseLine > a,
+.releaseLine > b,
+.discover aside svg {
+  color: var(--gold);
+}
+.discover h1,
+.discover h2,
+.discover h3 {
+  font-weight: bold;
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+}
+.discover h1 {
+  font-size: 40px;
+  margin: 35px 0 20px;
+}
+.releaseHero {
+  background-size: cover;
+  background-position: 70% center;
+  padding: 35px;
+  border-radius: 22px;
+  border: 1px solid #ffffff14;
+}
+.releaseHero > b {
+  font: 700 12px monospace;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+.discover h2 {
+  font-size: clamp(30px, 4vw, 48px);
+  margin: 13px 0;
+}
+.discover p {
+  color: #babac6;
+  margin: 12px 0 20px;
+}
+.releaseHero p {
+  color: #eeeef8;
+  max-width: 410px;
+  font-size: 16px;
+}
+.releaseHero > div {
+  flex-wrap: wrap;
+}
+.releaseHero button,
+.discover .spinPlay {
+  background: var(--gold);
+  color: #111;
+}
+.discover .releaseHero button:hover,
+.discover .spinPlay:hover {
+  background: #ffcf82;
+  color: #111;
+}
+.releaseHero span {
+  background: #17171ed9;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-variant-numeric: tabular-nums;
+  gap: 6px;
+}
+.releases {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(250px, 1fr);
+  gap: 26px;
+}
+.discover h3 {
+  font-size: 21px;
+  margin: 30px 0 18px;
+}
+.release,
+.releaseEmpty,
+.archiveRow {
+  background: #1b1c22;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+  margin-bottom: 11px;
+}
+.release:target,
+.archiveRow[aria-current] {
+  border-color: var(--gold);
+}
+.releaseEmpty {
+  text-align: center;
+  padding: 38px 18px;
+}
+.releaseEmpty svg {
+  margin: auto;
+  color: var(--gold);
+}
+.releaseEmpty h3 {
+  justify-content: center;
+  margin-top: 15px;
+}
+.discover .spinPlay {
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  flex: none;
+}
+.trackLabel {
+  flex: 1;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.trackLabel strong {
+  font-size: 18px;
+}
+.discover small {
+  display: block;
+  color: #b0b1bc;
+  font-size: 13px;
+  margin-top: 3px;
+}
+.discover .vote[aria-pressed="true"] {
+  background: #402533;
+  color: #ff91a2;
+}
+.release progress {
+  width: 100%;
+  height: 5px;
+  accent-color: var(--gold);
+}
+.release summary {
+  font-size: 13px;
+  cursor: pointer;
+  color: #bcbcca;
+  gap: 6px;
+  width: max-content;
+  margin: 12px 0 0 56px;
+}
+.release details > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px 0;
+  overflow-wrap: anywhere;
+}
+.release details b {
+  display: block;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.release details a {
+  color: #c5c6cf;
+  font-size: 13px;
+}
+.archiveRow {
+  font-weight: bold;
+  padding: 12px;
+}
+.archiveRow small {
+  font-weight: 400;
+}
+.archiveRow i {
+  width: 60px;
+  height: 60px;
+  flex: none;
+  border-radius: 10px;
+  background-size: cover;
+  background-position: 75% center;
+}
+.discover [role="alert"] {
+  color: #ff9b99;
+}
+@media (max-width: 760px) {
+  .releases {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .discover nav {
+    gap: 14px;
+  }
+  .discover .brand {
+    width: 100%;
+  }
+  .releaseHero {
+    padding: 22px;
+  }
+  .release details > div {
+    grid-template-columns: 1fr 1fr;
+  }
+  .release {
+    padding: 13px;
+  }
+  .releaseLine {
+    gap: 8px;
+  }
+  .releaseLine button.vote {
+    padding: 9px;
+  }
+  .discover h1 {
+    font-size: 32px;
+    margin: 23px 0 14px;
+  }
+  .releaseLine > a {
+    max-width: 64px;
+  }
+  .releaseHero p {
+    text-shadow: 0 1px 4px #111;
+  }
+}
+.discover aside {
+  display: block;
+  min-height: 0;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+.releases > * {
+  min-width: 0;
+}
+.archiveRow {
+  overflow-wrap: anywhere;
+}
+.discover .releaseHero p {
+  text-shadow: 0 1px 4px #111;
+}
+@media (max-width: 760px) {
+  .releases {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

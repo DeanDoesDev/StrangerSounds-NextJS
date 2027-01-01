@@ -1,4 +1,5 @@
 import { defaultSounds } from "../lib/genreSounds.mjs";
+import { contestSchema, dates, settle } from "../lib/contest.mjs";
 import { themeAt } from "../lib/themes.mjs";
 import { validSound } from "../lib/drumKits.mjs";
 // Initial catalog. After first launch edit band_genres in SQLite.
@@ -76,6 +77,18 @@ export function ensureStyles(db: Database) {
       room TEXT PRIMARY KEY, theme TEXT NOT NULL, sounds TEXT NOT NULL CHECK(json_valid(sounds)))`),
     statement(`CREATE TRIGGER IF NOT EXISTS remove_band_settings AFTER DELETE ON band_styles
       BEGIN DELETE FROM band_settings WHERE room=OLD.room; END`),
+    ...contestSchema
+      .filter(
+        (s) =>
+          !s.includes("forget_votes") ||
+          db
+            .prepare(
+              "SELECT 1 FROM sqlite_master WHERE type='table' AND name='user'",
+            )
+            .bind()
+            .first(),
+      )
+      .map((s) => statement(s)),
     // Only rooms created after this migration receive eight bars.
     statement(
       `CREATE TABLE IF NOT EXISTS eight_bar_rooms(room TEXT PRIMARY KEY)`,
@@ -179,11 +192,13 @@ export async function perform(
   const live = "(done=1 OR until>?)";
   if (action === "history") {
     ensureStyles(db);
+    settle(q, dates(now).voting);
     const r = await q(
-      `SELECT NOT EXISTS(SELECT 1 FROM seen WHERE room=a.room AND uid=a.uid) AS unread,max(b.since) AS updated,
+      `SELECT r.title,r.day,r.place,coalesce(r.place IS NOT NULL AND art.acknowledged=0,0) award,
+      NOT EXISTS(SELECT 1 FROM seen WHERE room=a.room AND uid=a.uid) AS unread,max(b.since) AS updated,
       a.since AS joined,coalesce(style.genre,'Freestyle') AS genre,coalesce(style.bpm,120) AS bpm,
       a.room,a.seat,a.done,a.pool,count(*) AS players,sum(b.done) AS finished
-    FROM seats a JOIN seats b ON a.room=b.room LEFT JOIN band_styles style ON style.room=a.room WHERE a.uid=? AND a.room NOT IN (SELECT room FROM hidden) AND (a.done=1 OR a.until>?) AND (b.done=1 OR b.until>?)
+    FROM seats a JOIN seats b ON a.room=b.room LEFT JOIN band_styles style ON style.room=a.room LEFT JOIN releases r ON r.room=a.room LEFT JOIN artists art ON art.room=a.room AND art.seat=a.seat WHERE a.uid=? AND a.room NOT IN (SELECT room FROM hidden) AND (a.done=1 OR a.until>?) AND (b.done=1 OR b.until>?)
     GROUP BY a.room ORDER BY max(b.since) DESC,a.room`,
       uid,
       now,
@@ -197,6 +212,37 @@ export async function perform(
   )
     throw new Problem("Invalid band address.", 400);
   ensureStyles(db);
+  if (action === "ack") {
+    await q(
+      "UPDATE artists SET acknowledged=1 WHERE room=? AND seat=(SELECT seat FROM seats WHERE uid=? AND room=?) AND EXISTS(SELECT 1 FROM releases WHERE room=? AND place IS NOT NULL)",
+      room,
+      uid,
+      room,
+      room,
+    ).run();
+    return { acknowledged: true };
+  }
+  if (action === "vote") {
+    const day = dates(now).voting;
+    if (typeof b.on !== "boolean") throw new Problem("Choose a vote.", 400);
+    const valid =
+      "EXISTS(SELECT 1 FROM releases WHERE room=? AND day=? AND closed=0 AND room NOT IN (SELECT room FROM hidden) AND NOT EXISTS(SELECT 1 FROM seats WHERE room=? AND uid=?))";
+    const args = [room, day, room, uid];
+    const [check] = db.batch([
+      q("SELECT 1 WHERE " + valid, ...args),
+      q(
+        b.on
+          ? "INSERT OR IGNORE INTO hearts SELECT ?,? WHERE " + valid
+          : "DELETE FROM hearts WHERE room=? AND uid=? AND " + valid,
+        room,
+        uid,
+        ...args,
+      ),
+    ]);
+    if (!check.results.length)
+      throw new Problem("Voting is closed or you played on this song.", 403);
+    return { liked: b.on };
+  }
   if (action === "match") {
     const newRoom = crypto.randomUUID();
     const lease = crypto.randomUUID();
@@ -306,20 +352,54 @@ export async function perform(
         action === "submit",
         q("SELECT 1 FROM eight_bar_rooms WHERE room=?", room).first() ? 8 : 4,
       );
-      const r = await q(
-        "UPDATE seats SET part=?,rev=rev+1,until=?,since=CASE WHEN ? THEN max(?,coalesce((SELECT max(since)+1 FROM seats WHERE room=? AND done=1),0)) ELSE since END,done=?" +
-          guard +
-          " AND rev=?",
-        part,
-        now + lifetime,
-        +(action === "submit"),
-        now,
-        room,
-        +(action === "submit"),
-        ...args,
-        b.rev ?? -1,
-      ).run();
-      if (!r.meta.changes)
+      const clean = (v: unknown, max: number, fallback: string) => {
+        if (v === undefined || v === "") return fallback;
+        if (
+          typeof v !== "string" ||
+          !v.trim() ||
+          v.length > max ||
+          /[\x00-\x1f\x7f@<>\u202a-\u202e\u2066-\u2069]/.test(v)
+        )
+          throw new Problem(
+            "Use a short public name without email addresses or special controls.",
+            400,
+          );
+        return v.trim();
+      };
+      const statements = [
+        q(
+          "UPDATE seats SET part=?,rev=rev+1,until=?,since=CASE WHEN ? THEN max(?,coalesce((SELECT max(since)+1 FROM seats WHERE room=? AND done=1),0)) ELSE since END,done=?" +
+            guard +
+            " AND rev=? RETURNING seat",
+          part,
+          now + lifetime,
+          +(action === "submit"),
+          now,
+          room,
+          +(action === "submit"),
+          ...args,
+          b.rev ?? -1,
+        ),
+      ];
+      if (action === "submit") {
+        statements.push(
+          q(
+            `INSERT INTO artists(room,seat,alias) SELECT ?,?,? WHERE changes()=1 AND EXISTS(SELECT 1 FROM releases WHERE room=?)`,
+            room,
+            seat.seat,
+            clean(b.alias, 28, "Anonymous"),
+            room,
+          ),
+          q(
+            `UPDATE releases SET title=?,day=? WHERE room=? AND day IS NULL AND changes()=1 AND (SELECT count(*) FROM seats WHERE room=? AND done=1)=4`,
+            clean(b.title, 64, "Track " + room.slice(0, 6)),
+            dates(now).date,
+            room,
+            room,
+          ),
+        );
+      }
+      if (!db.batch(statements)[0].results.length)
         throw new Problem("Track changed in another tab. Reopen My bands.");
     }
   } else if (action !== "read") throw new Problem("Unknown request.", 400);
@@ -359,7 +439,20 @@ export async function perform(
     "SELECT genre,bpm FROM band_styles WHERE room=?",
     room,
   ).first<{ genre: string; bpm: number }>();
+  const release = q("SELECT title,day FROM releases WHERE room=?", room).first<{
+    title: string | null;
+    day: string | null;
+  }>();
   return {
+    competition: !!release,
+    title: release?.title,
+    day: release?.day,
+    credits: release?.day
+      ? q(
+          "SELECT seat,alias FROM artists WHERE room=? ORDER BY seat",
+          room,
+        ).all().results
+      : [],
     room,
     bars: q("SELECT 1 FROM eight_bar_rooms WHERE room=?", room).first() ? 8 : 4,
     theme: settings?.theme ?? null,

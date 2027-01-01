@@ -77,6 +77,7 @@ export default function Landing() {
           className="links"
           style={{ flexWrap: "wrap", justifyContent: "flex-end" }}
         >
+          <button onClick={()=>location.assign("/discover")}>Discover</button>
           <button onClick={tour}>How to play</button>
           <button onClick={() => location.assign("/songs")}>My songs</button>
           {member && (

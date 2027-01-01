@@ -6,7 +6,12 @@ import { useStudio, current, initial, type Song } from "../store";
 // This hook owns the server draft and lease. Solo saves never pass through here.
 function partAt(i: number) {
   const t = current().tracks[i];
-  return { notes: t.notes, preset: t.preset, roundRobin: t.roundRobin, linked: t.linked };
+  return {
+    notes: t.notes,
+    preset: t.preset,
+    roundRobin: t.roundRobin,
+    linked: t.linked,
+  };
 }
 function reset(song: Song) {
   useStudio.setState({ song, back: [], forward: [] });
@@ -154,7 +159,10 @@ export function useBandSession(member: string | undefined) {
       busy(false);
     }
   }
-  async function sync(action = "auto") {
+  async function sync(
+    action = "auto",
+    credit?: { title?: string; alias?: string },
+  ) {
     const b = active.current;
     if (!b || inFlight.current) return;
     inFlight.current = true;
@@ -182,6 +190,7 @@ export function useBandSession(member: string | undefined) {
     if (action === "save") statusSet("Saving…");
     try {
       const next = await call(action, {
+        ...credit,
         room: b.room,
         lease: b.lease,
         rev: b.rev,
@@ -307,10 +316,13 @@ export function useBandSession(member: string | undefined) {
       extending(false);
     }
   }
-  async function control(action: string) {
+  async function control(
+    action: string,
+    credit?: { title?: string; alias?: string },
+  ) {
     busy(true);
     while (inFlight.current) await new Promise((r) => setTimeout(r, 60));
-    if (active.current) await sync(action);
+    if (active.current) await sync(action, credit);
     else busy(false);
   }
   return {

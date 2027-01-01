@@ -35,6 +35,25 @@ export function useInbox() {
         const items = (await call("history")).history;
         if (!alive) return;
         list(items);
+        for (const item of items.filter((x) => x.award)) {
+          const key = "album:" + item.room;
+          if (lastNotified.current.has(key)) continue;
+          lastNotified.current.add(key);
+          const body =
+            item.title + " made the daily album at #" + item.place + "!";
+          flash(body);
+          if (
+            document.hidden &&
+            "Notification" in window &&
+            Notification.permission === "granted"
+          ) {
+            const note = new Notification("StrangerSounds", { body, tag: key });
+            note.onclick = () => {
+              window.focus();
+              location.assign("/discover?day=" + item.day + "#" + item.room);
+            };
+          }
+        }
         for (const item of items.filter((x) => x.finished === 4 && x.unread)) {
           if (lastNotified.current.has(item.room)) continue;
           lastNotified.current.add(item.room);

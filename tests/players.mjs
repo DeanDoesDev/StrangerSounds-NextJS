@@ -53,7 +53,19 @@ for (let i = 0; i < 4; i++) {
   const f = { room, rev: g.rev, lease: g.lease, part };
   await api(i, "save", f);
   if (i > 0) assert.equal((await api(0, "read", { room })).parts.length, 1);
-  const locked = await api(i, "submit", { ...f, rev: 1 });
+  const locked = await api(i, "submit", { ...f, rev: 1, alias:"Artist "+i, title:"Night "+i });
+  const feed=await (await fetch(url+"/api/discover?day=today")).json()
+  assert.equal(feed.tracks.length,i===3?1:0)
+  if(i===3){
+   assert.equal(feed.tracks[0].title,"Night 3")
+   assert.equal(feed.tracks[0].credits.length,4)
+   assert(!JSON.stringify(feed).includes("@example.com"))
+   assert(!JSON.stringify(feed).includes(g.lease))
+   await api(i,"vote",{room,on:true},403)
+   await api(9,"vote",{room,on:true},401)
+   const preview=await (await fetch(url+"/api/discover?room="+room)).json()
+   assert.equal(preview.parts.length,4)
+  }
   assert.equal(locked.finished, i + 1);
 }
 assert.equal((await api(0, "history")).history[0].unread, 1);
@@ -129,6 +141,8 @@ await adm("resolve", room, { reporter: owner });
 assert.ok((await adm("overview")).reports[0].reviewed);
 await adm("reopen", room, { reporter: owner });
 await adm("hide", room);
+assert.equal((await fetch(url+"/api/discover?room="+room)).status,404)
+assert.equal((await (await fetch(url+"/api/discover?day=today")).json()).tracks.length,0)
 await api(2, "read", { room }, 404);
 await adm("restore", room);
 await adm("rename", target.id, { name: "Updated" });

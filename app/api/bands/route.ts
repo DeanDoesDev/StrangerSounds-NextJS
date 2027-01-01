@@ -66,6 +66,7 @@ export async function POST(request: Request) {
       prepareRecovery();
       pruneRecovery();
     }
+    if (b.action === "vote") quota(uid,"vote",40);
     if (b.action === "submit") quota(uid, "submit", 6);
     if (
       typeof b.room === "string" &&
@@ -99,7 +100,7 @@ export async function POST(request: Request) {
       quota(uid, "report", 4);
       if (
         !Number.isInteger(b.seat) ||
-        !["Spam", "Disruptive audio", "Rights concern"].includes(b.reason) ||
+        !["Spam", "Inappropriate title or credit", "Disruptive audio", "Rights concern"].includes(b.reason) ||
         typeof b.room !== "string"
       )
         throw new Problem("Choose a track and reason.", 400);

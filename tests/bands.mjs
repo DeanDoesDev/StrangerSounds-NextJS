@@ -135,3 +135,49 @@ for (let i = 0; i < 90; i++) insert.run("test" + i, now + i);
 assert.equal((await call(101, "history")).history.length, 90);
 assert.equal((await call(99, "history")).history.length, 0);
 console.log("Passed full history, account separation and four-bar transport.");
+
+import { catalog } from "../lib/contest.mjs";
+const query=(s,...args)=>db.prepare(s).bind(...args);
+const browse=(day)=>catalog(query,"99",day,now);
+assert.equal(browse("today").tracks.length,1);
+assert.equal(browse("today").tracks[0].credits.length,4);
+const rooms=[room];
+for(let j=1;j<=11;j++){
+ for(let k=0;k<4;k++){
+ const player=200+j*4+k;
+ const turn=await call(player,"match");
+ if(!k)rooms.push(turn.room);
+ if(k===3)await assert.rejects(call(player,"submit",{...data(turn),title:"a".repeat(65)}));
+ const locked=await call(player,"submit",{...data(turn),alias:"Player "+k,title:"Track "+j+" take "+k});
+ assert.equal(locked.title,k===3?"Track "+j+" take 3":null)
+ }
+}
+const vote=(uid,room,on=true)=>call(uid,"vote",{room,on});
+await assert.rejects(vote(99,room));
+now=daily(now).until;
+assert.equal(browse().tracks.length,12);
+await assert.rejects(vote(1,room));
+await vote(99,room);await vote(99,room);
+assert.equal(browse().tracks.find(x=>x.room===room).liked,1);
+await vote(99,room,false);
+assert.equal(browse().tracks.find(x=>x.room===room).liked,0);
+for(let i=0;i<12;i++)for(let v=0;v<12-i;v++)await vote(500+v,rooms[i]);
+sql.prepare("INSERT INTO hidden VALUES(?,?)").run(rooms[1],now);
+await assert.rejects(vote(99,rooms[1]));
+now=daily(now).until;
+await assert.rejects(vote(99,room));
+const winner=(await call(1,"history")).history[0];
+assert.equal(winner.place,1);assert.equal(winner.award,1);
+await call(99,"ack",{room});
+assert.equal((await call(1,"history")).history[0].award,1);
+await call(1,"ack",{room});
+assert.equal((await call(1,"history")).history[0].award,0);
+assert.equal((await call(2,"history")).history[0].award,1);
+const album=browse("album");
+assert.equal(album.tracks.length,10);
+assert.deepEqual(album.tracks.map(t=>t.score),[12,10,9,8,7,6,5,4,3,2]);
+assert.equal(album.tracks[1].credits.length,4);
+sql.prepare("DELETE FROM hidden WHERE room=?").run(rooms[1]);
+now+=86400000*4;
+assert.deepEqual(browse(album.selected).tracks,album.tracks);
+console.log("Release privacy, credits, voting window, album snapshot, moderation and notices passed.");

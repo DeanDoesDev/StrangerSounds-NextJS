@@ -1,4 +1,5 @@
 "use client";
+import {AlbumNotices} from "../shared/AlbumNotices";
 import { DailyTheme } from "../shared/DailyTheme";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -215,6 +216,7 @@ export default function Dashboard({
           <a href="/dashboard" aria-current="page">
             Dashboard
           </a>
+          <a href="/discover">Discover</a><a href="/discover?day=album">Albums</a>
           <a href="/bands">My bands {unread > 0 && <b>{unread}</b>}</a>
           <a href="/songs">My songs</a>
         </div>
@@ -235,7 +237,7 @@ export default function Dashboard({
           How to play <ArrowUpRight />
         </a>
       </div>
-      <DailyTheme />
+      <DailyTheme /><AlbumNotices items={history}/>
         <div className="hubGrid">
         <button className="hubCard" onClick={join} disabled={joining}>
           <InstrumentArt record />
@@ -283,7 +285,7 @@ export default function Dashboard({
           {latest ? (
             <a className="hubPanel hubBand" href={songURL(latest.room)}>
               <div className="hubBetween">
-                <strong>{latest.genre}</strong>
+                <strong>{latest.title||latest.genre}</strong>
                 <b>
                   {latest.finished === 4
                     ? "Complete"

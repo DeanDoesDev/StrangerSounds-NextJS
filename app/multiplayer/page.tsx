@@ -35,6 +35,8 @@ export default function Multiplayer() {
   } = useBandSession(member);
   const [flag, flagging] = useState(false),
     [copied, notify] = useState(false);
+  const [alias, setAlias] = useState(""),
+    [title, setTitle] = useState("");
   const [link, setLink] = useState("");
   const hasNotes = useStudio(
     (state) => !!band && !!state.song.tracks[band.mine]?.notes.length,
@@ -52,12 +54,20 @@ export default function Multiplayer() {
         <strong>
           <Radio />
           {band.finished === 4
-            ? "Song complete"
+            ? band.title || "Song complete"
             : band.locked
               ? "Song in progress"
               : "Turn " + (band.finished + 1) + " of 4"}{" "}
           · {band.room.slice(0, 6)}
         </strong>
+        {band.title && band.day && (
+          <a
+            style={{ color: "var(--gold)" }}
+            href={"/discover?day=" + band.day + "#" + band.room}
+          >
+            Discover ↗
+          </a>
+        )}
         <GenreGuide band={band} selected={idx} pause={pause} />
         {seconds !== null && seconds > 120 && !band.locked && (
           <button
@@ -81,6 +91,8 @@ export default function Multiplayer() {
                 onClick={() => select(i)}
               >
                 {p?.done ? <Check /> : p ? "●" : "○"} {name}
+                {band.credits?.find((c) => c.seat === i)?.alias &&
+                  " · " + band.credits.find((c) => c.seat === i)?.alias}
                 {band.mine === i ? " (you)" : ""}
               </button>
             );
@@ -119,7 +131,11 @@ export default function Multiplayer() {
             <button
               className="gold"
               disabled={loading || !hasNotes}
-              onClick={() => ask("submit")}
+              onClick={() => {
+                setTitle("");
+                setAlias("");
+                ask("submit");
+              }}
             >
               Submit {names[band.mine]}
             </button>
@@ -164,7 +180,9 @@ export default function Multiplayer() {
           {confirm === "discard"
             ? "Exit without syncing?"
             : confirm === "submit"
-              ? "Lock your track?"
+              ? band?.competition && band.finished === 3
+                ? "Name your song"
+                : "Lock your track?"
               : "Release your seat?"}
         </h2>
         <p>
@@ -174,10 +192,58 @@ export default function Multiplayer() {
               ? "You can’t edit your part after submission. Come back to My bands to hear the finished song."
               : "Your draft will be removed and another player can take your instrument."}
         </p>
+        {confirm === "submit" && band?.competition && (
+          <div className="publicCredit">
+            <p>
+              The finished song and credits will be public on Discover. Voting
+              opens the next day at midnight in Vancouver.
+            </p>
+            {band.finished === 3 && (
+              <label>
+                Song title
+                <input
+                  autoFocus
+                  required
+                  placeholder="Name your song"
+                  maxLength={64}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                />
+              </label>
+            )}
+            <label>
+              Public artist name (optional)
+              <input
+                placeholder="Anonymous"
+                maxLength={28}
+                value={alias}
+                onChange={(e) => setAlias(e.target.value)}
+              />
+            </label>
+          </div>
+        )}
         <button
           className="gold"
-          disabled={loading}
-          onClick={() => (confirm === "discard" ? exit() : control(confirm))}
+          disabled={
+            loading ||
+            (confirm === "submit" &&
+              band?.competition &&
+              band.finished === 3 &&
+              !title.trim())
+          }
+          onClick={() =>
+            confirm === "discard"
+              ? exit()
+              : control(
+                  confirm,
+                  confirm === "submit"
+                    ? {
+                        alias: alias.trim(),
+                        title: band?.finished === 3 ? title.trim() : undefined,
+                      }
+                    : undefined,
+                )
+          }
         >
           {confirm === "discard"
             ? "Discard unsaved edits"
@@ -245,10 +311,7 @@ export default function Multiplayer() {
               </button>
             </>
           )}
-          <button
-            disabled={loading}
-            onClick={() => location.assign("/bands")}
-          >
+          <button disabled={loading} onClick={() => location.assign("/bands")}>
             My bands
           </button>
           <button disabled={loading} onClick={() => location.assign("/")}>

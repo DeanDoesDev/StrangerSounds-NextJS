@@ -55,6 +55,7 @@ export function Report({
             </select>
             <select className="reportselect" name="reason" aria-label="Reason">
               <option>Spam</option>
+              <option>Inappropriate title or credit</option>
               <option>Disruptive audio</option>
               <option>Rights concern</option>
             </select>

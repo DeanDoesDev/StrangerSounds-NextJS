@@ -9,6 +9,10 @@ type Part = {
 };
 export class TurnExpired extends Error {}
 export type Band = {
+  competition: boolean;
+  title?: string;
+  day?: string;
+  credits: { seat: number; alias: string }[];
   theme: string | null;
   sounds: number[] | null;
   expiresAt: number | null;
@@ -29,6 +33,10 @@ export type Band = {
   finished: number;
 };
 export type Item = {
+  title?: string;
+  day?: string;
+  place?: number;
+  award?: number;
   updated: number;
   joined: number;
   genre: string;

@@ -1,4 +1,5 @@
 "use client";
+import {AlbumNotices} from "../shared/AlbumNotices";
 import { useState, useEffect } from "react";
 import {
   ArrowLeft,
@@ -111,7 +112,7 @@ export default function Bands() {
   const visible = items.filter(
     (h) =>
       (!filter || group(h) === filter) &&
-      (names[h.seat] + " " + h.room.slice(0, 8))
+      ((h.title||"")+" "+names[h.seat] + " " + h.room.slice(0, 8))
         .toLowerCase()
         .includes(text.trim().replace(/^#/, "").toLowerCase()),
   );
@@ -141,7 +142,7 @@ export default function Bands() {
         <a href="/">
           <ArrowLeft size={16} /> Home
         </a>
-      </nav>
+      <a href="/discover">Discover</a></nav><AlbumNotices items={items}/>
       <div className="collectionHeading">
         <div>
           <h1>My bands</h1>
@@ -269,7 +270,7 @@ export default function Bands() {
                   <Icon />
                 </span>
                 <div>
-                  <strong>Band #{h.room.slice(0, 8)}</strong>
+                  <strong style={{overflowWrap:"anywhere"}}>{h.title||"Band #"+h.room.slice(0,8)} {h.place?" · Album #"+h.place:""}</strong>
                   <small style={{ color: colour }}>
                     {names[h.seat]} · {new Date(h.updated).toLocaleDateString()}
                   </small>

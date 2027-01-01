@@ -187,8 +187,9 @@ export default function GenreGuide({
                 </strong>
               )}
               {band.theme && (
-                <div className="songPrompt">
-                  Song theme · <strong>{band.theme}</strong>
+                <div className="songPrompt" style={{ textAlign: "center" }}>
+                  Song theme
+                  <strong style={{ display: "block" }}>{band.theme}</strong>
                 </div>
               )}
               <div className="genreMeta">

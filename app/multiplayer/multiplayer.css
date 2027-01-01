@@ -5,3 +5,35 @@
   padding: 18px;
   background: radial-gradient(ellipse at top, #25212a, transparent 75%);
 }
+
+.publicCredit label {
+  display: block;
+  text-align: left;
+  margin: 12px 0;
+  color: #ccc;
+}
+.publicCredit input {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #43434b;
+  border-radius: 9px;
+  background: #101114;
+  color: white;
+  margin: 5px 0;
+}
+.lobby:has(.publicCredit) {
+  max-height: 95svh;
+  overflow: auto;
+}
+.genreDialog .songPrompt {
+  text-align: center;
+}
+.genreDialog .songPrompt strong {
+  display: block;
+}
+.bandbar .seats button,
+.bandbar strong {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
