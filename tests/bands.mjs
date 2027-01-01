@@ -205,3 +205,28 @@ await assert.rejects(call(1090,"read",{room:privateRoom}));
 assert.equal(sql.prepare("SELECT * FROM releases WHERE room=?").get(privateRoom),undefined);
 assert(!browse("today").tracks.some(t=>t.room===privateRoom));
 console.log("Private invites, sequential turns, mix and note velocity passed");
+
+await call(99,"favorite",{room,on:true});
+await call(99,"favorite",{room,on:true});
+assert.equal(sql.prepare("SELECT count(*) n FROM favorites").get().n,1);
+await assert.rejects(call(1,"applaud",{room,seat:a.mine,kind:0}));
+await call(99,"applaud",{room,seat:a.mine,kind:1});
+await assert.rejects(call(99,"reunite",{room}));
+await assert.rejects(call(99,"favorite",{room:privateRoom,on:true}));
+for(const id of [1,2,4]) await call(id,"reunite",{room});
+const reunion=await call(5,"reunite",{room});
+assert(reunion.invite);
+await assert.rejects(call(999,"invite",{token:reunion.invite}));
+for(const id of [2000,2001,2002]){
+ const turn=await call(id,"match");
+ if(id>2000)assert.equal(turn.hint,1);
+ await call(id,"submit",{...data(turn),hint:1});
+}
+const rescue=await call(2010,"match",{rescue:true});
+assert.equal(rescue.finished,3);
+const take=data(rescue);
+take.part.swing=42;
+take.part.notes[0].lag=3;
+const result=await call(2010,"submit",take);
+assert.equal(result.parts.find(p=>p.seat===rescue.mine).swing,42);
+console.log("Favorites, reactions, reunions, rescue turns, hints and swing passed.");

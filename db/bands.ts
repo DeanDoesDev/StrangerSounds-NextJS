@@ -1,4 +1,5 @@
 import { defaultSounds } from "../lib/genreSounds.mjs";
+import { tables, messages, reactions } from "../lib/community.mjs";
 import { contestSchema, dates, settle } from "../lib/contest.mjs";
 import { themeAt } from "../lib/themes.mjs";
 import { validSound } from "../lib/drumKits.mjs";
@@ -77,7 +78,7 @@ export function ensureStyles(db: Database) {
       room TEXT PRIMARY KEY, theme TEXT NOT NULL, sounds TEXT NOT NULL CHECK(json_valid(sounds)))`),
     statement(`CREATE TRIGGER IF NOT EXISTS remove_band_settings AFTER DELETE ON band_styles
       BEGIN DELETE FROM band_settings WHERE room=OLD.room; END`),
-    ...contestSchema
+    ...[...contestSchema, ...tables]
       .filter(
         (s) =>
           !s.includes("forget_votes") ||
@@ -137,7 +138,12 @@ export function validate(raw: any, seat: number, final: boolean, bars: number) {
   )
     bad();
   if (final && !raw.notes.length) throw new Problem("Add a note first.", 400);
-  const fx = { volume: raw.volume, reverb: raw.reverb, delay: raw.delay };
+  const fx = {
+    swing: raw.swing,
+    volume: raw.volume,
+    reverb: raw.reverb,
+    delay: raw.delay,
+  };
   if (
     Object.values(fx).some(
       (v) => v !== undefined && (!Number.isFinite(v) || v < 0 || v > 100),
@@ -168,7 +174,12 @@ export function validate(raw: any, seat: number, final: boolean, bars: number) {
       (!Number.isInteger(n.velocity) || n.velocity < 1 || n.velocity > 100)
     )
       bad();
-    return { pitch, step, length, velocity: n.velocity };
+    if (
+      n.lag !== undefined &&
+      (!Number.isInteger(n.lag) || n.lag < 0 || n.lag > 24)
+    )
+      bad();
+    return { pitch, step, length, lag: n.lag, velocity: n.velocity };
   });
   const linked = bars === 8 && raw.linked === true;
   if (linked) {
@@ -193,6 +204,7 @@ export function validate(raw: any, seat: number, final: boolean, bars: number) {
     ...(bars === 8 ? { linked: false } : {}),
   });
 }
+const reunionKey = Symbol();
 export async function perform(
   db: typeof import("../lib/db").db,
   uid: string,
@@ -212,6 +224,17 @@ export async function perform(
     ).first<{ room: string }>();
     if (!match) throw new Problem("This invitation is no longer active.", 404);
     room = match.room;
+    if (
+      q(
+        "SELECT 1 FROM reunions WHERE newroom=? AND NOT EXISTS(SELECT 1 FROM seats WHERE room=original AND uid=?)",
+        room,
+        uid,
+      ).first()
+    )
+      throw new Problem(
+        "Only the original musicians can join this reunion.",
+        403,
+      );
     db.batch([
       q("DELETE FROM seats WHERE room=? AND done=0 AND until<=?", room, now),
       q(
@@ -260,6 +283,80 @@ export async function perform(
   )
     throw new Problem("Invalid band address.", 400);
   ensureStyles(db);
+  if (["favorite", "applaud", "reunite"].includes(action)) {
+    if (
+      !q(
+        "SELECT 1 FROM releases WHERE room=? AND day IS NOT NULL AND room NOT IN (SELECT room FROM hidden)",
+        room,
+      ).first()
+    )
+      throw new Problem("Song unavailable.", 404);
+    if (action === "favorite") {
+      q(
+        b.on === true
+          ? "INSERT OR IGNORE INTO favorites VALUES(?,?,?)"
+          : "DELETE FROM favorites WHERE uid=? AND room=?",
+        uid,
+        room,
+        ...(b.on === true ? [now] : []),
+      ).run();
+    } else if (action === "applaud") {
+      if (
+        !Number.isInteger(b.seat) ||
+        b.seat < 0 ||
+        b.seat > 3 ||
+        !Number.isInteger(b.kind) ||
+        b.kind < -1 ||
+        b.kind >= reactions.length ||
+        q(
+          "SELECT 1 FROM seats WHERE room=? AND uid=? AND seat=?",
+          room,
+          uid,
+          b.seat,
+        ).first()
+      )
+        throw new Problem("Choose another musician’s contribution.", 400);
+      if (b.kind === -1)
+        q(
+          "DELETE FROM applause WHERE room=? AND uid=? AND seat=?",
+          room,
+          uid,
+          b.seat,
+        ).run();
+      else
+        q(
+          "INSERT OR REPLACE INTO applause VALUES(?,?,?,?)",
+          uid,
+          room,
+          b.seat,
+          b.kind,
+        ).run();
+    } else {
+      if (
+        !q(
+          "SELECT 1 FROM seats WHERE room=? AND uid=? AND done=1",
+          room,
+          uid,
+        ).first()
+      )
+        throw new Problem("Members only.", 403);
+      q("INSERT OR IGNORE INTO encore VALUES(?,?)", room, uid).run();
+      if (
+        q("SELECT count(*) n FROM encore WHERE room=?", room).first<{
+          n: number;
+        }>()?.n === 4 &&
+        !q("SELECT 1 FROM reunions WHERE original=?", room).first()
+      ) {
+        return perform(
+          db,
+          uid,
+          { action: "private", original: room, proof: reunionKey },
+          now,
+        );
+      }
+    }
+    return { saved: true };
+  }
   if (action === "ack") {
     await q(
       "UPDATE artists SET acknowledged=1 WHERE room=? AND seat=(SELECT seat FROM seats WHERE uid=? AND room=?) AND EXISTS(SELECT 1 FROM releases WHERE room=? AND place IS NOT NULL)",
@@ -302,18 +399,19 @@ export async function perform(
       q(
         `WITH target(id) AS (
         SELECT coalesce((SELECT room FROM seats WHERE ?=0 AND pool=1 AND room<>? AND room NOT IN (SELECT room FROM hidden) GROUP BY room
-          HAVING count(*)<4 AND min(done)=1 AND max(uid=?)=0
-          ORDER BY count(*) DESC,min(since),room LIMIT 1),?)
+          HAVING count(*)<4 AND (?=0 OR count(*)=3) AND min(done)=1 AND max(uid=?)=0
+          ORDER BY count(*) DESC,max(since),room LIMIT 1),?)
         ), roles(n) AS (VALUES(0),(1),(2),(3))
         INSERT INTO seats(room,seat,uid,pool,since,until,lease,part)
         SELECT id,n,?,?,?, ?,?,json_object('notes',json_array(),'preset',CASE WHEN n=0 THEN 3 ELSE 0 END) FROM target CROSS JOIN roles
-        WHERE NOT EXISTS (SELECT 1 FROM seats WHERE room=id AND (done=0 OR seat=n))
+        WHERE id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM seats WHERE room=id AND (done=0 OR seat=n))
         AND (?=1 OR NOT EXISTS (SELECT 1 FROM seats WHERE uid=? AND done=0 AND pool=1))
         ORDER BY random() LIMIT 1`,
         +priv,
         typeof b.excludeRoom === "string" ? b.excludeRoom : "",
+        +(b.rescue === true),
         uid,
-        newRoom,
+        b.rescue === true && !priv ? null : newRoom,
         uid,
         +!priv,
         now,
@@ -355,6 +453,17 @@ export async function perform(
          FROM band_settings settings WHERE seats.room=settings.room AND seats.lease=?`,
         lease,
       ),
+      ...(b.rescue === true && !priv
+        ? [
+            q(
+              "INSERT OR REPLACE INTO saves23 SELECT room,seat,lease FROM seats WHERE lease=?",
+              lease,
+            ),
+          ]
+        : []),
+      ...(b.proof === reunionKey
+        ? [q("INSERT INTO reunions VALUES(?,?)", b.original, newRoom)]
+        : []),
       ...(priv
         ? [
             q("DELETE FROM releases WHERE room=?", newRoom),
@@ -373,7 +482,12 @@ export async function perform(
           ]),
     ]);
     room = result[result.length - 1].results[0]?.room;
-    if (!room) throw new Problem("No turn available. Try again.");
+    if (!room)
+      throw new Problem(
+        b.rescue
+          ? "No open final turns right now."
+          : "No turn available. Try again.",
+      );
   } else if (["save", "submit", "leave", "renew"].includes(action)) {
     const seat = await q(
       "SELECT * FROM seats WHERE room=? AND uid=?",
@@ -506,6 +620,17 @@ export async function perform(
             );
         }
       }
+      if (action === "submit" && Number.isInteger(b.hint) && messages[b.hint])
+        statements.push(
+          q(
+            "INSERT OR REPLACE INTO directions SELECT room,seat,? FROM seats WHERE room=? AND seat=? AND lease=? AND rev=? AND done=1",
+            b.hint,
+            room,
+            seat.seat,
+            b.lease,
+            Number(b.rev) + 1,
+          ),
+        );
       if (!db.batch(statements)[0].results.length)
         throw new Problem("Track changed in another tab. Reopen My bands.");
     }
@@ -556,6 +681,13 @@ export async function perform(
         ? q("SELECT token FROM invites WHERE room=?", room).first<{
             token: string;
           }>()?.token
+        : undefined,
+    hint:
+      mine && !mine.done
+        ? q(
+            "SELECT d.hint FROM seats s LEFT JOIN directions d USING(room,seat) WHERE s.room=? AND s.done=1 ORDER BY s.since DESC LIMIT 1",
+            room,
+          ).first<{ hint: number }>()?.hint
         : undefined,
     competition: !!release,
     title: release

@@ -34,6 +34,7 @@ export const presets = [
   leadNames,
 ];
 export type Note = {
+  lag?: number;
   velocity?: number;
   step: number;
   pitch: number;
@@ -47,6 +48,7 @@ export type Song = {
     notes: Note[];
     preset: number;
     roundRobin?: boolean;
+    swing?: number;
     reverb?: number;
     delay?: number;
     volume: number;

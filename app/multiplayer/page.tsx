@@ -1,4 +1,5 @@
 "use client";
+import { messages } from "../../lib/community.mjs";
 import { useState, useEffect } from "react";
 import { Link2, ArrowLeft, Check, Radio, X, Shuffle } from "lucide-react";
 import { TurnNotice, clock } from "./TurnNotice";
@@ -49,6 +50,7 @@ export default function Multiplayer() {
     window.addEventListener("focus", refresh);
     return () => window.removeEventListener("focus", refresh);
   }, [member]);
+  const [hint, setHint] = useState(0);
   const [alias, setAlias] = useState(""),
     [title, setTitle] = useState("");
   const [link, setLink] = useState("");
@@ -81,6 +83,14 @@ export default function Multiplayer() {
           >
             Discover ↗
           </a>
+        )}
+        {!!band.hint && !band.locked && (
+          <span style={{ color: "var(--gold)" }}>
+            Previous player · {messages[band.hint]}
+          </span>
+        )}
+        {band.locked && band.finished < 4 && (
+          <span>Your part is locked. Check My bands for the reveal.</span>
         )}
         <GenreGuide band={band} selected={idx} pause={pause} />
         {seconds !== null && seconds > 120 && !band.locked && (
@@ -246,6 +256,27 @@ export default function Multiplayer() {
                 opens the next day at midnight in Vancouver.
               </p>
             )}
+            {band.finished < 3 && (
+              <label>
+                Message for the next player
+                <select
+                  value={hint}
+                  onChange={(e) => setHint(+e.target.value)}
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    background: "#17181c",
+                    padding: 10,
+                  }}
+                >
+                  {messages.map((m, i) => (
+                    <option value={i} key={i}>
+                      {m || "No message"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {band.finished === 3 && (
               <label>
                 Song title
@@ -306,6 +337,7 @@ export default function Multiplayer() {
                   confirm === "submit"
                     ? {
                         alias: alias.trim(),
+                        hint,
                         credit: !!band?.competition && credit,
                         title: band?.finished === 3 ? title.trim() : undefined,
                       }

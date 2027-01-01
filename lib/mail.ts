@@ -51,3 +51,34 @@ export async function announce(room: string, author: string) {
     }
   }
 }
+
+export async function albumMail() {
+  if (!mailEnabled) return;
+  const rows = sql
+    .prepare(
+      `SELECT s.uid,r.room,r.day,r.place,u.email FROM releases r JOIN seats s USING(room) JOIN user u ON u.id=s.uid JOIN prize_opt p ON p.uid=s.uid WHERE u.emailVerified=1 AND r.place IS NOT NULL AND r.room NOT IN (SELECT room FROM hidden) AND s.uid NOT IN(SELECT uid FROM blocks) AND NOT EXISTS(SELECT 1 FROM prize_mail m WHERE m.uid=s.uid AND m.room=r.room) ORDER BY r.day DESC LIMIT 10`,
+    )
+    .all();
+  for (const r of rows) {
+    const uid = String(r.uid),
+      room = String(r.room);
+    if (
+      !sql
+        .prepare("INSERT OR IGNORE INTO prize_mail VALUES(?,?)")
+        .run(uid, room).changes
+    )
+      continue;
+    try {
+      await send(
+        String(r.email),
+        "Your song made the StrangerSounds album!",
+        `Your band placed #${r.place}. Listen at ${new URL(process.env.BETTER_AUTH_URL!).origin}/listen?id=${room}\nTurn off album alerts in My bands.`,
+        "album-" + uid + "-" + room,
+      );
+    } catch {
+      sql
+        .prepare("DELETE FROM prize_mail WHERE uid=? AND room=?")
+        .run(uid, room);
+    }
+  }
+}

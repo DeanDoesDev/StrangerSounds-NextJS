@@ -5,7 +5,11 @@ import { renderWav } from "../audio";
 import { share } from "./share";
 import { Play, Square, Download, Video, Share2 } from "lucide-react";
 import "./show.css";
+import "./community.css";
 export type Release = {
+  order?: number[];
+  voting?: boolean;
+  liked?: boolean;
   title: string;
   theme: string;
   genre: string;
@@ -15,11 +19,45 @@ export type Release = {
   day?: string;
   room?: string;
 };
+function staged(r: Release) {
+  const length = r.song.bars * 16;
+  return {
+    ...r,
+    song: {
+      ...r.song,
+      bars: r.song.bars + 8,
+      tracks: r.song.tracks.map((t, i) => {
+        const first = (r.order?.indexOf(i) ?? i) * 32;
+        const intro = Array.from({ length: 128 }, (_, step) => step).flatMap(
+          (step) =>
+            step < first
+              ? []
+              : t.notes
+                  .filter((n) => n.step === step % length)
+                  .map((n) => ({
+                    ...n,
+                    step,
+                    length: Math.min(n.length, 128 - step),
+                  })),
+        );
+        return {
+          ...t,
+          notes: [
+            ...intro,
+            ...t.notes.map((n) => ({ ...n, step: n.step + 128 })),
+          ],
+        };
+      }),
+    },
+  };
+}
 function draw(
   canvas: HTMLCanvasElement,
   r: Release,
   time: number,
   cover = false,
+  style = "Piano roll",
+  caption = "",
 ) {
   const c = canvas.getContext("2d")!,
     s = r.song;
@@ -74,7 +112,15 @@ function draw(
     32,
     colors[0],
   );
-  const words = Array.from(r.title);
+  const reveal = style === "Band reveal" && step < 128;
+  const count = Math.floor(step / 32) + 1;
+  const words = Array.from(
+    caption && time < 2.4
+      ? caption
+      : reveal
+        ? "Layer " + count + " · " + names[r.order?.[count - 1] ?? count - 1]
+        : r.title,
+  );
   let split = words.length;
   if (split > 20) {
     split = Math.ceil(split / 2);
@@ -85,7 +131,13 @@ function draw(
   if (split < words.length)
     text(words.slice(split).join("").trim(), 70, top + 187, 82);
   text(
-    [r.theme, s.bpm + " BPM", s.bars + " bars"].filter(Boolean).join("   ·   "),
+    [
+      r.theme,
+      s.bpm + " BPM",
+      (style === "Band reveal" ? s.bars - 8 : s.bars) + " bars",
+    ]
+      .filter(Boolean)
+      .join("   ·   "),
     75,
     top + 246,
     35,
@@ -96,6 +148,10 @@ function draw(
     const y = start + i * (cover ? 158 : 289),
       tone = colors[i],
       artist = r.credits.find((x) => x.seat === i)?.alias || "Anonymous";
+    if (reveal && (r.order?.indexOf(i) ?? i) >= count) {
+      text(names[i] + "   /   Up next", 90, y + 52, 32, "#958ba8");
+      return;
+    }
     const notes = tr.notes.filter(
       (n) => cover || (n.step < (bar + 1) * 16 && n.step + n.length > bar * 16),
     );
@@ -118,19 +174,70 @@ function draw(
         "#c9c6d4",
         245,
       );
+    if (!cover && style === "Vinyl") {
+      c.save();
+      c.translate(197, y + 155);
+      c.rotate(time * 2);
+      for (let j = 0; j < 9; j++) {
+        c.beginPath();
+        c.arc(0, 0, 92 - j * 7, 0, 7);
+        c.fillStyle = j % 2 ? "#292734" : "#0f0e13";
+        c.fill();
+      }
+      c.beginPath();
+      c.arc(0, 0, live ? 39 : 31, 0, 7);
+      c.fillStyle = tone;
+      c.fill();
+      rect(-6, -24, 12, 19, 4, "#181821");
+      c.restore();
+      for (const n of notes)
+        rect(
+          342 + Math.max(0, n.step - bar * 16) * 38,
+          y + 205 - (pitches.indexOf(n.pitch) % 6) * 22,
+          Math.min(16, n.length) * 37,
+          15,
+          5,
+          tone,
+        );
+      rect(342 + pos * 38, y + 77, 6, 155, 3, "#fff");
+      return;
+    }
+    if (!cover && style === "Falling notes") {
+      const width = 884 / Math.max(8, pitches.length);
+      for (let j = 0; j < Math.max(8, pitches.length); j++)
+        rect(92 + j * width, y + 204, width - 4, 39, 4, "#ebebf3");
+      for (const n of tr.notes) {
+        if (n.step + n.length < step || n.step > step + 8) continue;
+        const x = 92 + pitches.indexOf(n.pitch) * width,
+          dy = y + 204 - (n.step - step) * 16;
+        const start = Math.max(y + 68, dy - n.length * 16);
+        rect(
+          x,
+          start,
+          width - 4,
+          Math.max(1, Math.min(y + 204, dy) - start),
+          4,
+          tone,
+        );
+        if (n.step <= step && n.step + n.length > step)
+          rect(x, y + 204, width - 4, 39, 4, tone);
+      }
+      return;
+    }
     const x = 92,
       w = 888,
       h = cover ? 57 : 167,
       grid = y + 73;
-    for (let k = 0; k < 16; k++)
-      rect(
-        x + (w * k) / 16,
-        grid,
-        w / 16 - 4,
-        h,
-        6,
-        k % 4 ? "#ffffff08" : "#ffffff13",
-      );
+    if (style !== "Minimal")
+      for (let k = 0; k < 16; k++)
+        rect(
+          x + (w * k) / 16,
+          grid,
+          w / 16 - 4,
+          h,
+          6,
+          k % 4 ? "#ffffff08" : "#ffffff13",
+        );
     const dh = h / Math.max(5, pitches.length),
       factor = w / (cover ? end : 16);
     for (const n of notes) {
@@ -139,6 +246,10 @@ function draw(
           cover ? end : 16,
           n.step + n.length - (cover ? 0 : bar * 16),
         );
+      if (style === "Neon") {
+        c.shadowBlur = 24;
+        c.shadowColor = tone;
+      }
       const active = !cover && n.step <= step && step < n.step + n.length;
       const yy =
         grid +
@@ -154,11 +265,22 @@ function draw(
         active ? "#fff" : tone,
       );
       c.globalAlpha = 1;
+      c.shadowBlur = 0;
     }
     if (!cover) rect(x + (w * pos) / 16, grid - 5, 5, h + 10, 2, "white");
   });
   if (!cover) {
-    text("BAR  " + (bar + 1) + " / " + s.bars, 74, 1685, 32);
+    text(
+      reveal
+        ? "INTRO  " + (bar + 1) + " / 8"
+        : "BAR  " +
+            (bar + 1 - (style === "Band reveal" ? 8 : 0)) +
+            " / " +
+            (s.bars - (style === "Band reveal" ? 8 : 0)),
+      74,
+      1685,
+      32,
+    );
     text("BEAT  " + (1 + Math.floor(pos / 4)), 818, 1685, 32, colors[0]);
     rect(74, 1715, 930, 11, 6, "#463f52");
     rect(74, 1715, (930 * step) / end, 11, 6, colors[0]);
@@ -175,6 +297,15 @@ export default function Reel({ release: r }: { release: Release }) {
   const canvas = useRef<HTMLCanvasElement>(null),
     run = useRef(0),
     cancel = useRef(() => {});
+  const [style, choose] = useState("Piano roll"),
+    [caption, captionSet] = useState("");
+  useEffect(() => {
+    if (r.room && new URLSearchParams(location.search).has("reveal"))
+      choose("Band reveal");
+  }, [r.room]);
+  const skip = useRef(() => {});
+  const [intro, setIntro] = useState(false);
+  const view = () => (style === "Band reveal" ? staged(r) : r);
   const [mode, set] = useState(""),
     [error, fail] = useState(""),
     [result, video] = useState<Blob>(),
@@ -182,14 +313,15 @@ export default function Reel({ release: r }: { release: Release }) {
   const title =
     r.title.replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 60) || "StrangerSounds";
   useEffect(() => {
-    draw(canvas.current!, r, 0);
+    draw(canvas.current!, view(), 0, false, style, caption);
     video(undefined);
     return () => cancel.current();
-  }, [r]);
-  async function start(record: boolean) {
+  }, [r, style, caption]);
+  async function start(record: boolean, normal = false) {
     const id = ++run.current,
       screen = canvas.current!;
     fail("");
+    setIntro(!normal && style === "Band reveal");
     set("Rendering audio…");
     video(undefined);
     progressTo(0);
@@ -206,7 +338,7 @@ export default function Reel({ release: r }: { release: Release }) {
       void ctx?.close();
       document.removeEventListener("visibilitychange", visibility);
       set("");
-      draw(screen, r, 0);
+      draw(screen, view(), 0, false, style, caption);
     }
     const visibility = () => {
       if (document.hidden && record) {
@@ -224,7 +356,8 @@ export default function Reel({ release: r }: { release: Release }) {
       document.addEventListener("visibilitychange", visibility);
       ctx = new AudioContext();
       await ctx.resume();
-      const wav = await renderWav(r.song);
+      const show = normal ? r : view();
+      const wav = await renderWav(show.song);
       if (id !== run.current) return;
       const buffer = await ctx.decodeAudioData(await wav.arrayBuffer());
       if (id !== run.current) return;
@@ -268,8 +401,12 @@ export default function Reel({ release: r }: { release: Release }) {
         };
         rec.start(1000);
       }
-      const clock = ctx,
-        base = ctx.currentTime + 0.08;
+      const clock = ctx;
+      let base = ctx.currentTime + 0.08;
+      skip.current = () => {
+        finish();
+        void start(false, true);
+      };
       source.onended = () => {
         done = true;
         finish();
@@ -279,7 +416,16 @@ export default function Reel({ release: r }: { release: Release }) {
       function tick() {
         if (id !== run.current) return;
         const t = Math.max(0, clock.currentTime - base);
-        draw(screen, r, t);
+        draw(
+          screen,
+          show,
+          t,
+          false,
+          normal ? "Piano roll" : style,
+          normal ? "" : caption,
+        );
+        if (!normal && style === "Band reveal" && t >= 1920 / show.song.bpm)
+          setIntro(false);
         progressTo(Math.floor((100 * t) / buffer.duration));
         frame = requestAnimationFrame(tick);
       }
@@ -312,6 +458,9 @@ export default function Reel({ release: r }: { release: Release }) {
         <p>
           {r.genre} · {r.song.bpm} BPM · {r.theme}
         </p>
+        {mode === "Playing" && intro && (
+          <button onClick={() => skip.current()}>Skip to full song</button>
+        )}
         {r.credits.map((c) => (
           <div key={c.seat} className="ssRow">
             <b style={{ color: colors[c.seat] }}>{names[c.seat]}</b>
@@ -322,6 +471,41 @@ export default function Reel({ release: r }: { release: Release }) {
             )}
           </div>
         ))}
+        <div className="rail23">
+          <select
+            aria-label="Visualizer"
+            value={style}
+            disabled={!!mode}
+            onChange={(e) => choose(e.target.value)}
+          >
+            {[
+              "Piano roll",
+              "Band reveal",
+              "Vinyl",
+              "Falling notes",
+              "Neon",
+              "Minimal",
+            ].map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+          <select
+            aria-label="Opening caption"
+            disabled={!!mode}
+            value={caption}
+            onChange={(e) => captionSet(e.target.value)}
+          >
+            <option value="">No opening caption</option>
+            {[
+              "I made a song with 3 strangers",
+              "We had 8 bars and one theme",
+              "Nobody knew how it would end",
+              "I only made the bassline",
+            ].map((x) => (
+              <option key={x}>{x}</option>
+            ))}
+          </select>
+        </div>
         <div className="ssButtons" style={{ marginTop: 22 }}>
           {mode ? (
             <button className="sun" onClick={() => cancel.current()}>
@@ -362,7 +546,10 @@ export default function Reel({ release: r }: { release: Release }) {
           {r.room && (
             <button
               onClick={() =>
-                share(r.title + (r.place ? " · Daily album #" + r.place : ""))
+                share(
+                  r.title + (r.place ? " · Daily album #" + r.place : ""),
+                  "/listen?id=" + r.room,
+                )
               }
             >
               <Share2 />

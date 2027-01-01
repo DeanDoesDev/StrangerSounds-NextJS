@@ -1,5 +1,6 @@
 import type { Note } from "../store";
 type Part = {
+  swing?: number;
   volume?: number;
   reverb?: number;
   delay?: number;
@@ -12,6 +13,7 @@ type Part = {
 };
 export class TurnExpired extends Error {}
 export type Band = {
+  hint?: number;
   invite?: string;
   competition: boolean;
   title?: string;

@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { AudioWaveform } from "lucide-react";
+import { Social } from "../shared/Community";
+import { call, songURL } from "../shared/bandClient";
 import { initial } from "../store";
 import Reel, { type Release } from "../shared/Reel";
 export default function Listen() {
@@ -12,6 +14,8 @@ export default function Listen() {
       fail("Missing song link.");
       return;
     }
+    if (location.search.includes("reveal=1"))
+      void call("read", { room: id }).catch(() => {});
     fetch("/api/discover?room=" + encodeURIComponent(id))
       .then(async (r) => {
         if (!r.ok) throw Error();
@@ -39,7 +43,15 @@ export default function Listen() {
         <a href="/discover">Discover</a>
         <a href="/multiplayer">Join a band</a>
       </nav>
-      {song ? <Reel release={song} /> : message}
+      {song ? (
+        <>
+          <Reel release={song} />
+          <a href={songURL(song.room!)}>View in studio ↗</a>
+          <Social room={song.room!} voting={song.voting} liked={song.liked} />
+        </>
+      ) : (
+        message
+      )}
     </main>
   );
 }

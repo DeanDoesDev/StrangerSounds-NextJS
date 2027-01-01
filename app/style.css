@@ -292,7 +292,7 @@ h1 {
   font-weight: 650;
   letter-spacing: -1px;
 }
-select {
+.box select {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -971,3 +971,16 @@ output {
 .mix22 label{text-transform:capitalize}
 .mix22 button{background:#292b34;padding:8px 13px}
 .mix22 button[aria-pressed=true]{color:var(--gold)}
+.gridwrap .line:not(.hint,.ruler){height:var(--row23,32px)}
+.steps button.drop23{outline:2px solid white;background:var(--gold)!important}
+.extra23{background:#17181d;gap:12px;padding-block:14px}
+.extra23 select{background:#292b34;color:#fff;padding:7px;border-radius:6px}
+.palette23{padding:24px;width:min(550px,94vw);max-height:82svh;overflow:auto;background:#1c1d24;color:white;border:1px solid #393a44;border-radius:20px}
+.palette23>div{display:flex;gap:9px;align-items:center;margin-top:9px}
+.palette23 button{background:#292b34;padding:12px}
+.palette23>div button:nth-child(2){flex:1;display:block;text-align:left}
+.palette23 small,.palette23 p{display:block;font-size:13px;color:#b3b4c2;margin-top:6px}
+.palette23 [aria-pressed=true]{color:var(--gold);box-shadow:inset 0 0 0 1px currentColor}
+main[data-tone=Ocean] .steps button:not(.lit,.current,[aria-pressed=true]){background:#1a3340}
+main[data-tone=Berry] .steps button:not(.lit,.current,[aria-pressed=true]){background:#42273f}
+@media(max-width:720px){.mix22{gap:8px}.mix22 input{width:64px}.palette23{padding:16px}}

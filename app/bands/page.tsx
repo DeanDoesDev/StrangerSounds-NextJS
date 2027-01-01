@@ -1,5 +1,6 @@
 "use client";
-import {AlbumNotices} from "../shared/AlbumNotices";
+import { Community } from "../shared/Community";
+import { AlbumNotices } from "../shared/AlbumNotices";
 import { useState, useEffect } from "react";
 import {
   ArrowLeft,
@@ -112,7 +113,7 @@ export default function Bands() {
   const visible = items.filter(
     (h) =>
       (!filter || group(h) === filter) &&
-      ((h.title||"")+" "+names[h.seat] + " " + h.room.slice(0, 8))
+      ((h.title || "") + " " + names[h.seat] + " " + h.room.slice(0, 8))
         .toLowerCase()
         .includes(text.trim().replace(/^#/, "").toLowerCase()),
   );
@@ -142,7 +143,11 @@ export default function Bands() {
         <a href="/">
           <ArrowLeft size={16} /> Home
         </a>
-      <a href="/invite">Private band +</a><a href="/discover">Discover</a></nav><AlbumNotices items={items}/>
+        <a href="/invite">Private band +</a>
+        <a href="/discover">Discover</a>
+      </nav>
+      <Community bands />
+      <AlbumNotices items={items} />
       <div className="collectionHeading">
         <div>
           <h1>My bands</h1>
@@ -265,12 +270,24 @@ export default function Bands() {
               done = h.finished === 4,
               colour = colors[h.seat];
             return (
-              <a key={h.room} className="bandEntry" href={songURL(h.room)}>
+              <a
+                key={h.room}
+                className="bandEntry"
+                href={
+                  h.day && h.unread
+                    ? "/listen?reveal=1&id=" + h.room
+                    : songURL(h.room)
+                }
+              >
                 <span className="album" style={{ background: colour }}>
                   <Icon />
                 </span>
                 <div>
-                  <strong style={{overflowWrap:"anywhere"}}>{!h.pool?"Private · ":""}{h.title||"Band #"+h.room.slice(0,8)} {h.place?" · Album #"+h.place:""}</strong>
+                  <strong style={{ overflowWrap: "anywhere" }}>
+                    {!h.pool ? "Private · " : ""}
+                    {h.title || "Band #" + h.room.slice(0, 8)}{" "}
+                    {h.place ? " · Album #" + h.place : ""}
+                  </strong>
                   <small style={{ color: colour }}>
                     {names[h.seat]} · {new Date(h.updated).toLocaleDateString()}
                   </small>

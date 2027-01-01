@@ -8,6 +8,7 @@ function partAt(i: number) {
   const t = current().tracks[i];
   return {
     notes: t.notes,
+    swing: t.swing,
     volume: t.volume,
     reverb: t.reverb,
     delay: t.delay,
@@ -88,6 +89,7 @@ export function useBandSession(member: string | undefined) {
         t.linked = b.bars === 8 && (p?.linked ?? !p?.notes.length);
         t.notes = p?.notes ?? [];
         if (enter || !prev?.parts.some((x) => x.seat === i)) {
+          t.swing = p?.swing;
           t.volume = p?.volume ?? 75;
           t.reverb = p?.reverb;
           t.delay = p?.delay;
@@ -169,7 +171,12 @@ export function useBandSession(member: string | undefined) {
   }
   async function sync(
     action = "auto",
-    credit?: { credit?: boolean; title?: string; alias?: string },
+    credit?: {
+      hint?: number;
+      credit?: boolean;
+      title?: string;
+      alias?: string;
+    },
   ) {
     const b = active.current;
     if (!b || inFlight.current) return;
@@ -326,7 +333,12 @@ export function useBandSession(member: string | undefined) {
   }
   async function control(
     action: string,
-    credit?: { credit?: boolean; title?: string; alias?: string },
+    credit?: {
+      hint?: number;
+      credit?: boolean;
+      title?: string;
+      alias?: string;
+    },
   ) {
     busy(true);
     while (inFlight.current) await new Promise((r) => setTimeout(r, 60));

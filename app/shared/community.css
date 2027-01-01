@@ -1,0 +1,92 @@
+.club23 {
+  margin: 16px 0;
+  color: #b9bac5;
+  font-size: 14px;
+}
+.rail23 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+.rail23 button,
+.rail23 a,
+.rail23 select,
+.club23 summary,
+.ssShow .rail23 button {
+  background: #23242d;
+  padding: 10px 13px;
+  border: 1px solid #353640;
+  color: #dedee8;
+  border-radius: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 13px;
+}
+.rail23 a,
+.rail23 button[aria-pressed="true"],
+.ssShow .rail23 button[aria-pressed="true"] {
+  color: var(--gold);
+  border-color: #856335;
+}
+.club23 summary {
+  margin: 10px 0;
+}
+.club23 [role="alert"] {
+  color: #ff9fa3;
+}
+.feed23 .reel22 {
+  grid-template-columns: minmax(260px, min(42%, 37svh)) minmax(0, 1fr);
+  gap: 32px;
+}
+.feed23 .reel22 canvas {
+  max-height: 68svh;
+  object-fit: contain;
+}
+.feed23 .reel22 .ssRow {
+  min-height: 36px;
+  padding: 7px 14px;
+}
+.feed23 .ssButtons button {
+  padding: 9px 12px;
+}
+@media (max-width: 680px) {
+  .feed23 .reel22 {
+    display: block;
+  }
+  .feed23 .reel22 canvas {
+    margin: auto;
+    max-height: 49svh;
+    width: auto;
+    max-width: 100%;
+    touch-action: none;
+  }
+  .feed23 .reel22 > div {
+    display: flex;
+    flex-direction: column;
+  }
+  .feed23 .ssButtons {
+    order: -1;
+    gap: 6px;
+    margin: 10px 0 !important;
+  }
+  .feed23 .ssShow nav {
+    margin: 0;
+  }
+  .feed23 .reel22 h1 {
+    font-size: 21px;
+  }
+}
+@media (max-width: 480px) {
+  .feed23 > .rail23 {
+    gap: 6px;
+  }
+  .feed23 > .rail23 select {
+    max-width: 32%;
+    padding: 9px 5px;
+  }
+  .feed23 > .rail23 button {
+    padding: 9px;
+  }
+}

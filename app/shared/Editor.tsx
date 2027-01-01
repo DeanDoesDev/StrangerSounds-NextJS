@@ -1,4 +1,5 @@
 "use client";
+import Palette from "./Palette";
 import SoloReel from "./SoloReel";
 import { hasTakes, worldRows } from "../../lib/drumKits.mjs";
 import type { Band } from "./bandClient";
@@ -239,11 +240,11 @@ export default function Editor({
           .map((n) => ({ ...n, length: Math.min(n.length, end - n.step) }));
     });
   }
-  function duplicateBar() {
-    const next = offset + 16;
-    if (locked || bar + 1 >= (linked ? 4 : song.bars)) return;
+  function duplicateBar(to = bar + 1) {
+    const next = to * 16;
+    if (locked || to === bar || to >= (linked ? 4 : song.bars)) return;
     const source = track.notes.filter(
-      (n) => n.step < next && n.step + n.length > offset,
+      (n) => n.step < offset + 16 && n.step + n.length > offset,
     );
     if (!source.length) {
       say("This bar is empty");
@@ -251,7 +252,7 @@ export default function Editor({
     }
     if (
       track.notes.some((n) => n.step < next + 16 && n.step + n.length > next) &&
-      !window.confirm("Replace " + names[idx] + " in bar " + (bar + 2) + "?")
+      !window.confirm("Replace " + names[idx] + " in bar " + (to + 1) + "?")
     )
       return;
     change((t) => {
@@ -271,12 +272,13 @@ export default function Editor({
         ...keep,
         ...source.map((n) => ({
           ...n,
-          step: Math.max(n.step, offset) + 16,
-          length: Math.min(n.step + n.length, next) - Math.max(n.step, offset),
+          step: Math.max(n.step, offset) - offset + next,
+          length:
+            Math.min(n.step + n.length, offset + 16) - Math.max(n.step, offset),
         })),
       ];
     });
-    pickBar(bar + 1);
+    pickBar(to);
   }
   useEffect(() => {
     const unsub = useStudio.subscribe(({ song }) => {
@@ -386,6 +388,191 @@ export default function Editor({
     a.step <= activeSelection.end &&
     a.step + a.length > activeSelection.start;
   const selectedNotes = track.notes.filter(isSelected);
+  const [more, expand] = useState(false),
+    [browser, browse] = useState(false),
+    [zoom, scale] = useState(100),
+    [height, tall] = useState(32),
+    [stride, snap] = useState(1),
+    [human, feel] = useState(35),
+    [hidden, hide] = useState<number[]>([]),
+    [prefs, loaded] = useState(false),
+    [dest, target] = useState(1),
+    [theme, tint] = useState("Classic");
+  const taps = useRef<number[]>([]);
+  useEffect(() => {
+    try {
+      const p = JSON.parse(localStorage.getItem("ss:editor23") || "{}");
+      scale(p.zoom || 100);
+      tall(p.height || 32);
+      snap(p.stride || 1);
+      show(p.ghost ?? true);
+      hide(p.hidden || []);
+      setShowNoteNames(p.labels ?? true);
+      tint(p.theme || "Classic");
+    } catch {}
+    loaded(true);
+  }, []);
+  useEffect(() => {
+    if (prefs)
+      try {
+        localStorage.setItem(
+          "ss:editor23",
+          JSON.stringify({
+            zoom,
+            height,
+            stride,
+            ghost,
+            hidden,
+            labels: showNoteNames,
+            theme,
+          }),
+        );
+      } catch {}
+  }, [prefs, zoom, height, stride, ghost, hidden, showNoteNames, theme]);
+  function tap() {
+    const now = performance.now();
+    const list = (taps.current = [
+      ...taps.current.filter((v) => now - v < 4500),
+      now,
+    ].slice(-5));
+    if (list.length > 1) {
+      const bpm = Math.round((60000 * (list.length - 1)) / (now - list[0]));
+      if (bpm >= 50 && bpm <= 220) edit((s) => (s.bpm = bpm));
+    }
+  }
+  function humanize() {
+    if (locked) return;
+    change((t) => {
+      for (const n of t.notes.filter(activeSelection ? isSelected : inside)) {
+        n.velocity = Math.min(
+          100,
+          Math.max(
+            1,
+            Math.round(
+              (n.velocity ?? 100) + (Math.random() - 0.65) * human * 0.42,
+            ),
+          ),
+        );
+        n.lag = Math.round(Math.random() * human * 0.21);
+      }
+    });
+    say("Humanized · Undo to restore");
+  }
+  const moving = useRef(false);
+  function lift(e: React.PointerEvent, note: Note, step: number) {
+    if (locked) return;
+    e.preventDefault();
+    moving.current = true;
+    const x = e.clientX,
+      y = e.clientY,
+      copy = e.shiftKey,
+      group = isSelected(note) ? selectedNotes : [note];
+    let moved = false,
+      tiles: HTMLElement[] = [],
+      next: Note[] = [];
+    const clear = () => {
+      tiles.forEach((el) => el.classList.remove("drop23"));
+      tiles = [];
+    };
+    function motion(ev: PointerEvent) {
+      if (ev.pointerId !== e.pointerId) return;
+      if (!moved && Math.hypot(ev.clientX - x, ev.clientY - y) < 5) return;
+      moved = true;
+      clear();
+      next = [];
+      const tile = document
+        .elementFromPoint(ev.clientX, ev.clientY)
+        ?.closest<HTMLElement>("[data-note-step]");
+      if (!tile) return;
+      const ds =
+        Math.round((Number(tile.dataset.noteStep) - step) / stride) * stride;
+      const dp = Number(tile.dataset.notePitch) - note.pitch;
+      const shifted = group.map((n) => ({
+        ...n,
+        step: n.step + ds,
+        pitch: n.pitch + dp,
+      }));
+      const rest = track.notes.filter((n) => copy || !group.includes(n));
+      if (
+        shifted.some(
+          (n) =>
+            n.step < offset ||
+            n.step + n.length > offset + 16 ||
+            !rows.includes(n.pitch) ||
+            rest.some(
+              (a) =>
+                a.pitch === n.pitch &&
+                a.step < n.step + n.length &&
+                n.step < a.step + a.length,
+            ),
+        )
+      )
+        return;
+      next = shifted;
+      for (const n of next)
+        for (let j = 0; j < n.length; j++) {
+          const el = document.querySelector<HTMLElement>(
+            '[data-note-step="' +
+              (n.step + j) +
+              '"][data-note-pitch="' +
+              n.pitch +
+              '"]',
+          );
+          if (el) {
+            tiles.push(el);
+            el.classList.add("drop23");
+          }
+        }
+    }
+    function end(ev: PointerEvent) {
+      if (ev.pointerId !== e.pointerId) return;
+      window.removeEventListener("pointermove", motion);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      clear();
+      moving.current = false;
+      if (
+        ev.type === "pointercancel" ||
+        useStudio.getState().song.tracks[idx].notes !== track.notes
+      )
+        return;
+      if (!moved) {
+        if (copy || isSelected(note)) {
+          beginSelection(note.pitch, step);
+          selecting.current = null;
+          return;
+        }
+        change((t) => {
+          t.notes = t.notes.filter(
+            (a) => a.step !== note.step || a.pitch !== note.pitch,
+          );
+        });
+        setSelection(null);
+        return;
+      }
+      if (!next.length) {
+        say("Drop inside the bar on empty space");
+        return;
+      }
+      change((t) => {
+        t.notes = [
+          ...track.notes.filter((a) => copy || !group.includes(a)),
+          ...next,
+        ];
+      });
+      setSelection({
+        idx,
+        bar,
+        start: Math.min(...next.map((n) => n.step)),
+        end: Math.max(...next.map((n) => n.step + n.length - 1)),
+        low: Math.min(...next.map((n) => n.pitch)),
+        high: Math.max(...next.map((n) => n.pitch)),
+      });
+    }
+    window.addEventListener("pointermove", motion);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  }
   function beginSelection(pitch: number, step: number) {
     if (locked) return;
     drag.current = null;
@@ -497,7 +684,7 @@ export default function Editor({
   }
   useEffect(() => {
     function keys(e: KeyboardEvent) {
-      if (modal || loading) return;
+      if (modal || loading || reel || browser) return;
       if (
         (e.target as HTMLElement)?.closest(
           "input, select, textarea, [contenteditable=true]",
@@ -545,6 +732,10 @@ export default function Editor({
       }
       if (e.ctrlKey || e.metaKey) {
         const k = e.key.toLowerCase();
+        if (k === "y") {
+          e.preventDefault();
+          if (!other) undo(true);
+        }
         if (k === "z") {
           e.preventDefault();
           if (!other) undo(e.shiftKey);
@@ -633,6 +824,7 @@ export default function Editor({
     if (!found && !playing) audio.preview(idx, pitch);
   }
   function move(step: number) {
+    step -= step % stride;
     const d = drag.current;
     if (!d || step === d.last || step < offset || step >= offset + 16) return;
     const low = Math.min(d.step, step),
@@ -650,7 +842,7 @@ export default function Editor({
             velocity,
           });
         else
-          for (let j = low; j <= high; j++)
+          for (let j = low; j <= high; j += stride)
             t.notes.push({ pitch: d.pitch, step: j, length: 1, velocity });
       }
     }, false);
@@ -660,7 +852,7 @@ export default function Editor({
   const playingStep = pos - offset;
   const position = pos < 0 ? offset : pos;
   return (
-    <main style={accent(idx)}>
+    <main data-tone={theme} style={accent(idx)}>
       <header>
         <div className="brand">
           <span>
@@ -760,6 +952,10 @@ export default function Editor({
         : panel}
       {!fixedBars && (
         <div className="mix22">
+          <button onClick={() => expand(!more)} aria-pressed={more}>
+            Tools
+          </button>
+          <button onClick={() => browse(true)}>Sounds</button>
           <button
             aria-pressed={metro}
             onClick={() => {
@@ -836,6 +1032,174 @@ export default function Editor({
           title={band?.title || soloTitle || "Solo"}
           close={() => showReel(false)}
         />
+      )}
+      {browser && (
+        <Palette
+          idx={idx}
+          preset={track.preset}
+          close={() => browse(false)}
+          pick={
+            locked || band?.sounds
+              ? undefined
+              : (id) => {
+                  change((t) => {
+                    t.preset = id;
+                    if (!idx && !hasTakes(id)) delete t.roundRobin;
+                  });
+                  browse(false);
+                }
+          }
+        />
+      )}
+      {more && (
+        <div className="mix22 extra23">
+          <label>
+            Grid
+            <select
+              aria-label="Grid resolution"
+              value={stride}
+              onChange={(e) => snap(+e.target.value)}
+            >
+              {[1, 2, 4].map((s) => (
+                <option key={s} value={s}>
+                  1/{16 / s}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Width
+            <input
+              type="range"
+              min="70"
+              max="230"
+              value={zoom}
+              onChange={(e) => scale(+e.target.value)}
+            />
+          </label>
+          <label>
+            Height
+            <input
+              type="range"
+              min="21"
+              max="62"
+              value={height}
+              onChange={(e) => tall(+e.target.value)}
+            />
+          </label>
+          <label>
+            Swing
+            <input
+              type="range"
+              disabled={locked}
+              min={0}
+              max={100}
+              value={track.swing || 0}
+              onChange={(e) => change((t) => (t.swing = +e.target.value))}
+            />
+            {track.swing || 0}%
+          </label>
+          <label>
+            Feel
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={human}
+              onChange={(e) => feel(+e.target.value)}
+            />
+            {human}%
+          </label>
+          <button
+            disabled={locked}
+            onClick={humanize}
+            title="Vary timing and velocity. Round robin is available separately on supported kits."
+          >
+            Humanize {activeSelection ? "selection" : "bar"}
+          </button>
+          <button
+            disabled={locked}
+            onClick={() =>
+              change((t) => {
+                t.notes = t.notes.filter((n) => !inside(n));
+              })
+            }
+          >
+            Clear bar
+          </button>
+          <button
+            disabled={locked}
+            onClick={() => {
+              if (window.confirm("Clear all " + names[idx] + " notes?"))
+                change((t) => (t.notes = []));
+            }}
+          >
+            Clear instrument
+          </button>
+          <label>
+            Copy to
+            <select value={dest} onChange={(e) => target(+e.target.value)}>
+              {Array.from({ length: linked ? 4 : song.bars }, (_, i) => (
+                <option key={i} value={i}>
+                  Bar {i + 1}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            disabled={
+              locked || dest === bar || dest >= (linked ? 4 : song.bars)
+            }
+            onClick={() => duplicateBar(dest)}
+          >
+            Copy bar
+          </button>
+          {!band && <button onClick={tap}>Tap tempo</button>}
+          <button
+            onClick={() => {
+              if (document.fullscreenElement) void document.exitFullscreen();
+              else if (document.documentElement.requestFullscreen)
+                void document.documentElement
+                  .requestFullscreen()
+                  .catch(() => say("Fullscreen unavailable"));
+              else say("Fullscreen unavailable");
+            }}
+          >
+            Fullscreen
+          </button>
+          <label>
+            Theme
+            <select value={theme} onChange={(e) => tint(e.target.value)}>
+              {["Classic", "Ocean", "Berry"].map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </label>
+          <span>Ghost tracks</span>
+          {names.map(
+            (s, i) =>
+              i !== idx && (
+                <button
+                  key={s}
+                  aria-pressed={!hidden.includes(i) && ghost}
+                  onClick={() => {
+                    show(true);
+                    hide(
+                      hidden.includes(i)
+                        ? hidden.filter((j) => j !== i)
+                        : [...hidden, i],
+                    );
+                  }}
+                >
+                  {s}
+                </button>
+              ),
+          )}
+          <span>
+            Drag notes to move · Shift + drag notes to duplicate · Select mode
+            or Shift + drag empty space to highlight · Right-click to erase
+          </span>
+        </div>
       )}
       {toast}
       {modal}
@@ -1157,7 +1521,7 @@ export default function Editor({
                 className="box"
                 disabled={locked || bar + 1 >= (linked ? 4 : song.bars)}
                 title="Copy this instrument into the next bar"
-                onClick={duplicateBar}
+                onClick={() => duplicateBar()}
               >
                 <Copy size={15} />
                 Duplicate bar
@@ -1213,7 +1577,14 @@ export default function Editor({
             <div
               className={"gridwrap " + (idx ? "pitched" : "")}
               onPointerMove={extendSelection}
-              style={{ touchAction: selectMode ? "none" : undefined }}
+              style={
+                {
+                  touchAction: selectMode ? "none" : undefined,
+                  width: zoom + "%",
+                  minWidth: Math.round(6.4 * zoom),
+                  "--row23": height + "px",
+                } as CSSProperties
+              }
             >
               <div className="line ruler">
                 <div className="label">
@@ -1278,6 +1649,7 @@ export default function Editor({
                 song.tracks.map(
                   (t, i) =>
                     i !== idx &&
+                    !hidden.includes(i) &&
                     t.notes.some(inside) && (
                       <div
                         className="line hint"
@@ -1310,7 +1682,7 @@ export default function Editor({
                 )}
               {rows.map((p) => {
                 const other = song.tracks.flatMap((t, i) =>
-                  i === idx || !ghost
+                  i === idx || !ghost || hidden.includes(i)
                     ? []
                     : t.notes
                         .filter((a) => inside(a) && idx && i && a.pitch === p)
@@ -1343,7 +1715,7 @@ export default function Editor({
                     <div
                       className="steps"
                       onPointerMove={(e) => {
-                        if (selecting.current) return;
+                        if (selecting.current || moving.current) return;
                         if (resize.current) {
                           resizeTo(e);
                           return;
@@ -1377,6 +1749,7 @@ export default function Editor({
                               " step " +
                               (j + 1)
                             }
+                            onContextMenu={(e) => e.preventDefault()}
                             data-note-step={step}
                             title={
                               handle
@@ -1414,10 +1787,33 @@ export default function Editor({
                             }
                             disabled={locked}
                             onPointerDown={(e) => {
+                              if (locked) return;
+                              if (e.button === 2) {
+                                e.preventDefault();
+                                if (note)
+                                  change((t) => {
+                                    t.notes = t.notes.filter(
+                                      (n) =>
+                                        n.pitch !== p || n.step !== note.step,
+                                    );
+                                  });
+                                return;
+                              }
                               if (e.button !== 0 || !e.isPrimary) return;
                               e.currentTarget.parentElement!.setPointerCapture(
                                 e.pointerId,
                               );
+                              if (
+                                note &&
+                                (!selectMode || isSelected(note)) &&
+                                (!(e.target as HTMLElement).closest(
+                                  "[data-resize]",
+                                ) ||
+                                  e.shiftKey)
+                              ) {
+                                lift(e, note, step);
+                                return;
+                              }
                               if (selectMode || e.shiftKey) {
                                 e.preventDefault();
                                 e.currentTarget.focus({ preventScroll: true });
@@ -1433,7 +1829,16 @@ export default function Editor({
                                 grabEnd(e, note);
                               } else {
                                 setSelection(null);
-                                down(p, step);
+                                const at = step - (step % stride);
+                                if (
+                                  !track.notes.some(
+                                    (n) =>
+                                      n.pitch === p &&
+                                      n.step <= at &&
+                                      n.step + n.length > at,
+                                  )
+                                )
+                                  down(p, at);
                               }
                             }}
                             onClick={(e) => {
@@ -1484,7 +1889,14 @@ export default function Editor({
                               .map((a, l) => (
                                 <i
                                   key={l}
-                                  style={{ background: colors[a.i] }}
+                                  style={{
+                                    background: colors[a.i],
+                                    inset: 3,
+                                    opacity: 0.38,
+                                    pointerEvents: "none",
+                                    height: "auto",
+                                    width: "auto",
+                                  }}
                                 />
                               ))}
                           </button>

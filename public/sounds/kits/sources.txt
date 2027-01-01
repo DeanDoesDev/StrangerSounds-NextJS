@@ -206,4 +206,4 @@ Each file is kit-row-take. 3 Studio Acoustic, 4 Heavy Rock, 5 Vintage Machine,
 7-14-0.mp3   public/sounds/d14.wav
 7-15-0.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Tambourine/01_01.wav
 7-15-1.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Tambourine/02_01.wav
-7-15-2.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Tambourine/03_01.wav
+7-15-2.mp3   world-percussion/WorldPercussion SFZ+WAV-20200905/samples/Tambourine/03_01.wavKits 8, 9, 10, 11 and 12 are processed versions of kits 3, 7, 4, 5 and 5 respectively. Original credits above apply.

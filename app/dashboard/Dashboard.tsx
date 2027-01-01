@@ -1,5 +1,6 @@
 "use client";
-import {AlbumNotices} from "../shared/AlbumNotices";
+import { Community } from "../shared/Community";
+import { AlbumNotices } from "../shared/AlbumNotices";
 import { DailyTheme } from "../shared/DailyTheme";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -216,9 +217,11 @@ export default function Dashboard({
           <a href="/dashboard" aria-current="page">
             Dashboard
           </a>
-          <a href="/discover">Discover</a><a href="/discover?day=album">Albums</a>
+          <a href="/discover">Discover</a>
+          <a href="/discover?day=album">Albums</a>
           <a href="/bands">My bands {unread > 0 && <b>{unread}</b>}</a>
-          <a href="/songs">My songs</a><a href="/artist">Profile</a>
+          <a href="/songs">My songs</a>
+          <a href="/artist">Profile</a>
         </div>
         <button
           className="hubAccount"
@@ -233,12 +236,15 @@ export default function Dashboard({
         <h1>
           Welcome back, <span>{who}.</span>
         </h1>
-        <a href="/invite">Private band +</a><a href="/tutorial">
+        <a href="/invite">Private band +</a>
+        <a href="/tutorial">
           How to play <ArrowUpRight />
         </a>
       </div>
-      <DailyTheme /><AlbumNotices items={history}/>
-        <div className="hubGrid">
+      <DailyTheme />
+      <Community />
+      <AlbumNotices items={history} />
+      <div className="hubGrid">
         <button className="hubCard" onClick={join} disabled={joining}>
           <InstrumentArt record />
           <Shuffle />
@@ -285,7 +291,7 @@ export default function Dashboard({
           {latest ? (
             <a className="hubPanel hubBand" href={songURL(latest.room)}>
               <div className="hubBetween">
-                <strong>{latest.title||latest.genre}</strong>
+                <strong>{latest.title || latest.genre}</strong>
                 <b>
                   {latest.finished === 4
                     ? "Complete"

@@ -200,4 +200,4 @@ honky/84.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/C6.flac
 honky/88.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/E6.flac
 honky/92.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/G#6.flac
 honky/96.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/C7.flac
-honky/99.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/D#7.flac
+honky/99.mp3  PianoFB/PianoFB SFZ+FLAC-20200401/samples/D#7.flacStudio 23 additions are synthesized one-shots. Instrument names describe the intended timbre.

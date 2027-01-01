@@ -27,6 +27,7 @@ export default function SoloReel({
   const data = useMemo(
     () => ({
       song,
+      order: band?.parts.map((p) => p.seat),
       title: name.trim() || title,
       genre: band?.genre || "Solo",
       theme: band?.theme || "",

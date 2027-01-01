@@ -253,6 +253,12 @@ export default function Discover() {
         <p role="status">Opening Discover…</p>
       ) : (
         <>
+          <a
+            style={{ float: "right", color: "var(--gold)", marginTop: 10 }}
+            href="/feed"
+          >
+            Swipe feed ↗
+          </a>
           <h1>{album ? "Daily albums" : "Discover"}</h1>
           <div
             className="releaseHero"

@@ -1,9 +1,9 @@
 import { prepareRecovery, pruneRecovery } from "../../../lib/turnRecovery";
-import { announce, mailEnabled } from "../../../lib/mail";
+import { albumMail, announce, mailEnabled } from "../../../lib/mail";
 import { after } from "next/server";
 import { auth, googleEnabled } from "../../../lib/auth";
 import { sql, db } from "../../../lib/db";
-import { perform, Problem } from "../../../db/bands";
+import { ensureStyles, perform, Problem } from "../../../db/bands";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 function respond(x: unknown, status = 200) {
@@ -61,18 +61,36 @@ export async function POST(request: Request) {
     const b = JSON.parse(body + decoder.decode());
     if (!b || typeof b.action !== "string")
       throw new Problem("Invalid request.", 400);
-    if (["match","private","invite"].includes(b.action)) {
+    if (["match", "private", "invite"].includes(b.action)) {
       quota(uid, "match", 10);
       prepareRecovery();
       pruneRecovery();
     }
-    if (b.action === "vote") quota(uid,"vote",40);
+    if (["applaud", "favorite", "reunite"].includes(b.action))
+      quota(uid, "social", 55);
+    if (b.action === "vote") quota(uid, "vote", 40);
     if (b.action === "submit") quota(uid, "submit", 6);
     if (
       typeof b.room === "string" &&
       sql.prepare("SELECT 1 FROM hidden WHERE room=?").get(b.room)
     )
       throw new Problem("This song was removed.", 404);
+    if (b.action === "prizeMail") {
+      if (!mailEnabled || !session.user.emailVerified)
+        throw new Problem("Verified email required.", 403);
+      ensureStyles(db);
+      if (b.on === true) {
+        db.batch([
+          db
+            .prepare(
+              "INSERT OR IGNORE INTO prize_mail SELECT ?,room FROM releases WHERE place IS NOT NULL",
+            )
+            .bind(uid),
+          db.prepare("INSERT OR IGNORE INTO prize_opt VALUES(?)").bind(uid),
+        ]);
+      } else sql.prepare("DELETE FROM prize_opt WHERE uid=?").run(uid);
+      return respond({ saved: true });
+    }
     if (b.action === "subscription") {
       if (!mailEnabled || !session.user.emailVerified)
         return respond({ available: false });
@@ -100,7 +118,12 @@ export async function POST(request: Request) {
       quota(uid, "report", 4);
       if (
         !Number.isInteger(b.seat) ||
-        !["Spam", "Inappropriate title or credit", "Disruptive audio", "Rights concern"].includes(b.reason) ||
+        ![
+          "Spam",
+          "Inappropriate title or credit",
+          "Disruptive audio",
+          "Rights concern",
+        ].includes(b.reason) ||
         typeof b.room !== "string"
       )
         throw new Problem("Choose a track and reason.", 400);
@@ -121,6 +144,7 @@ export async function POST(request: Request) {
       sql.prepare("INSERT OR IGNORE INTO seen VALUES(?,?)").run(data.room, uid);
     if (b.action === "submit" && data.finished === 4 && mailEnabled)
       after(() => announce(data.room, uid));
+    if (b.action === "history" && mailEnabled) after(() => albumMail());
     return respond(data);
   } catch (e) {
     if (e instanceof Problem) return respond({ error: e.message }, e.status);

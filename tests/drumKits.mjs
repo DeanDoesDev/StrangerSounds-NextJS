@@ -23,9 +23,9 @@ for (const [preset] of kitNames.entries()) {
     assert.equal(recordings.size, takeCount(preset,row));
   }
 }
-assert(!validSound(0, {preset:8}));
+assert(!validSound(0,{preset:kitNames.length}));
 assert(validSound(1, {preset:8}));
 assert(validSound(1, {preset:9}));
-assert(!validSound(1, {preset:10}));
+assert(!validSound(1, {preset:15}));
 assert(!validSound(3, {preset:3,roundRobin:true}));
 console.log("Kit mapping, variants, server validation and linked saves passed.");

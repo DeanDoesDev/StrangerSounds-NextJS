@@ -13,12 +13,25 @@ import {
   Lock,
 } from "lucide-react";
 import { Login } from "../shared/Login";
-import { names, colors } from "../store";
+import { names, colors, presets } from "../store";
 import { share } from "../shared/share";
 import "../shared/show.css";
-type Artist = { handle: string; avatar: number; bio: string };
+type Artist = {
+  look: number;
+  shelf: boolean;
+  handle: string;
+  avatar: number;
+  bio: string;
+};
 type Stats = {
   artist: Artist;
+  unique: number;
+  repeat: boolean;
+  solo: boolean;
+  genreCount: number;
+  partners: { handle: string; n: number }[];
+  records: { title: string; room: string }[];
+  combos?: { title: string; score: number; sounds: string; room: string };
   own: boolean;
   longest: number;
   streak: number;
@@ -28,6 +41,9 @@ type Stats = {
     day: string;
     place: number;
     seat: number;
+    preset: number;
+    cheers: number;
+    rescue: number;
     genre: string;
     votes: number | null;
   }[];
@@ -44,7 +60,13 @@ function portrait(n: number) {
 export default function ArtistPage() {
   const [data, set] = useState<Stats>(),
     [editing, edit] = useState(false),
-    [draft, change] = useState({ handle: "", avatar: 0, bio: "" }),
+    [draft, change] = useState({
+      handle: "",
+      avatar: 0,
+      bio: "",
+      look: 0,
+      shelf: false,
+    }),
     [error, fail] = useState(""),
     [login, ask] = useState(false),
     [busy, wait] = useState(false);
@@ -132,6 +154,43 @@ export default function ArtistPage() {
               onChange={(e) => change({ ...draft, bio: e.target.value })}
             />
           </label>
+          <label>
+            Artist style
+            <select
+              style={{
+                display: "block",
+                background: "#292930",
+                padding: 12,
+                width: "100%",
+              }}
+              value={draft.look}
+              onChange={(e) => change({ ...draft, look: +e.target.value })}
+            >
+              {[
+                "Classic",
+                "Mint · First take",
+                "Orchid · Session player",
+                "Rose · Headliner",
+              ].map((name, i) => (
+                <option
+                  value={i}
+                  key={name}
+                  disabled={(data?.songs.length || 0) < [0, 1, 5, 10][i]}
+                >
+                  {name} · {[0, 1, 5, 10][i]} songs
+                </option>
+              ))}
+            </select>
+          </label>
+          <label style={{ display: "flex", gap: 8, marginTop: 16 }}>
+            <input
+              style={{ width: "auto", margin: 0 }}
+              type="checkbox"
+              checked={draft.shelf}
+              onChange={(e) => change({ ...draft, shelf: e.target.checked })}
+            />{" "}
+            Show saved records on my public profile
+          </label>
           <div className="portraits">
             {Array.from({ length: 24 }, (_, i) => (
               <button
@@ -169,6 +228,41 @@ export default function ArtistPage() {
     (n) => songs.filter((s) => names[s.seat] === n).length,
   );
   const badges = [
+    ["Genre tourist", "Explore 10 genres", genres.length >= 10],
+    ["Bass addict", "Finish 25 basslines", roles[1] >= 25],
+    [
+      "Platinum record",
+      "100 votes on one song",
+      songs.some((s) => (s.votes || 0) >= 100),
+    ],
+    [
+      "Session musician",
+      "Play with 100 different strangers",
+      data.unique >= 100,
+    ],
+    ["Encore", "Collaborate with someone twice", data.repeat],
+    ["Vinyl collector", "Make 10 albums", wins.length >= 10],
+    ["World tour", "Explore every genre", genres.length >= data.genreCount],
+    [
+      "The comeback",
+      "Place after ten consecutive misses",
+      songs.some(
+        (s, i) =>
+          s.place &&
+          songs.slice(i + 1, i + 11).filter((t) => !t.place && t.votes !== null)
+            .length === 10,
+      ),
+    ],
+    ["Closer", "Finish a rescue song", songs.some((s) => s.rescue)],
+    ...(data.own
+      ? [
+          [
+            "One man band",
+            "Save a solo song with all four parts",
+            data.solo,
+          ] as const,
+        ]
+      : []),
     ["First take", "Finish a song", songs.length > 0],
     ["Hot streak", "Play 7 days in a row", data.longest >= 7],
     ["On the record", "Make a daily album", !!wins.length],
@@ -180,10 +274,27 @@ export default function ArtistPage() {
   return (
     <main className="ssShow">
       {nav}
-      <div className="artistHero">
+      <div
+        className="artistHero"
+        style={
+          a.look
+            ? {
+                border: "2px solid " + colors[a.look],
+                color: colors[a.look],
+                backgroundImage:
+                  "linear-gradient(95deg,#19171ff0,#15151b66),url(/album-art/" +
+                  (a.look + 2) +
+                  ".webp)",
+              }
+            : {}
+        }
+      >
         {portrait(a.avatar)}
         <div>
           <h1>@{a.handle}</h1>
+          {a.look > 0 && (
+            <b>{["", "First take", "Session player", "Headliner"][a.look]}</b>
+          )}
           <p>{a.bio}</p>
           <div className="ssButtons">
             {data.own && (
@@ -261,6 +372,74 @@ export default function ArtistPage() {
           ))}
         </div>
         <div>
+          <h2>Musical passport</h2>
+          <p>
+            {genres.length} / {data.genreCount} genres · {data.unique}{" "}
+            collaborators · {songs.reduce((n, s) => n + s.cheers, 0)} reactions
+          </p>
+          {names.map((name, i) => (
+            <details key={i}>
+              <summary
+                style={{ padding: 10, cursor: "pointer", color: colors[i] }}
+              >
+                {name} ·{" "}
+                {
+                  new Set(
+                    songs.filter((s) => s.seat === i).map((s) => s.preset),
+                  ).size
+                }{" "}
+                / {presets[i].length}
+              </summary>
+              {presets[i].map((v, j) => (
+                <small key={v}>
+                  {songs.some((s) => s.seat === i && s.preset === j)
+                    ? "✓"
+                    : "○"}{" "}
+                  {v}
+                </small>
+              ))}
+            </details>
+          ))}
+          {data.partners.length > 0 && (
+            <>
+              <h2>Collaborators</h2>
+              {data.partners.map((p) => (
+                <a
+                  className="ssRow"
+                  key={p.handle}
+                  href={"/artist?name=" + p.handle}
+                >
+                  @{p.handle} · {p.n} songs
+                </a>
+              ))}
+            </>
+          )}
+          {data.combos && (
+            <>
+              <h2>Top collaboration</h2>
+              <a className="ssRow" href={"/listen?id=" + data.combos.room}>
+                <div>
+                  {data.combos.title} · {data.combos.score} votes
+                  <small>
+                    {JSON.parse(data.combos.sounds)
+                      .map((v: number, j: number) => presets[j][v])
+                      .join(" · ")}
+                  </small>
+                </div>
+              </a>
+            </>
+          )}
+          {data.records.length > 0 && (
+            <>
+              <h2>Record shelf</h2>
+              {data.records.map((t) => (
+                <a className="ssRow" href={"/listen?id=" + t.room} key={t.room}>
+                  <Disc3 />
+                  {t.title}
+                </a>
+              ))}
+            </>
+          )}
           <h2>Instruments</h2>
           {roles.map((n, i) => (
             <div className="ssRow" key={i}>

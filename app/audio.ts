@@ -407,7 +407,9 @@ class Rack {
           this.play(
             i,
             a.pitch,
-            t,
+            t +
+              (n % 2 ? (track.swing ?? 0) : 0) * 0.003 * (15 / s.bpm) +
+              (a.lag ?? 0) / 1000,
             (Math.min(a.step + a.length - n, s.bars * 16 - n) * 15) / s.bpm,
             track.preset,
             track.roundRobin,
@@ -476,6 +478,19 @@ export async function preview(i: number, p: number, duration = 0.24) {
   r.play(i, p, r.c.currentTime, duration, preset, roundRobin);
 }
 
+let previewId = 0;
+export async function previewSound(i: number, k: number) {
+  const id = ++previewId,
+    r = await ready();
+  const parts =
+    i === 0
+      ? [0, 3, 1, 3]
+      : [0, 1, 2].map((j) => [0, 36, 60, 65][i] + [0, 4, 7][j]);
+  await Promise.all(parts.map((p) => preload(r.c, i, p, k, false)));
+  if (rack !== r || id !== previewId) return;
+  const start = r.c.currentTime;
+  parts.forEach((p, j) => r.play(i, p, start + j * 0.16, 0.21, k));
+}
 export function cue(step: number) {
   resumeTick = step;
 }
@@ -526,7 +541,9 @@ export async function start(
       osc.start(time);
       osc.stop(time + 0.07);
     }
-    const layer = order.length ? pass : 0;
+    const layer = order.length
+      ? Math.min(4, 1 + Math.floor(scheduled / 32))
+      : 0;
 
     r.step(
       layer && layer < 4

@@ -31,6 +31,16 @@ export async function GET(request: Request) {
     ).all().results;
     return reply({
       ...record,
+      order: q("SELECT seat FROM seats WHERE room=? ORDER BY since,seat", room)
+        .all<{ seat: number }>()
+        .results.map((r) => r.seat),
+      voting: (record as any).day === dates(Date.now()).voting,
+      liked: !!q(
+        "SELECT 1 FROM hearts WHERE room=? AND uid=?",
+        room,
+        (await auth.api.getSession({ headers: request.headers }))?.user.id ??
+          null,
+      ).first(),
       credits,
       parts: rows.map((x) => JSON.parse(x.part)),
     });

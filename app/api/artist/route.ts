@@ -33,7 +33,9 @@ export async function GET(req: Request) {
   );
   const songs = sql
     .prepare(
-      `SELECT r.room,r.title,r.day,r.place,l.submitted,a.seat,g.genre,
+      `SELECT r.room,r.title,r.day,r.place,l.submitted,a.seat,g.genre,json_extract(a.part,'$.preset') preset,
+ (SELECT count(*) FROM applause x WHERE x.room=a.room AND x.seat=a.seat) cheers,
+ EXISTS(SELECT 1 FROM saves23 t WHERE t.room=a.room AND t.seat=a.seat AND t.lease=a.lease) rescue,
  coalesce(r.score,(SELECT count(*) FROM hearts WHERE room=r.room)) votes
  FROM seats a JOIN links l USING(room,seat) JOIN releases r USING(room) JOIN band_styles g USING(room)
  WHERE a.uid=? AND r.day IS NOT NULL AND r.room NOT IN (SELECT room FROM hidden) ORDER BY r.day DESC`,
@@ -73,8 +75,52 @@ export async function GET(req: Request) {
     last = stamp;
   }
   const { uid: id, ...artist } = profile;
+  const look = sql.prepare("SELECT look,shelf FROM look23 WHERE uid=?").get(id);
+  const records =
+    look?.shelf || uid === id
+      ? sql
+          .prepare(
+            "SELECT r.title,r.room FROM favorites f JOIN releases r USING(room) WHERE f.uid=? AND r.day IS NOT NULL AND f.room NOT IN (SELECT room FROM hidden) ORDER BY f.created DESC",
+          )
+          .all(id)
+      : [];
+  const people = sql
+    .prepare(
+      `SELECT p.handle,count(*) n FROM seats a JOIN links l USING(room,seat) JOIN releases r USING(room) JOIN seats b ON b.room=a.room AND b.uid<>a.uid LEFT JOIN links bl ON bl.room=b.room AND bl.seat=b.seat LEFT JOIN profiles p ON p.uid=b.uid AND bl.room IS NOT NULL WHERE a.uid=? AND r.day IS NOT NULL AND r.room NOT IN (SELECT room FROM hidden) GROUP BY b.uid,p.handle ORDER BY n DESC`,
+    )
+    .all(id);
+  const partners = people.filter((p) => p.handle).slice(0, 5);
+  const counts = sql
+    .prepare(
+      `SELECT count(distinct b.uid) n,count(*) total FROM seats a JOIN links l USING(room,seat) JOIN releases r USING(room) JOIN seats b ON b.room=a.room AND b.uid<>a.uid WHERE a.uid=? AND r.day IS NOT NULL AND r.room NOT IN (SELECT room FROM hidden)`,
+    )
+    .get(id);
+  const unique = Number(counts?.n),
+    repeat = Number(counts?.total) > unique;
+  const combos = sql
+    .prepare(
+      `SELECT r.room,r.title,r.score,bs.sounds FROM releases r JOIN seats a USING(room) JOIN links l USING(room,seat) JOIN band_settings bs USING(room) WHERE a.uid=? AND r.closed=1 AND r.score IS NOT NULL AND r.room NOT IN (SELECT room FROM hidden) ORDER BY r.score DESC LIMIT 1`,
+    )
+    .get(id);
+  const solo =
+    uid === id &&
+    !!sql
+      .prepare("SELECT 1 FROM sqlite_master WHERE name='solo_songs'")
+      .get() &&
+    !!sql
+      .prepare(
+        "SELECT 1 FROM solo_songs WHERE owner=? AND NOT EXISTS(SELECT 1 FROM json_each(project,'$.tracks') WHERE json_array_length(value,'$.notes')=0)",
+      )
+      .get(id);
   return reply({
-    artist,
+    artist: { ...artist, look: look?.look || 0, shelf: !!look?.shelf },
+    records,
+    partners,
+    combos,
+    solo,
+    unique,
+    repeat,
+    genreCount: sql.prepare("SELECT count(*) n FROM band_genres").get()?.n,
     longest,
     own: uid === id,
     streak,
@@ -95,7 +141,13 @@ export async function POST(req: Request) {
   if (!uid || sql.prepare("SELECT 1 FROM blocks WHERE uid=?").get(uid))
     return reply({ error: "Account unavailable." }, 403);
   ensureStyles(db);
-  const { handle, bio, avatar } = (await req.json().catch(() => null)) ?? {};
+  const {
+    handle,
+    bio,
+    avatar,
+    look = 0,
+    shelf = false,
+  } = (await req.json().catch(() => null)) ?? {};
   if (
     typeof handle !== "string" ||
     !/^[a-zA-Z0-9_]{3,22}$/.test(handle) ||
@@ -109,8 +161,25 @@ export async function POST(req: Request) {
       { error: "Use 3–22 letters, numbers or underscores and a short bio." },
       400,
     );
+  const count = Number(
+    sql
+      .prepare(
+        "SELECT count(*) n FROM seats JOIN links USING(room,seat) JOIN releases USING(room) WHERE uid=? AND day IS NOT NULL AND room NOT IN (SELECT room FROM hidden)",
+      )
+      .get(uid)?.n,
+  );
+  if (
+    !Number.isInteger(look) ||
+    look < 0 ||
+    look > 3 ||
+    count < [0, 1, 5, 10][look]
+  )
+    return reply({ error: "Unlock this style by finishing more songs." }, 400);
   try {
     db.batch([
+      db
+        .prepare("INSERT OR REPLACE INTO look23 VALUES(?,?,?)")
+        .bind(uid, look, +(shelf === true)),
       db
         .prepare(
           "INSERT INTO profiles VALUES(?,?,?,?) ON CONFLICT(uid) DO UPDATE SET handle=excluded.handle,bio=excluded.bio,avatar=excluded.avatar",

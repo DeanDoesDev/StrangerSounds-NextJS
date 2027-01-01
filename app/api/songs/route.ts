@@ -31,7 +31,7 @@ function ensureTable() {
 function valid(s: Song) {
   if (
     !s ||
-    ![1,2,4,6,8,12,16,24,32].includes(s.bars) ||
+    ![1, 2, 4, 6, 8, 12, 16, 24, 32].includes(s.bars) ||
     !Number.isFinite(s.bpm) ||
     s.bpm < 50 ||
     s.bpm > 220 ||
@@ -42,7 +42,10 @@ function valid(s: Song) {
   return s.tracks.every((t, i) => {
     if (
       !t ||
-      !validSound(i, t) || [t.reverb,t.delay].some(v=>v!==undefined&&(!Number.isFinite(v)||v<0||v>100)) ||
+      !validSound(i, t) ||
+      [t.reverb, t.delay, t.swing].some(
+        (v) => v !== undefined && (!Number.isFinite(v) || v < 0 || v > 100),
+      ) ||
       !Number.isFinite(t.volume) ||
       t.volume < 0 ||
       t.volume > 100 ||
@@ -55,7 +58,13 @@ function valid(s: Song) {
     const used = new Set<number>();
     for (const n of t.notes) {
       if (
-        !n || (n.velocity!==undefined&&(!Number.isInteger(n.velocity)||n.velocity<1||n.velocity>100)) ||
+        !n ||
+        (n.lag !== undefined &&
+          (!Number.isInteger(n.lag) || n.lag < 0 || n.lag > 24)) ||
+        (n.velocity !== undefined &&
+          (!Number.isInteger(n.velocity) ||
+            n.velocity < 1 ||
+            n.velocity > 100)) ||
         ![n.pitch, n.step, n.length].every(Number.isInteger) ||
         n.step < 0 ||
         n.length < 1 ||

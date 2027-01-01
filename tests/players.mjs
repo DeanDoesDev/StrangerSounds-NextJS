@@ -69,6 +69,11 @@ for (let i = 0; i < 4; i++) {
    await api(9,"vote",{room,on:true},401)
    const preview=await (await fetch(url+"/api/discover?room="+room)).json()
    assert.equal(preview.parts.length,4)
+   const social=await (await fetch(url+"/api/community?room="+room)).json()
+   assert.equal(social.mine,-1)
+   assert.equal((await (await fetch(url+"/api/community")).json()).tracks.length,1)
+   await api(0,"favorite",{room,on:true})
+   await api(1,"applaud",{room,seat:g.mine,kind:1})
    assert.equal(preview.credits.find(c=>c.handle)?.alias,"@Strummer")
    const artist=await (await fetch(url+"/api/artist?name=strummer")).json()
    assert.equal(artist.songs.length,1)
@@ -132,7 +137,7 @@ const catalog=await adm("genres");
 assert(catalog.every(g=>g.pools.length===4 && g.pools.every(p=>p.length)));
 const publish={name:"Palette test",create:true,rev:0,bpms:[98],tips:Array(4).fill("Test tip"),
   tracks:[0,1,2,3].map(i=>({preset:0,volume:75,notes:[{pitch:i?48:1,step:0,length:1}]}))};
-for(const pools of [[[],[0],[0],[0]],[[8],[0],[0],[0]],[[0],[0],[0],[0,0]]])
+for(const pools of [[[],[0],[0],[0]],[[13],[0],[0],[0]],[[0],[0],[0],[0,0]]])
   await adm("saveGenre",null,{...publish,pools},400);
 const pools=[[3],[5],[6],[9]];
 await adm("saveGenre",null,{...publish,pools});
