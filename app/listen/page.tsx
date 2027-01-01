@@ -1,49 +1,36 @@
-"use client";
-import { Nav } from "../shared/Pocket";
-import { useEffect, useState } from "react";
-import { AudioWaveform } from "lucide-react";
-import { Social } from "../shared/Community";
-import { call, songURL } from "../shared/bandClient";
-import { initial } from "../store";
-import Reel, { type Release } from "../shared/Reel";
-export default function Listen() {
-  const [song, set] = useState<Release>(),
-    [message, fail] = useState("Opening song…");
-  useEffect(() => {
-    const id = new URLSearchParams(location.search).get("id");
-    if (!id) {
-      fail("Missing song link.");
-      return;
-    }
-    if (location.search.includes("reveal=1"))
-      void call("read", { room: id }).catch(() => {});
-    fetch("/api/discover?room=" + encodeURIComponent(id))
-      .then(async (r) => {
-        if (!r.ok) throw Error();
-        const d = await r.json();
-        set({
-          ...d,
-          song: {
-            bars: 8,
-            bpm: d.bpm,
-            tracks: initial.tracks.map((t, i) => ({ ...t, ...d.parts[i] })),
-          },
-        });
-      })
-      .catch(() => fail("This song is unavailable."));
-  }, []);
-  return (
-    <main className="ssShow">
-      <Nav page="/listen" />
-      {song ? (
-        <>
-          <Reel release={song} />
-          <a href={songURL(song.room!)}>View in studio</a>
-          <Social room={song.room!} voting={song.voting} liked={song.liked} />
-        </>
-      ) : (
-        message
-      )}
-    </main>
-  );
+import Listen from "./Listen";
+import { released } from "../../lib/beta";
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ id?: string }>;
+}) {
+  const { id } = await searchParams;
+  const row = typeof id === "string" && id && released(id);
+  if (!row || !id) return { title: "StrangerSounds" };
+  const artists = JSON.parse(row.credits)
+    .map((c: { alias: string }) => c.alias)
+    .join(" · ");
+  const title = row.title + " — StrangerSounds",
+    description = row.genre + " · " + row.bpm + " BPM · " + artists;
+  const image = new URL(
+    "/api/cover?id=" + encodeURIComponent(id),
+    process.env.BETTER_AUTH_URL,
+  ).href;
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      images: [{ url: image, width: 1200, height: 630 }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [image],
+    },
+  };
 }
+export default Listen;

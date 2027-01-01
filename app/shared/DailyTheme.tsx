@@ -53,12 +53,14 @@ export function DailyTheme({ compact = false }: { compact?: boolean }) {
     const focus = () => {
       if (!document.hidden) void refresh();
     };
+    window.addEventListener("online", focus);
     void refresh();
     const id = setInterval(tick, 1000);
     document.addEventListener("visibilitychange", focus);
     return () => {
       alive = false;
       clearInterval(id);
+      window.removeEventListener("online", focus);
       abort.abort();
       document.removeEventListener("visibilitychange", focus);
     };

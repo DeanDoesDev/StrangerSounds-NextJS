@@ -80,10 +80,14 @@ export default function Dashboard({
       if (!document.hidden) refresh();
     }, 30000);
     window.addEventListener("focus", refresh);
+    window.addEventListener("online", refresh);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
       version++;
       clearInterval(interval);
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("online", refresh);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, []);
 
@@ -163,6 +167,10 @@ export default function Dashboard({
         </div>
         <BandArt />
       </div>
+      <div className="recordLinks">
+        <a href="/discover?day=vote">Vote on yesterday’s theme ↗</a>
+        <a href="/discover?day=album">Latest community album ↗</a>
+      </div>
       {problem && <p role="alert">{problem}</p>}
       <div className="hubGrid hubLower">
         <section>
@@ -219,7 +227,8 @@ export default function Dashboard({
                 </strong>
                 {history && (
                   <span>
-                    Join a band to get your instrument and track each turn here.
+                    Choose Join a band. Your instrument is assigned for you.
+                    Come back here to resume or see who’s finished.
                   </span>
                 )}
               </div>
@@ -262,7 +271,7 @@ export default function Dashboard({
                 </strong>
                 {recent && (
                   <span>
-                    Your three most recently edited songs will appear here.
+                    Choose New solo song to play all four instruments yourself.
                   </span>
                 )}
               </div>

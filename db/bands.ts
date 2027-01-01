@@ -1,6 +1,15 @@
+import { unsuitable } from "../lib/publicText.mjs";
+import { progressSchema } from "../lib/progress.mjs";
 import { defaultSounds } from "../lib/genreSounds.mjs";
 import { tables, messages, reactions } from "../lib/community.mjs";
-import { contestSchema, dates, settle } from "../lib/contest.mjs";
+import {
+  contestSchema,
+  dates,
+  settle,
+  entryWindow,
+  publicTrack,
+  grace,
+} from "../lib/contest.mjs";
 import { dayKey, themeAt } from "../lib/themes.mjs";
 import { validSound } from "../lib/drumKits.mjs";
 // Initial catalog. After first launch edit band_genres in SQLite.
@@ -38,6 +47,16 @@ export function ensureStyles(db: Database) {
         .all(),
   });
   db.batch([
+    statement(
+      "CREATE TABLE IF NOT EXISTS draft_receipts(lease TEXT PRIMARY KEY, rev INTEGER, nonce TEXT)",
+    ),
+    statement(
+      "CREATE TRIGGER IF NOT EXISTS forget_receipt AFTER DELETE ON seats BEGIN DELETE FROM draft_receipts WHERE lease=OLD.lease; END",
+    ),
+    statement(
+      "CREATE TABLE IF NOT EXISTS public_starts(room TEXT PRIMARY KEY, themeDay TEXT NOT NULL)",
+    ),
+
     statement(`CREATE TABLE IF NOT EXISTS band_genres (
       name TEXT PRIMARY KEY NOT NULL CHECK(length(trim(name)) BETWEEN 1 AND 40),
       bpms TEXT NOT NULL CHECK(json_valid(bpms) AND json_type(bpms)='array'
@@ -78,7 +97,10 @@ export function ensureStyles(db: Database) {
       room TEXT PRIMARY KEY, theme TEXT NOT NULL, sounds TEXT NOT NULL CHECK(json_valid(sounds)))`),
     statement(`CREATE TRIGGER IF NOT EXISTS remove_band_settings AFTER DELETE ON band_styles
       BEGIN DELETE FROM band_settings WHERE room=OLD.room; END`),
-    ...[...contestSchema, ...tables]
+    statement(
+      "CREATE TRIGGER IF NOT EXISTS forget_start AFTER DELETE ON band_settings BEGIN DELETE FROM public_starts WHERE room=OLD.room; END",
+    ),
+    ...[...contestSchema, ...tables, ...progressSchema]
       .filter(
         (s) =>
           !s.includes("forget_votes") ||
@@ -105,6 +127,64 @@ export function ensureStyles(db: Database) {
       BEGIN DELETE FROM band_styles WHERE room=OLD.room; END`),
   ]);
   repairPublicReleases(db);
+  // A legacy room lacks a creation date. Only infer its collection if its
+  // stored prompt agrees with the calendar on the first recorded turn.
+  const earlier = db
+    .prepare(
+      `SELECT s.room,b.theme,min(s.since) firstTurn
+    FROM seats s JOIN releases r USING(room) JOIN band_settings b USING(room)
+    WHERE s.room NOT IN (SELECT room FROM public_starts)
+    AND s.room NOT IN (SELECT room FROM invites)
+    GROUP BY s.room HAVING min(s.pool)=1`,
+    )
+    .bind()
+    .all<{ room: string; theme: string; firstTurn: number }>().results;
+  const starts = earlier
+    .filter((r) => r.theme === themeAt(r.firstTurn))
+    .map((r) =>
+      statement(
+        "INSERT OR IGNORE INTO public_starts SELECT room,? FROM releases WHERE room=?",
+        dayKey(r.firstTurn),
+        r.room,
+      ),
+    );
+  if (starts.length) db.batch(starts);
+  // Preserve published rankings. Upgrade open entries from their frozen prompt.
+  const previous = db
+    .prepare(
+      `SELECT r.room,r.day,r.closed,ps.themeDay,max(s.since) completed
+    FROM releases r JOIN seats s USING(room) LEFT JOIN public_starts ps USING(room)
+    WHERE r.day IS NOT NULL AND r.room NOT IN (SELECT room FROM contest_dates)
+    GROUP BY r.room HAVING min(s.done)=1 AND min(s.pool)=1 AND count(*)=4`,
+    )
+    .bind()
+    .all<{
+      room: string;
+      day: string;
+      closed: number;
+      themeDay: string;
+      completed: number;
+    }>().results;
+  if (previous.length)
+    db.batch(
+      previous.flatMap((r) => {
+        const w = entryWindow(r.themeDay || r.day, r.completed);
+        return [
+          statement(
+            "INSERT OR IGNORE INTO contest_dates(room,finishedDay,late) VALUES(?,?,?)",
+            r.room,
+            r.day,
+            r.closed ? 0 : w.late,
+          ),
+          statement(
+            "UPDATE releases SET day=?,closed=? WHERE room=? AND closed=0",
+            w.day,
+            w.late,
+            r.room,
+          ),
+        ];
+      }),
+    );
   initialized.add(db);
 }
 
@@ -117,12 +197,17 @@ export function repairPublicReleases(db: Database) {
  LEFT JOIN releases r USING(room)
  WHERE r.day IS NULL AND s.room NOT IN (SELECT room FROM hidden)
  AND NOT EXISTS(SELECT 1 FROM invites WHERE room=s.room)
- AND (r.room IS NOT NULL OR EXISTS(SELECT 1 FROM artists a WHERE a.room=s.room))
+ AND (r.room IS NOT NULL OR EXISTS(SELECT 1 FROM public_starts ps WHERE ps.room=s.room) OR EXISTS(SELECT 1 FROM artists a WHERE a.room=s.room))
  GROUP BY s.room HAVING count(*)=4 AND min(s.pool)=1 AND min(s.done)=1`).all<{
     room: string;
     completed: number;
   }>().results;
   for (const { room, completed } of missing) {
+    const start = q(
+      "SELECT themeDay FROM public_starts WHERE room=?",
+      room,
+    ).first<{ themeDay: string }>();
+    const window = entryWindow(start?.themeDay, completed);
     db.batch([
       q(
         `INSERT INTO releases(room,title,day)
@@ -133,13 +218,20 @@ export function repairPublicReleases(db: Database) {
     WHERE releases.day IS NULL`,
         room,
         "Track " + room.slice(0, 6),
-        dayKey(completed),
+        window.day,
         room,
         room,
         room,
       ),
       q(
-        "INSERT OR IGNORE INTO artists(room,seat,alias) SELECT room,seat,'Anonymous' FROM seats WHERE room=? AND pool=1 AND done=1",
+        "INSERT OR IGNORE INTO contest_dates(room,finishedDay,late) VALUES(?,?,?)",
+        room,
+        window.finishedDay,
+        window.late,
+      ),
+      q("UPDATE releases SET closed=1 WHERE room=? AND ?=1", room, window.late),
+      q(
+        "INSERT OR IGNORE INTO artists(room,seat,alias) SELECT room,seat,'Anonymous'  FROM seats WHERE room=? AND pool=1 AND done=1",
         room,
       ),
     ]);
@@ -304,7 +396,7 @@ export async function perform(
     settle(q, dates(now).voting);
     const r = await q(
       `SELECT coalesce(r.title,(SELECT title FROM invites WHERE room=a.room)) title,r.day,r.place,coalesce(r.place IS NOT NULL AND art.acknowledged=0,0) award,
-      NOT EXISTS(SELECT 1 FROM seen WHERE room=a.room AND uid=a.uid) AS unread,max(b.since) AS updated,
+      sum(b.done)=4 AND NOT EXISTS(SELECT 1 FROM seen WHERE room=a.room AND uid=a.uid) AS unread,max(b.since) AS updated,
       a.since AS joined,coalesce(style.genre,'Freestyle') AS genre,coalesce(style.bpm,120) AS bpm,
       a.room,a.seat,a.done,a.pool,count(*) AS players,sum(b.done) AS finished
     FROM seats a JOIN seats b ON a.room=b.room LEFT JOIN band_styles style ON style.room=a.room LEFT JOIN releases r ON r.room=a.room LEFT JOIN artists art ON art.room=a.room AND art.seat=a.seat WHERE a.uid=? AND a.room NOT IN (SELECT room FROM hidden) AND (a.done=1 OR a.until>?) AND (b.done=1 OR b.until>?)
@@ -407,11 +499,15 @@ export async function perform(
     return { acknowledged: true };
   }
   if (action === "vote") {
-    const day = dates(now).voting;
+    const { voting: day, acceptingVotes } = dates(now);
+    if (!acceptingVotes)
+      throw new Problem("Voting opens at 1 am Vancouver time.", 403);
     if (typeof b.on !== "boolean") throw new Problem("Choose a vote.", 400);
-    const valid =
-      "EXISTS(SELECT 1 FROM releases WHERE room=? AND day=? AND closed=0 AND room NOT IN (SELECT room FROM hidden) AND NOT EXISTS(SELECT 1 FROM seats WHERE room=? AND uid=?))";
-    const args = [room, day, room, uid];
+    const valid = `EXISTS(SELECT 1 FROM releases r WHERE r.room=? AND r.day=? AND r.closed=0 AND ${publicTrack}
+      AND NOT EXISTS(SELECT 1 FROM seats WHERE room=r.room AND uid=?)
+      AND NOT EXISTS(SELECT 1 FROM blocks WHERE uid=?)
+      AND NOT EXISTS(SELECT 1 FROM contest_dates cd WHERE cd.room=r.room AND cd.late=1))`;
+    const args = [room, day, uid, uid];
     const [check] = db.batch([
       q("SELECT 1 WHERE " + valid, ...args),
       q(
@@ -444,7 +540,7 @@ export async function perform(
         INSERT INTO seats(room,seat,uid,pool,since,until,lease,part)
         SELECT id,n,?,?,?, ?,?,json_object('notes',json_array(),'preset',CASE WHEN n=0 THEN 3 ELSE 0 END) FROM target CROSS JOIN roles
         WHERE id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM seats WHERE room=id AND (done=0 OR seat=n))
-        AND (?=1 OR NOT EXISTS (SELECT 1 FROM seats WHERE uid=? AND done=0 AND pool=1))
+        AND (?=1 OR NOT EXISTS (SELECT 1 FROM seats WHERE uid=? AND done=0 AND pool=1 AND room NOT IN (SELECT room FROM hidden)))
         ORDER BY random() LIMIT 1`,
         +priv,
         typeof b.excludeRoom === "string" ? b.excludeRoom : "",
@@ -495,6 +591,11 @@ export async function perform(
       ...(!priv
         ? [
             q(
+              "INSERT INTO public_starts SELECT room,? FROM band_settings WHERE room=?",
+              dayKey(now),
+              newRoom,
+            ),
+            q(
               "INSERT OR IGNORE INTO releases(room) SELECT room FROM band_settings WHERE room=?",
               newRoom,
             ),
@@ -523,7 +624,7 @@ export async function perform(
           ]
         : [
             q(
-              "SELECT room FROM seats WHERE uid=? AND pool=1 AND done=0 ORDER BY since LIMIT 1",
+              "SELECT room FROM seats WHERE uid=? AND pool=1 AND done=0 AND room NOT IN (SELECT room FROM hidden) ORDER BY since LIMIT 1",
               uid,
             ),
           ]),
@@ -548,7 +649,12 @@ export async function perform(
     const guard = " WHERE room=? AND uid=? AND lease=? AND done=0 AND until>?";
     const args = [room, uid, b.lease, now];
     if (action === "leave") {
-      await q("DELETE FROM seats" + guard, ...args).run();
+      if (
+        !Number.isSafeInteger(b.rev) ||
+        !q("DELETE FROM seats" + guard + " AND rev=?", ...args, b.rev).run()
+          .meta.changes
+      )
+        throw new Problem("Track changed in another tab. Reopen My bands.");
       return { left: true };
     }
     // If a pre-upgrade band had multiple unexpired drafts, queue them by arrival.
@@ -559,13 +665,19 @@ export async function perform(
     ).first<Row>();
     if (first?.seat !== seat.seat)
       throw new Problem("Another player has the current turn.");
-    if (action === "renew")
-      await q(
-        "UPDATE seats SET until=?" + guard,
-        now + lifetime,
-        ...args,
-      ).run();
-    else {
+    if (action === "renew") {
+      if (
+        !q(
+          "UPDATE seats SET until=max(until,?)" + guard + " AND rev=?",
+          now + lifetime,
+          ...args,
+          seat.rev,
+        ).run().meta.changes
+      )
+        throw new Problem("Turn changed. Refresh the band.");
+    } else {
+      if (!Number.isSafeInteger(b.rev) || b.rev !== seat.rev)
+        throw new Problem("Track changed in another tab. Reopen My bands.");
       if (
         q("SELECT 1 FROM band_settings WHERE room=?", room).first() &&
         b.part?.preset !== JSON.parse(seat.part).preset
@@ -582,11 +694,12 @@ export async function perform(
         if (
           typeof v !== "string" ||
           !v.trim() ||
+          unsuitable(v) ||
           v.length > max ||
           /[\x00-\x1f\x7f@<>\u202a-\u202e\u2066-\u2069]/.test(v)
         )
           throw new Problem(
-            "Use a short public name without email addresses or special controls.",
+            "Use a friendly name without links, email addresses or repeated text.",
             400,
           );
         return v.trim();
@@ -615,6 +728,11 @@ export async function perform(
             : null;
         if (b.credit === true && seat.pool && !handle)
           throw new Problem("Set up your public profile first.", 400);
+        const start = q(
+          "SELECT themeDay FROM public_starts WHERE room=?",
+          room,
+        ).first<{ themeDay: string }>();
+        const window = entryWindow(start?.themeDay, now);
         const title = clean(b.title, 64, "Track " + room.slice(0, 6));
         if (!seat.pool) {
           statements.push(
@@ -635,25 +753,43 @@ export async function perform(
         } else {
           statements.push(
             q(
-              `INSERT INTO artists(room,seat,alias) SELECT ?,?,? WHERE changes()=1 AND EXISTS(SELECT 1 FROM releases WHERE room=?)`,
+              // Only recover rooms with explicit evidence of public participation.
+              `INSERT OR IGNORE INTO releases(room)
+               SELECT room FROM band_settings WHERE room=?
+               AND (room IN (SELECT room FROM public_starts) OR room IN (SELECT room FROM artists))
+               AND room NOT IN (SELECT room FROM invites) AND room NOT IN (SELECT room FROM hidden)`,
+              room,
+            ),
+            q(
+              `INSERT INTO artists(room,seat,alias) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM releases WHERE room=?)`,
               room,
               seat.seat,
               handle ? "@" + handle : clean(b.alias, 28, "Anonymous"),
               room,
             ),
             q(
-              `UPDATE releases SET title=?,day=? WHERE room=? AND day IS NULL
+              `UPDATE releases SET title=?,day=?,closed=? WHERE room=? AND day IS NULL
               AND (SELECT count(*) FROM seats WHERE room=? AND done=1 AND pool=1)=4
               AND EXISTS(SELECT 1 FROM seats WHERE room=? AND seat=? AND lease=? AND rev=? AND done=1)
               AND NOT EXISTS(SELECT 1 FROM invites WHERE room=?)`,
               title,
-              dayKey(now),
+              window.day,
+              window.late,
               room,
               room,
               room,
               seat.seat,
               b.lease,
               Number(b.rev) + 1,
+              room,
+            ),
+          );
+          statements.push(
+            q(
+              `INSERT OR IGNORE INTO contest_dates(room,finishedDay,late)
+            SELECT room,?,? FROM releases WHERE room=? AND day IS NOT NULL`,
+              window.finishedDay,
+              window.late,
               room,
             ),
           );
@@ -686,8 +822,36 @@ export async function perform(
             Number(b.rev) + 1,
           ),
         );
-      if (!db.batch(statements)[0].results.length)
-        throw new Problem("Track changed in another tab. Reopen My bands.");
+      if (
+        action === "save" &&
+        typeof b.nonce === "string" &&
+        b.nonce.length <= 64
+      )
+        statements.push(
+          q(
+            "INSERT OR REPLACE INTO draft_receipts VALUES(?,?,?)",
+            b.lease,
+            b.rev + 1,
+            b.nonce,
+          ),
+        );
+      else
+        statements.push(q("DELETE FROM draft_receipts WHERE lease=?", b.lease));
+      // Fail inside BEGIN IMMEDIATE, before credits, hints or the release can change.
+      const [write, ...effects] = statements;
+      db.batch([
+        {
+          all() {
+            const result = write.all();
+            if (!result.results.length)
+              throw new Problem(
+                "Track changed in another tab. Reopen My bands.",
+              );
+            return result;
+          },
+        },
+        ...effects,
+      ]);
     }
   } else if (action !== "read") throw new Problem("Unknown request.", 400);
   const { results } = await q(
@@ -745,6 +909,14 @@ export async function perform(
           ).first<{ hint: number }>()?.hint
         : undefined,
     competition: !!release,
+    cutoffPassed:
+      !!release &&
+      !release.day &&
+      !!q(
+        "SELECT 1 FROM public_starts WHERE room=? AND themeDay<?",
+        room,
+        dayKey(now - grace),
+      ).first(),
     title: release
       ? release.title
       : q("SELECT title FROM invites WHERE room=?", room).first<{
@@ -778,6 +950,14 @@ export async function perform(
     lease: mine?.lease,
     serverNow: now,
     expiresAt: mine && !mine.done && !waiting ? mine.until : null,
+    receipt:
+      mine && !mine.done
+        ? q(
+            "SELECT nonce FROM draft_receipts WHERE lease=? AND rev=?",
+            mine.lease,
+            mine.rev,
+          ).first<{ nonce: string }>()?.nonce
+        : undefined,
     rev: mine?.rev,
     locked: !mine || !!mine.done || waiting,
     waiting,

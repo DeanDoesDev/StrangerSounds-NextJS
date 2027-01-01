@@ -1,0 +1,63 @@
+"""Run against the local app using Python Playwright. The tutorial needs no account."""
+import os
+from playwright.sync_api import sync_playwright
+pw = sync_playwright().start()
+b = pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None)
+p = b.new_page(viewport={'width': 1280, 'height': 900})
+p.set_default_timeout(5000)
+p.goto(os.getenv('BETTER_AUTH_URL', 'http://localhost:3000').rstrip('/') + '/tutorial')
+p.wait_for_timeout(600)
+click = lambda x: p.locator(x).first.click()
+
+def adv():
+    p.get_by_text('✓ Nice work', exact=True).wait_for()
+    print(p.locator('h1').first.inner_text())
+    click('.lessonFoot .advance')
+
+def drag():
+
+    def pt(n):
+        box = p.locator(f'[aria-label="C4 {n}"]').bounding_box()
+        return (box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+    p.mouse.move(*pt(1))
+    p.mouse.down()
+    p.mouse.move(*pt(4), steps=8)
+    p.mouse.up()
+click('.pads8 .guide')
+click('.startBeat')
+click('.beatReady button:last-child')
+click('.measures button:nth-child(2)')
+click('.startBeat')
+adv()
+click('.repeatBeat')
+click('.startBeat')
+adv()
+for _ in range(8):
+    p.keyboard.press('ArrowRight')
+click('.startBeat')
+adv()
+drag()
+adv()
+click('[aria-label="C4 1"]')
+adv()
+click('.pRow:last-child > button')
+click('[aria-label="Octave up"]')
+click('.pRow:last-child > button')
+adv()
+click('[aria-label="Copy selected notes"]')
+adv()
+if not p.locator('.pads8 [aria-pressed=true]').count():
+    drag()
+click('.lessonTools button')
+drag()
+click('.lessonTools button:nth-child(2)')
+click('[aria-label="Step 9"]')
+click('.lessonTools button:nth-child(3)')
+adv()
+click('.practicePass button')
+p.get_by_text('1 of 4 parts submitted').wait_for()
+click('.practicePass button')
+p.locator('.pads8 .guide').first.wait_for()
+print('All ten lessons & reset passed')
+b.close()
+pw.stop()

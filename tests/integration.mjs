@@ -8,6 +8,8 @@ const env = {
   BETTER_AUTH_URL: "http://localhost:3145",
   BETTER_AUTH_SECRET: randomBytes(48).toString("hex"),
   SS_TEST_DB: "1",
+  RESEND_API_KEY: "",
+  MAIL_FROM: "",
   NODE_ENV: "production",
 };
 const init = spawn(process.execPath, ["scripts/setup.mjs"], {
@@ -27,7 +29,18 @@ try {
     } catch {}
     await delay(400);
   }
-  await import("./players.mjs");
+  if (process.argv.includes("--browser")) {
+    const ui = spawn(
+      process.env.PYTHON || "python",
+      ["-u", "tests/mobile31.py"],
+      { env, stdio: "inherit" },
+    );
+    const code = await new Promise((resolve, reject) => {
+      ui.on("error", reject);
+      ui.on("exit", resolve);
+    });
+    if (code !== 0) throw Error("Mobile audit failed");
+  } else await import("./players.mjs");
 } finally {
   child.kill();
   await new Promise((r) => {

@@ -192,3 +192,54 @@ dialog.party24 {
     animation: none !important;
   }
 }
+dialog.party24 {
+  background:
+    radial-gradient(ellipse at 50% 10%, #1c3655, transparent 55%),
+    var(--surface);
+  border-color: var(--line);
+  padding: clamp(14px, 3vh, 26px);
+}
+.party24 .lineup24 div {
+  transition:
+    opacity 1s,
+    border-color 1s;
+  border: 1px solid transparent;
+}
+.party24 .disc24 {
+  width: clamp(48px, 10vh, 82px);
+  margin: 14px auto;
+}
+.party24 button {
+  background: var(--control);
+  padding: 11px;
+  border-radius: 14px;
+}
+.party24 .play24 button.skip29 {
+  width: 100%;
+}
+.party24 progress {
+  width: 100%;
+  height: 7px;
+  accent-color: var(--gold);
+}
+.party24 .home24 {
+  padding: 6px;
+}
+.reveal .box.gold {
+  background: var(--gold);
+  color: var(--night);
+}
+@media (prefers-reduced-motion: reduce) {
+  .party24 .lineup24 div {
+    transition: none;
+  }
+}
+.party24 .next34 {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+.party24 .next34 button {
+  flex: 1;
+  min-width: 0;
+}

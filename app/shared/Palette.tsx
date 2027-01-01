@@ -74,13 +74,7 @@ export default function Palette({
                   onClick={() => pick?.(id)}
                 >
                   {name}
-                  <small>
-                    {tone} ·{" "}
-                    {(idx === 0 && id < 3) ||
-                    (idx > 0 && idx < 3 && id > 0 && id < 3)
-                      ? "Synth"
-                      : "Sampled"}
-                  </small>
+                  <small>{tone} · Sampled</small>
                 </button>
                 <button
                   aria-label={"Favorite " + name}

@@ -67,7 +67,7 @@ export function Login({
                 : reset
                   ? "Enter your email to request a reset link."
                   : create
-                    ? "Create an account to save your turn and hear the finished song."
+                    ? "Sign up so you can come back to your part and hear the finished song."
                     : "Sign in to resume your turn or check your bands."}
             </p>
             <form
@@ -175,6 +175,14 @@ export function Login({
                 <ArrowRight />
               </button>
             </form>
+            {create && destination === "/multiplayer" && !reset && !token && (
+              <button
+                type="button"
+                onClick={() => location.assign("/tutorial")}
+              >
+                Try a beat without signing up
+              </button>
+            )}
             {mail && !create && !token && (
               <button
                 onClick={() => {

@@ -68,7 +68,16 @@ export function TurnNotice({
       // Include late local edits that may never have reached autosave.
       const copy = await songs("recover", {
         lease: band.lease,
-        part: { preset: t.preset, roundRobin: t.roundRobin, notes: t.notes, linked: t.linked },
+        part: {
+          volume: t.volume,
+          swing: t.swing,
+          reverb: t.reverb,
+          delay: t.delay,
+          preset: t.preset,
+          roundRobin: t.roundRobin,
+          notes: t.notes,
+          linked: t.linked,
+        },
       });
       saved(copy.id);
     } catch (e) {

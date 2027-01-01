@@ -17,15 +17,19 @@ import { Login } from "../shared/Login";
 import { names, colors, presets } from "../store";
 import { share } from "../shared/share";
 import "../shared/show.css";
+import "./progress.css";
+import type { artistProgress } from "../../lib/progress.mjs";
 type Artist = {
   look: number;
   shelf: boolean;
+  showStreak: boolean;
   handle: string;
   avatar: number;
   bio: string;
 };
 type Stats = {
   artist: Artist;
+  progress: ReturnType<typeof artistProgress>;
   unique: number;
   repeat: boolean;
   solo: boolean;
@@ -67,6 +71,7 @@ export default function ArtistPage() {
       bio: "",
       look: 0,
       shelf: false,
+      showStreak: false,
     }),
     [error, fail] = useState(""),
     [login, ask] = useState(false),
@@ -181,6 +186,19 @@ export default function ArtistPage() {
             />{" "}
             Show saved records on my public profile
           </label>
+          <label className="streakOption">
+            <input
+              type="checkbox"
+              checked={draft.showStreak}
+              onChange={(e) =>
+                change({ ...draft, showStreak: e.target.checked })
+              }
+            />
+            <span>
+              Show my daily streak on my profile
+              <small>Optional. Taking a break never costs XP.</small>
+            </span>
+          </label>
           <div className="portraits">
             {Array.from({ length: 24 }, (_, i) => (
               <button
@@ -208,7 +226,7 @@ export default function ArtistPage() {
         {error || "Opening profile…"}
       </main>
     );
-  const { artist: a, songs, streak } = data;
+  const { artist: a, songs, streak, progress: g } = data;
   const wins = songs.filter((s) => s.place),
     likes = songs.reduce((v, s) => v + (s.votes || 0), 0);
   const genres = Array.from(new Set(songs.map((s) => s.genre)))
@@ -218,6 +236,24 @@ export default function ArtistPage() {
     (n) => songs.filter((s) => names[s.seat] === n).length,
   );
   const badges = [
+    ["First Single", "Release your first credited band song", g.counted >= 1],
+    ["Debut Album", "Get a song on a daily album", g.albumCount >= 1],
+    [
+      "Jack of All Trades",
+      "Release a song in each role · " + g.roles + "/4",
+      g.roles === 4,
+    ],
+    [
+      "Recording Artist",
+      "Earn collaboration XP on 10 songs · " + Math.min(g.counted, 10) + "/10",
+      g.counted >= 10,
+    ],
+    ["Chart Topper", "Take first place on a daily album", g.chartTopper],
+    [
+      "Founding Member",
+      "Be among the first 100 artist profiles and release a credited song",
+      g.founder && g.counted > 0,
+    ],
     ["Genre tourist", "Explore 10 genres", genres.length >= 10],
     ["Bass addict", "Finish 25 basslines", roles[1] >= 25],
     [
@@ -253,11 +289,9 @@ export default function ArtistPage() {
           ] as const,
         ]
       : []),
-    ["First take", "Finish a song", songs.length > 0],
-    ["Hot streak", "Play 7 days in a row", data.longest >= 7],
-    ["On the record", "Make a daily album", !!wins.length],
-    ["All-rounder", "Play all four roles", roles.every(Boolean)],
-    ["Chart topper", "Finish first", wins.some((s) => s.place === 1)],
+    ...(a.showStreak
+      ? [["Hot streak", "Play 7 days in a row", data.longest >= 7] as const]
+      : []),
     ["Crowd favorite", "Collect 100 votes", likes >= 100],
   ] as const;
   const path = "/artist?name=" + a.handle;
@@ -298,12 +332,66 @@ export default function ArtistPage() {
           </div>
         </div>
       </div>
+      <section className="artistProgress" aria-label="Artist progress">
+        <div className="progressTop">
+          <strong>Level {g.level}</strong>
+          <span>{g.xp.toLocaleString("en-CA")} XP</span>
+          <small>
+            {g.levelSize - g.toward} XP to level {g.level + 1}
+          </small>
+        </div>
+        <progress
+          aria-label={"Progress toward level " + (g.level + 1)}
+          max={g.levelSize}
+          value={g.toward}
+        />
+        <div className="progressBottom">
+          <details>
+            <summary>How XP works</summary>
+            <p>
+              Only audible, profile-linked parts in finished public bands count.
+              Your contribution counts on the day you submitted it in Vancouver.
+            </p>
+            <ul>
+              <li>
+                <b>{g.breakdown.collaborations} XP</b> · 20 per distinct part,
+                up to three per day. Repeating a pattern on the same instrument
+                counts once that day.
+              </li>
+              <li>
+                <b>{g.breakdown.participation} XP</b> · 5 per day you took part.
+              </li>
+              <li>
+                <b>{g.breakdown.albums} XP</b> · 25 per daily album, even with
+                multiple tracks.
+              </li>
+            </ul>
+          </details>
+          <a
+            href="#achievements"
+            onClick={() =>
+              document.getElementById("achievements")?.setAttribute("open", "")
+            }
+          >
+            <Trophy size={15} />
+            {badges.filter((b) => b[2]).length} / {badges.length} achievements
+          </a>
+        </div>
+        {a.showStreak && (
+          <p className="streakLine">
+            {streak
+              ? streak + " day" + (streak === 1 ? "" : "s") + " in a row"
+              : "No current streak"}{" "}
+            · Best {data.longest} {data.longest === 1 ? "day" : "days"}
+          </p>
+        )}
+      </section>
       <div className="artistStats">
         {[
           ["Public songs", songs.length],
           ["Final votes", likes],
           ["Album features", wins.length],
-          ["Day streak", streak],
+          ["Days played", g.activeDays],
         ].map(([name, v]) => (
           <div key={name}>
             <small>{name}</small>
@@ -351,7 +439,7 @@ export default function ArtistPage() {
             <p>Share any unlocked badge.</p>
             {badges.map(([name, info, on]) => (
               <button
-                className="ssRow"
+                className="ssRow artistBadge"
                 key={name}
                 disabled={!on}
                 onClick={() =>
@@ -455,10 +543,6 @@ export default function ArtistPage() {
               {n}
             </div>
           ))}
-          <p>
-            Best streak · {data.longest} days. Streaks count days with a
-            profile-linked submission, using Vancouver time.
-          </p>
         </div>
       </div>
     </main>

@@ -1,3 +1,5 @@
+import { unsuitable } from "../../../lib/publicText.mjs";
+import { artistProgress } from "../../../lib/progress.mjs";
 import { auth } from "../../../lib/auth";
 import { sql, db } from "../../../lib/db";
 import { ensureStyles } from "../../../db/bands";
@@ -50,30 +52,11 @@ export async function GET(req: Request) {
     genre: string;
     votes: number;
   }[];
-  const days = new Set(
-    sql
-      .prepare(
-        "SELECT submitted FROM links JOIN seats USING(room,seat) WHERE uid=? AND room NOT IN (SELECT room FROM hidden)",
-      )
-      .all(profile.uid)
-      .map((r) => r.submitted),
+  const { showStreak, streak, longest, ...progress } = artistProgress(
+    sql,
+    profile.uid,
+    day,
   );
-  let streak = 0,
-    base = Date.parse(days.has(day.date) ? day.date : day.voting);
-  while (
-    days.has(new Date(base - streak * 86400000).toISOString().slice(0, 10))
-  )
-    streak++;
-  let longest = 0,
-    run = 0,
-    last = 0;
-  for (const stamp of [...days]
-    .map((d) => Date.parse(String(d)))
-    .sort((a, b) => a - b)) {
-    run = stamp - last === 86400000 ? run + 1 : 1;
-    longest = Math.max(longest, run);
-    last = stamp;
-  }
   const { uid: id, ...artist } = profile;
   const look = sql.prepare("SELECT look,shelf FROM look23 WHERE uid=?").get(id);
   const records =
@@ -113,7 +96,13 @@ export async function GET(req: Request) {
       )
       .get(id);
   return reply({
-    artist: { ...artist, look: look?.look || 0, shelf: !!look?.shelf },
+    progress,
+    artist: {
+      ...artist,
+      showStreak,
+      look: look?.look || 0,
+      shelf: !!look?.shelf,
+    },
     records,
     partners,
     combos,
@@ -147,18 +136,25 @@ export async function POST(req: Request) {
     avatar,
     look = 0,
     shelf = false,
+    showStreak,
   } = (await req.json().catch(() => null)) ?? {};
   if (
+    (showStreak !== undefined && typeof showStreak !== "boolean") ||
     typeof handle !== "string" ||
     !/^[a-zA-Z0-9_]{3,22}$/.test(handle) ||
     typeof bio !== "string" ||
+    unsuitable(handle) ||
+    unsuitable(bio) ||
     bio.length > 160 ||
     !Number.isInteger(avatar) ||
     avatar < 0 ||
     avatar >= 24
   )
     return reply(
-      { error: "Use 3–22 letters, numbers or underscores and a short bio." },
+      {
+        error:
+          "Use 3–22 letters, numbers or underscores and a friendly bio without links.",
+      },
       400,
     );
   const count = Number(
@@ -190,6 +186,13 @@ export async function POST(req: Request) {
           "UPDATE artists SET alias=? WHERE (room,seat) IN (SELECT room,seat FROM links JOIN seats USING(room,seat) WHERE uid=?)",
         )
         .bind("@" + handle, uid),
+      ...(showStreak === undefined
+        ? []
+        : [
+            db
+              .prepare("UPDATE artist_membership SET showStreak=? WHERE uid=?")
+              .bind(+showStreak, uid),
+          ]),
     ]);
   } catch (e) {
     if (String(e).includes("UNIQUE"))

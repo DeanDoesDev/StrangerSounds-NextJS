@@ -1,5 +1,5 @@
 "use client";
-import { More } from "./Pocket";
+import { staged } from "./arrangement";
 import { useState, useRef, useEffect } from "react";
 import { colors, names, presets, audible, type Song } from "../store";
 import Reveal from "./Reveal";
@@ -21,38 +21,6 @@ export type Release = {
   day?: string;
   room?: string;
 };
-function staged(r: Release) {
-  const length = r.song.bars * 16;
-  return {
-    ...r,
-    song: {
-      ...r.song,
-      bars: r.song.bars + 8,
-      tracks: r.song.tracks.map((t, i) => {
-        const first = (r.order?.indexOf(i) ?? i) * 32;
-        const intro = Array.from({ length: 128 }, (_, step) => step).flatMap(
-          (step) =>
-            step < first
-              ? []
-              : t.notes
-                  .filter((n) => n.step === step % length)
-                  .map((n) => ({
-                    ...n,
-                    step,
-                    length: Math.min(n.length, 128 - step),
-                  })),
-        );
-        return {
-          ...t,
-          notes: [
-            ...intro,
-            ...t.notes.map((n) => ({ ...n, step: n.step + 128 })),
-          ],
-        };
-      }),
-    },
-  };
-}
 function draw(
   canvas: HTMLCanvasElement,
   r: Release,
@@ -93,13 +61,13 @@ function draw(
     c.fillText(str, x, y, width);
   };
   const g = c.createLinearGradient(0, 0, 1080, canvas.height);
-  g.addColorStop(0, "#30263e");
-  g.addColorStop(0.42, "#17151f");
-  g.addColorStop(1, "#0e1016");
+  g.addColorStop(0, "#16365e");
+  g.addColorStop(0.42, "#101d30");
+  g.addColorStop(1, "#080f1c");
   c.fillStyle = g;
   c.fillRect(0, 0, 1080, canvas.height);
   for (let j = 0; j < 12; j++) {
-    c.strokeStyle = "#cfa2ff12";
+    c.strokeStyle = "#62afff12";
     c.lineWidth = 3;
     c.beginPath();
     c.arc(965, 60, 80 + j * 32, 0, Math.PI * 2);
@@ -196,7 +164,9 @@ function draw(
         rect(
           342 + Math.max(0, n.step - bar * 16) * 38,
           y + 205 - (pitches.indexOf(n.pitch) % 6) * 22,
-          Math.min(16, n.length) * 37,
+          (Math.min((bar + 1) * 16, n.step + n.length) -
+            Math.max(bar * 16, n.step)) *
+            37,
           15,
           5,
           tone,
@@ -296,17 +266,21 @@ function save(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 120000);
 }
 export default function Reel({ release: r }: { release: Release }) {
+  const options = useRef<HTMLSelectElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null),
     run = useRef(0),
     cancel = useRef(() => {});
   const [style, choose] = useState("Piano roll"),
     [caption, captionSet] = useState("");
   useEffect(() => {
-    if (r.room && new URLSearchParams(location.search).has("reveal")) {
-      choose("Band reveal");
+    const url = new URL(location.href);
+    if (r.room && url.searchParams.get("reveal") === "1") {
       celebrate(true);
+      url.searchParams.delete("reveal");
+      history.replaceState(history.state, "", url);
     }
   }, [r.room]);
+  const [isolated, solo] = useState(-1);
   const [party, celebrate] = useState(false);
   const skip = useRef(() => {});
   const [intro, setIntro] = useState(false);
@@ -315,20 +289,46 @@ export default function Reel({ release: r }: { release: Release }) {
     [error, fail] = useState(""),
     [result, video] = useState<Blob>(),
     [progress, progressTo] = useState(0);
+  const [formats, setFormats] = useState<string[]>([]);
+  const [format, setFormat] = useState("");
+  useEffect(() => {
+    if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported)
+      return;
+    const types = [
+      "video/mp4;codecs=avc1.42E028,mp4a.40.2",
+      "video/mp4",
+      "video/webm;codecs=vp8,opus",
+      "video/webm",
+    ];
+    const supported = ["video/mp4", "video/webm"].flatMap((prefix) => {
+      const match = types.find(
+        (type) =>
+          type.startsWith(prefix) && MediaRecorder.isTypeSupported(type),
+      );
+      return match ? [match] : [];
+    });
+    setFormats(supported);
+    setFormat(supported[0] ?? "");
+  }, []);
   const title =
     r.title.replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 60) || "StrangerSounds";
   useEffect(() => {
     draw(canvas.current!, view(), 0, false, style, caption);
     video(undefined);
-    return () => cancel.current();
+    return () => {
+      cancel.current();
+      run.current++;
+    };
   }, [r, style, caption]);
-  async function start(record: boolean, normal = false) {
+  async function start(record: boolean, normal = false, seat = -1) {
+    if (mode && !normal) return;
     const id = ++run.current,
       screen = canvas.current!;
+    solo(seat);
     fail("");
     setIntro(!normal && style === "Band reveal");
     set("Rendering audio…");
-    video(undefined);
+    if (record) video(undefined);
     progressTo(0);
     let frame = 0,
       rec: MediaRecorder | undefined,
@@ -342,6 +342,7 @@ export default function Reel({ release: r }: { release: Release }) {
       stream?.getTracks().forEach((t) => t.stop());
       void ctx?.close();
       document.removeEventListener("visibilitychange", visibility);
+      solo(-1);
       set("");
       draw(screen, view(), 0, false, style, caption);
     }
@@ -361,8 +362,23 @@ export default function Reel({ release: r }: { release: Release }) {
       document.addEventListener("visibilitychange", visibility);
       ctx = new AudioContext();
       await ctx.resume();
+      if (id !== run.current) return;
       const show = normal ? r : view();
-      const wav = await renderWav(show.song);
+      const wav = await renderWav(
+        seat < 0
+          ? show.song
+          : {
+              ...r.song,
+              tracks: r.song.tracks.map((t, i) => ({
+                ...t,
+                mute: i !== seat,
+                solo: i === seat,
+              })),
+            },
+        !normal && style === "Band reveal"
+          ? (r.order ?? [0, 1, 2, 3])
+          : undefined,
+      );
       if (id !== run.current) return;
       const buffer = await ctx.decodeAudioData(await wav.arrayBuffer());
       if (id !== run.current) return;
@@ -375,12 +391,7 @@ export default function Reel({ release: r }: { release: Release }) {
         source.connect(dest);
         stream = screen.captureStream(30);
         stream.addTrack(dest.stream.getAudioTracks()[0]);
-        const mimeType = [
-          "video/mp4;codecs=avc1.42E028,mp4a.40.2",
-          "video/webm;codecs=vp8,opus",
-          "video/mp4",
-          "video/webm",
-        ].find((v) => MediaRecorder.isTypeSupported(v));
+        const mimeType = format;
         if (!mimeType)
           throw Error("No video codec available. Try desktop Chrome.");
         const chunks: Blob[] = [];
@@ -457,8 +468,17 @@ export default function Reel({ release: r }: { release: Release }) {
           title={r.title}
           credits={r.credits}
           published
+          room={r.room}
           close={() => celebrate(false)}
-          play={() => void start(false)}
+          song={r.song}
+          order={r.order}
+          exportVideo={() => {
+            celebrate(false);
+            requestAnimationFrame(() => {
+              options.current?.scrollIntoView({ block: "center" });
+              options.current?.focus();
+            });
+          }}
         />
       )}
       <canvas
@@ -475,9 +495,28 @@ export default function Reel({ release: r }: { release: Release }) {
         {mode === "Playing" && intro && (
           <button onClick={() => skip.current()}>Skip to full song</button>
         )}
+        {r.room && <small>Tap an instrument to hear it alone.</small>}
         {r.credits.map((c) => (
           <div key={c.seat} className="ssRow">
-            <b style={{ color: colors[c.seat] }}>{names[c.seat]}</b>
+            {r.room ? (
+              <button
+                aria-pressed={isolated === c.seat}
+                disabled={!!mode && mode !== "Playing"}
+                style={{
+                  color: colors[c.seat],
+                  padding: "7px 12px",
+                  background: "#182b41",
+                }}
+                onClick={() => {
+                  if (mode) cancel.current();
+                  if (isolated !== c.seat) void start(false, true, c.seat);
+                }}
+              >
+                {isolated === c.seat ? "■" : "▶"} {names[c.seat]}
+              </button>
+            ) : (
+              <b style={{ color: colors[c.seat] }}>{names[c.seat]}</b>
+            )}
             {c.handle ? (
               <a href={"/artist?name=" + c.handle}>@{c.handle}</a>
             ) : (
@@ -485,56 +524,93 @@ export default function Reel({ release: r }: { release: Release }) {
             )}
           </div>
         ))}
-        <div className="rail23">
-          <select
-            aria-label="Visualizer"
-            value={style}
-            disabled={!!mode}
-            onChange={(e) => choose(e.target.value)}
-          >
-            {[
-              "Piano roll",
-              "Band reveal",
-              "Vinyl",
-              "Falling notes",
-              "Neon",
-              "Minimal",
-            ].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-          <select
-            aria-label="Opening caption"
-            disabled={!!mode}
-            value={caption}
-            onChange={(e) => captionSet(e.target.value)}
-          >
-            <option value="">No opening caption</option>
-            {[
-              "I made a song with 3 strangers",
-              "We had 8 bars and one theme",
-              "Nobody knew how it would end",
-              "I only made the bassline",
-            ].map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
+        <div className="videoSettings">
+          <strong>Video options</strong>
+          <small>Vertical · 1080 × 1920 · 30 fps</small>
+          <label>
+            Visual style
+            <select
+              ref={options}
+              aria-label="Visualizer"
+              value={style}
+              disabled={!!mode}
+              onChange={(e) => choose(e.target.value)}
+            >
+              {[
+                "Piano roll",
+                "Band reveal",
+                "Vinyl",
+                "Falling notes",
+                "Neon",
+                "Minimal",
+              ].map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Opening caption
+            <select
+              aria-label="Opening caption"
+              disabled={!!mode}
+              value={caption}
+              onChange={(e) => captionSet(e.target.value)}
+            >
+              <option value="">No opening caption</option>
+              {[
+                "I made a song with 3 strangers",
+                `We had ${r.song.bars} bars and one theme`,
+                "Nobody knew how it would end",
+                "I only made the bassline",
+              ].map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+          </label>
+          {formats.length > 1 && (
+            <label>
+              File format
+              <select
+                value={format}
+                disabled={!!mode}
+                onChange={(e) => {
+                  setFormat(e.target.value);
+                  video(undefined);
+                }}
+              >
+                {formats.map((m) => (
+                  <option key={m} value={m}>
+                    {m.startsWith("video/mp4") ? "MP4" : "WebM"}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <small className="videoLength">
+            {Math.ceil(
+              ((r.song.bars + (style === "Band reveal" ? 8 : 0)) * 240) /
+                r.song.bpm,
+            )}
+            s plus instrument decay{" "}
+            {format &&
+              " · " + (format.startsWith("video/mp4") ? "MP4" : "WebM")}
+          </small>
         </div>
         <div className="ssButtons" style={{ marginTop: 22 }}>
           {mode ? (
             <button className="sun" onClick={() => cancel.current()}>
               <Square />
-              {mode} {progress}% · Stop
+              {mode} {progress}% · {mode === "Playing" ? "Stop" : "Cancel"}
             </button>
           ) : (
             <>
-              <button className="sun" onClick={() => start(false)}>
+              <button onClick={() => start(false)}>
                 <Play />
-                Watch
+                Preview
               </button>
             </>
           )}
-          {result && (
+          {result && !mode && (
             <button
               className="sun"
               onClick={() =>
@@ -546,23 +622,25 @@ export default function Reel({ release: r }: { release: Release }) {
               }
             >
               <Download />
-              Save video
+              Save {result.type.startsWith("video/mp4") ? "MP4" : "WebM"}
             </button>
           )}
           {!mode && (
-            <More label="Export">
-              {" "}
-              <button onClick={() => start(true)}>
+            <>
+              <button className="sun" onClick={() => start(true)}>
                 <Video />
-                Export video
+                {result ? "Record again" : "Export video"}
               </button>
+              {r.room && (
+                <button onClick={() => celebrate(true)}>Reveal song</button>
+              )}
               <button onClick={artwork}>
                 <Download />
                 Cover PNG
               </button>
-            </More>
+            </>
           )}{" "}
-          {r.room && (
+          {r.room && !mode && (
             <button
               onClick={() =>
                 share(
@@ -576,6 +654,17 @@ export default function Reel({ release: r }: { release: Release }) {
             </button>
           )}
         </div>
+        {!mode && !result && (
+          <p>
+            Export plays the video once. Keep this tab visible, then save the
+            file.
+          </p>
+        )}
+        {result && !mode && (
+          <p role="status">
+            Video ready. Save it before changing your settings.
+          </p>
+        )}
         {mode === "Recording" && (
           <p>Keep this tab open until the video is ready to save.</p>
         )}

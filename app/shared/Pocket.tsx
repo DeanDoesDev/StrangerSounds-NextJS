@@ -108,10 +108,12 @@ export function Nav({
           {[
             ["/artist", "Artist profile"],
             ["/feed", "Song feed"],
-            ["/feed?tab=Saved", "Saved records"],
+            ["/feed?tab=Saved", "Favourites"],
             ["/discover?day=album", "Albums"],
             ["/invite", "Private band"],
             ["/tutorial", "How to play"],
+            ["/feedback", "Send feedback"],
+            ["/credits.txt", "Sample credits"],
           ].map(link)}
         </More>
       </div>

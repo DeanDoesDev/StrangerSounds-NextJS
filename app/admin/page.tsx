@@ -55,6 +55,7 @@ type Snapshot = {
   users: User[];
   tracks: Track[];
   reports: Report[];
+  feedback: { id: number; created: number; kind: string; body: string }[];
   log: { actor: string; action: string; target: string; created: number }[];
 };
 type Part = {
@@ -941,6 +942,16 @@ export default function Admin() {
             </div>
             <div className="panel">
               <h2>Recent admin activity</h2>
+              <details>
+                <summary>
+                  Feedback and browser errors ({data.feedback.length})
+                </summary>
+                {data.feedback.map((n) => (
+                  <p key={n.id} style={{ overflowWrap: "anywhere" }}>
+                    {stamp(n.created)} · {n.kind} · {n.body}
+                  </p>
+                ))}
+              </details>
               {data.log.map((l, i) => (
                 <div key={i} className="opsrow entry">
                   <b>{l.action}</b>

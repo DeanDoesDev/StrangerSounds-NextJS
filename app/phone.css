@@ -1,0 +1,559 @@
+/* Keep the keyboard and ruler visible while the rows scroll underneath. */
+main[data-phone] {
+  --key-width: 80px;
+  --touch-gap: 3px;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+main[data-phone] .workspace {
+  display: block;
+}
+main[data-phone] .workspace > section {
+  min-width: 0;
+  padding: 10px;
+  max-width: 100%;
+}
+main[data-phone] .scroller {
+  max-height: min(59dvh, 650px);
+  max-width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 6px;
+  border-radius: 12px;
+  scrollbar-width: thin;
+}
+main[data-phone] .gridwrap {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+}
+main[data-phone] .gridwrap .line {
+  gap: 4px;
+}
+main[data-phone] .gridwrap .label {
+  width: var(--key-width);
+  padding: 0 4px;
+  background: var(--surface);
+  font: 800 12px/1.15 var(--round);
+  justify-content: center;
+  touch-action: pan-y pinch-zoom;
+  text-align: center;
+}
+main[data-phone] .gridwrap .label svg {
+  display: none;
+}
+main[data-phone] .gridwrap .label button svg {
+  display: block;
+}
+main[data-phone] .gridwrap .label button {
+  height: 38px;
+  flex: 1;
+  padding: 0;
+  min-width: 0;
+}
+main[data-phone] .gridwrap .label button:disabled {
+  opacity: 0.4;
+}
+main[data-phone] .gridwrap .ruler {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--night);
+  height: 44px;
+}
+main[data-phone] .gridwrap .ruler .label {
+  padding: 0;
+  gap: 2px;
+  background: var(--night);
+}
+main[data-phone] .ruler .scrub button {
+  height: 38px;
+  padding: 0;
+  font-size: 13px;
+}
+main[data-phone] .octaveText {
+  display: none;
+}
+main[data-phone] .gridwrap .steps {
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: var(--touch-gap);
+  min-width: 0;
+}
+main[data-phone] .gridwrap .steps button {
+  min-width: 0;
+  padding: 0;
+}
+main[data-phone]
+  .scroller[data-pan]
+  :is(.line:not(.ruler) .steps, .steps button, [data-resize]) {
+  touch-action: pan-y pinch-zoom !important;
+}
+main[data-phone] .scroller[data-pan] .line:not(.ruler) .steps button {
+  pointer-events: none;
+}
+main[data-phone] .phoneGridTools {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+.phoneGridTools > div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.phoneGridTools :is(button, select) {
+  border-radius: 11px;
+  min-height: 40px;
+  padding: 5px 10px;
+  background: var(--control);
+  font-size: 13px;
+  font-weight: 850;
+  flex: 1;
+  white-space: nowrap;
+}
+.phoneGridTools .phonePlay {
+  background: var(--gold);
+  color: var(--night);
+  flex: 0 0 42px;
+}
+.phoneGridTools button[aria-pressed="true"] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 15%, var(--night));
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.phoneGridTools .phonePages button {
+  min-height: 36px;
+}
+.phoneGridTools small {
+  font-size: 12px;
+  justify-content: center;
+  color: var(--soft);
+  text-align: center;
+}
+main[data-phone] .tools .buttons {
+  width: 100%;
+  display: flex;
+  gap: 5px;
+  justify-content: space-between;
+}
+main[data-phone] .tools .buttons button {
+  min-height: 40px;
+  flex: 1;
+  background: var(--surface);
+  border-radius: 10px;
+}
+main[data-phone] .tools .buttons em {
+  display: none;
+}
+main[data-phone] .tools .buttons button::after {
+  font-size: 10px;
+  font-weight: 800;
+}
+main[data-phone] .tools .buttons button {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 48px;
+}
+main[data-phone] .buttons button:nth-of-type(1)::after {
+  content: "Undo";
+}
+main[data-phone] .buttons button:nth-of-type(2)::after {
+  content: "Redo";
+}
+main[data-phone] .buttons button:nth-of-type(3)::after {
+  content: "Select";
+}
+main[data-phone] .buttons button:nth-of-type(3)[aria-pressed="true"]::after {
+  content: "Draw";
+}
+main[data-phone] .buttons button:nth-of-type(4)::after {
+  content: "Copy";
+}
+main[data-phone] .buttons button:nth-of-type(5)::after {
+  content: "Paste";
+}
+main[data-phone] .buttons button:nth-of-type(6)::after {
+  content: "Clear";
+}
+main[data-phone] .readonly .tools .buttons {
+  display: none;
+}
+main[data-phone] .tools {
+  gap: 7px;
+}
+main[data-phone] .tools h1 {
+  font-size: 17px;
+}
+main[data-phone] .tools .preset {
+  max-width: 100%;
+  min-height: 38px;
+}
+main[data-phone] .tools .takeToggle {
+  min-height: 36px;
+  order: 0;
+}
+main[data-phone] .tools .takeToggle input {
+  width: 18px;
+  height: 18px;
+}
+main[data-phone] .timeline .tabs button {
+  min-height: 38px;
+}
+main[data-phone] .timeline .tabs {
+  scrollbar-width: none;
+}
+main[data-phone] .selected .mix button {
+  min-width: 34px;
+  min-height: 32px;
+}
+main[data-phone] .workspace footer span:not(:first-child) {
+  display: none;
+}
+main[data-phone] .workspace footer {
+  justify-content: center;
+}
+main[data-phone] .workspace footer span:first-child {
+  display: block;
+}
+main[data-phone] .workspace .reveal {
+  gap: 8px;
+}
+main[data-phone] .workspace .reveal button {
+  flex: 1;
+  min-height: 42px;
+}
+main[data-phone] .workspace .partinfo {
+  overflow-wrap: anywhere;
+}
+main[data-phone] .group25 > strong,
+main[data-phone] .solo25 > strong {
+  overflow-wrap: anywhere;
+}
+main[data-focus-grid] > :is(header, .bandbar, .mix22, .toast),
+main[data-focus-grid] .workspace > aside,
+main[data-focus-grid]
+  .workspace
+  section
+  > :is(.partinfo, .credit24, .readNotice),
+main[data-focus-grid] .tools > :not(.buttons),
+main[data-focus-grid] .timeline > :not(.tabs, .loopButton),
+main[data-focus-grid] .workspace footer {
+  display: none;
+}
+main[data-focus-grid] .timeline .tabs {
+  order: 0;
+  flex: 1;
+}
+main[data-focus-grid] .timeline {
+  flex-wrap: nowrap;
+}
+main[data-focus-grid] .scroller {
+  max-height: calc(100dvh - 245px - env(safe-area-inset-bottom));
+}
+@media (max-width: 370px) {
+  main[data-phone] {
+    --key-width: 66px;
+    --touch-gap: 2px;
+  }
+  main[data-phone] .gridwrap .label {
+    font-size: 11px;
+  }
+  .phoneGridTools :is(button, select) {
+    font-size: 12px;
+    padding: 5px 7px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  main[data-focus-grid] .workspace section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 12px;
+    padding: 6px 10px;
+  }
+  main[data-focus-grid] .timeline {
+    margin: 0;
+    min-width: 0;
+  }
+  main[data-focus-grid] .phoneGridTools {
+    grid-column: 1/-1;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 0;
+  }
+  main[data-focus-grid] .phoneGridTools small {
+    display: none;
+  }
+  main[data-focus-grid] .scroller {
+    grid-column: 1/-1;
+    max-height: calc(100dvh - 114px - env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  body :is(input, textarea, select):not([type="range"], [type="checkbox"]) {
+    font-size: 16px;
+  }
+  body :is(button, summary, a) {
+    touch-action: manipulation;
+  }
+  body .demo25 .pads button {
+    min-height: 56px;
+  }
+  body .pList :is(button, a, summary),
+  body .collection .bandEntry > span:last-child {
+    min-height: 40px;
+  }
+  body .ssShow .ssButtons button,
+  body .hub .hubAccount,
+  body .learn .controls button {
+    min-height: 42px;
+  }
+  body .palette23 {
+    max-height: 88dvh;
+    padding: 16px;
+  }
+  body .palette23 > div button {
+    min-height: 44px;
+  }
+  body .palette23 > div button:nth-child(2) {
+    min-width: 0;
+    padding: 10px;
+  }
+  body .veil {
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+  body .dailyPrompt strong,
+  body .songPrompt strong,
+  body .releaseHero h2 {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  body .learn .cells button {
+    min-height: 35px;
+    min-width: 0;
+  }
+  body .learn .pRow {
+    min-height: 40px;
+  }
+}
+
+/* The first view keeps the grid close to the instrument tabs. */
+main[data-phone] .pitched .line button.label {
+  margin-right: 0;
+  color: #f3f7ff;
+  background: #274365;
+}
+main[data-phone] .pitched .line.sharp button.label {
+  background: #101d30;
+  color: #b6cce6;
+}
+main[data-phone] .gridwrap .ruler .label {
+  font-size: 10px;
+}
+main[data-phone] .workspace .tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+main[data-phone] .tools h1 {
+  display: none;
+}
+main[data-phone] .tools .preset {
+  margin: 0 auto 0 0;
+  flex: 1;
+  justify-content: flex-start;
+}
+main[data-phone] .tools :is(.phoneMix, .phoneEdit) {
+  min-width: 48px;
+  justify-content: center;
+  min-height: 38px;
+}
+main[data-phone] .tools button[aria-pressed="true"] {
+  color: var(--accent);
+}
+main[data-phone]:not([data-mix-open]) .workspace > aside {
+  padding-bottom: 9px;
+}
+main[data-phone]:not([data-mix-open]) .workspace .mix,
+main[data-phone]:not([data-mix-open]) .tools .takeToggle,
+main[data-phone]:not([data-edit-open]):not([data-focus-grid]) .tools .buttons,
+main[data-phone]:not([data-edit-open]) .timeline [data-duplicate] {
+  display: none;
+}
+main[data-phone] .mixState {
+  font-size: 10px;
+  color: var(--accent);
+  margin-left: 3px;
+}
+main[data-phone] .mix button {
+  padding: 0 7px;
+  width: auto;
+}
+main[data-phone] .workspace .tools .buttons {
+  order: 5;
+}
+main[data-phone] .timeline .tabs {
+  gap: 4px;
+}
+main[data-focus-grid] .timeline .tabs {
+  display: flex;
+  min-width: 0;
+}
+main[data-focus-grid] .timeline .tabs button {
+  flex-shrink: 0;
+}
+main[data-phone] .workspace .track {
+  min-height: 46px;
+}
+main[data-phone] .gridwrap .line .steps button {
+  touch-action: inherit;
+}
+main[data-phone] .gridwrap .line button.label {
+  touch-action: pan-y pinch-zoom;
+}
+main[data-phone] .gridwrap .line .steps {
+  touch-action: none;
+}
+main[data-phone] .gridwrap .line.hint .steps {
+  touch-action: pan-y pinch-zoom;
+}
+main[data-phone] .gridwrap .ruler .scrub button {
+  touch-action: none;
+}
+main[data-phone] .workspace .tools .buttons button {
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  body .daily25 .dailyPrompt strong {
+    max-width: 100%;
+    font-size: clamp(27px, 7.2vw, 36px);
+    line-height: 1.06;
+    text-wrap: balance;
+  }
+  body .daily25 .pArt {
+    width: 21%;
+    top: 10px;
+  }
+  body .daily25 .dailyPrompt {
+    margin-top: 22px;
+  }
+  body .pitch .dailyPrompt strong {
+    text-align: center;
+    width: 100%;
+    text-wrap: balance;
+  }
+  body .pitch .dailyPrompt > div {
+    padding-left: 0;
+    justify-content: center;
+  }
+  body .learn .pRow {
+    min-width: 0;
+  }
+}
+@media (max-width: 600px) {
+  body .learn .cells {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 3px;
+  }
+  body .learn .practicePages {
+    display: flex;
+    gap: 6px;
+    margin: 10px 0;
+  }
+  body .learn .practicePages button {
+    flex: 1;
+    font-size: 13px;
+    background: var(--surface);
+    color: var(--soft);
+  }
+  body .learn .practicePages button[aria-pressed="true"] {
+    color: var(--tone);
+    background: var(--tint);
+  }
+  body .learn .trainer {
+    padding: 10px;
+  }
+  body .learn .course nav button {
+    min-width: 0;
+  }
+  body .learn .pRow > button {
+    touch-action: pan-y;
+  }
+}
+.genreDialog .songPrompt .themeIdea {
+  display: block;
+  margin-top: 7px;
+  color: var(--paper);
+  font-size: 14px;
+  line-height: 1.4;
+}
+main[data-phone] .tools .preset {
+  order: 0;
+}
+main[data-phone] .tools .takeToggle {
+  order: 3;
+}
+main[data-phone] .tools .buttons {
+  order: 4;
+}
+main[data-phone] .mix button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--night);
+}
+@media (min-width: 901px) and (max-width: 1024px) {
+  main[data-phone] .workspace > aside {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    min-height: 0;
+    position: relative;
+    padding: 10px 12px 48px;
+  }
+  main[data-phone] .workspace aside :is(.section, .headphones, .mix, .wave) {
+    display: none;
+  }
+  main[data-phone] .workspace aside .track {
+    padding: 4px;
+  }
+  main[data-phone] .workspace aside article {
+    margin: 0;
+  }
+  main[data-phone][data-mix-open] .workspace aside .selected .mix {
+    display: flex;
+    position: absolute;
+    left: 10px;
+    bottom: 6px;
+    right: 12px;
+  }
+  main[data-phone][data-focus-grid] .workspace > aside {
+    display: none;
+  }
+}
+
+main[data-phone] .workspace .tools .preset {
+  order: 0;
+}
+main[data-phone] .workspace .tools .takeToggle {
+  order: 3;
+}
+main[data-phone] .workspace .tools .buttons button {
+  width: auto;
+}
+main[data-phone] > output {
+  pointer-events: none;
+  max-width: 94vw;
+  text-align: center;
+}
+@media (max-width: 760px) {
+  body .genreDialog[open] {
+    max-height: 90dvh;
+    overflow-y: auto;
+  }
+  body .genreDialog .songPrompt {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  body .learn .explain p {
+    line-height: 1.4;
+  }
+  body .palette23 button {
+    touch-action: manipulation;
+  }
+}

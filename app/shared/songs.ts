@@ -8,7 +8,18 @@ export type Entry = {
   bars: number;
   bpm: number;
 };
-export type Project = { id: string; title: string; rev: number; song: Song };
+export type Project = {
+  source?: {
+    credits?: { seat: number; alias: string }[];
+    label: string;
+    room?: string;
+    kind: string;
+  };
+  id: string;
+  title: string;
+  rev: number;
+  song: Song;
+};
 export class SongError extends Error {
   constructor(
     message: string,

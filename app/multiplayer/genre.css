@@ -240,3 +240,18 @@
   font-size: 19px;
   margin-top: 6px;
 }
+.genreDialog .firstExample {
+  display: block;
+  margin: 10px 0 0;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #152e4b;
+  color: #c6e3ff;
+  line-height: 1.45;
+}
+.genreExtra summary {
+  cursor: pointer;
+  color: #aed2fa;
+  padding: 10px 0;
+  font-size: 14px;
+}

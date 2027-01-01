@@ -11,11 +11,13 @@ type Part = {
   roundRobin?: boolean;
   notes: Note[];
 };
+export class RevisionConflict extends Error {}
 export class TurnExpired extends Error {}
 export type Band = {
   hint?: number;
   invite?: string;
   competition: boolean;
+  cutoffPassed?: boolean;
   title?: string;
   day?: string;
   reveal?: boolean;
@@ -41,6 +43,7 @@ export type Band = {
   waiting: boolean;
   composing: boolean;
   lease: string;
+  receipt?: string;
   rev: number;
   finished: number;
 };
@@ -77,6 +80,7 @@ export async function call(action: string, fields: object = {}) {
     available?: boolean;
     subscribed?: boolean;
   };
+  if (response.status === 409) throw new RevisionConflict(data.error);
   if (response.status === 410) throw new TurnExpired(data.error);
   if (data.expiresAt && data.serverNow)
     data.deadline = Date.now() + Math.max(0, data.expiresAt - data.serverNow);

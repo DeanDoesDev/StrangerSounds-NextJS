@@ -1,3 +1,4 @@
+import { setupBeta } from "../../../lib/beta";
 import { defaultSounds, validPools } from "../../../lib/genreSounds.mjs";
 import { auth } from "../../../lib/auth";
 import { ensureStyles, validate, Problem } from "../../../db/bands";
@@ -18,6 +19,7 @@ const one = (q: string, ...params: (string | number)[]) =>
 const run = (q: string, ...params: (string | number)[]) =>
   sql.prepare(q).run(...params);
 function dashboard(me: string) {
+  setupBeta();
   const users =
     all(`SELECT u.id,u.name,u.email,u.emailVerified verified,u.createdAt joined,
  a.uid IS NOT NULL admin,b.uid IS NOT NULL banned,count(s.room) submissions,max(s.since) latest
@@ -33,6 +35,9 @@ function dashboard(me: string) {
     users,
     tracks,
     reports,
+    feedback: all(
+      "SELECT id,created,kind,body FROM beta_notes ORDER BY id DESC LIMIT 80",
+    ),
     log: all(
       "SELECT actor,action,target,created FROM admin_log ORDER BY id DESC LIMIT 60",
     ),
@@ -84,7 +89,9 @@ export async function POST(req: Request) {
         (row) => ({
           name: row.name,
           bpms: JSON.parse(String(row.bpms)),
-          pools: row.pools ? JSON.parse(String(row.pools)) : defaultSounds(String(row.name)),
+          pools: row.pools
+            ? JSON.parse(String(row.pools))
+            : defaultSounds(String(row.name)),
           rev: row.rev ?? 0,
           guide: row.content ? JSON.parse(String(row.content)) : null,
         }),
@@ -102,7 +109,8 @@ export async function POST(req: Request) {
       b.bpms.some((x: number) => !Number.isInteger(x) || x < 50 || x > 220)
     )
       return fail("Choose a name and integer BPMs from 50 to 220.");
-    if(!validPools(b.pools)) return fail("Choose at least one valid sound for each role.");
+    if (!validPools(b.pools))
+      return fail("Choose at least one valid sound for each role.");
     const tips = b.tips;
     if (
       !Array.isArray(tips) ||
@@ -168,7 +176,11 @@ export async function POST(req: Request) {
         content,
         rev + 1,
       );
-      run("INSERT INTO genre_sounds(genre,pools) VALUES(?,?) ON CONFLICT(genre) DO UPDATE SET pools=excluded.pools", name, JSON.stringify(b.pools));
+      run(
+        "INSERT INTO genre_sounds(genre,pools) VALUES(?,?) ON CONFLICT(genre) DO UPDATE SET pools=excluded.pools",
+        name,
+        JSON.stringify(b.pools),
+      );
       audit(name);
       sql.exec("COMMIT");
       return json({ rev: rev + 1 });

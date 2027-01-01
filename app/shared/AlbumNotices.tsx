@@ -22,7 +22,7 @@ export function AlbumNotices({ items }: { items: Item[] | null }) {
         <div
           key={x.room}
           style={{
-            background: "#342b20",
+            background: "#172d49",
             color: "#96ceff",
             padding: "15px 18px",
             borderRadius: 14,
@@ -37,7 +37,13 @@ export function AlbumNotices({ items }: { items: Item[] | null }) {
           <a
             style={{ flex: 1 }}
             href={"/discover?day=" + x.day + "#" + x.room}
-            onClick={() => void ack(x.room)}
+            onClick={async (e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              const url = e.currentTarget.href;
+              await ack(x.room);
+              location.assign(url);
+            }}
           >
             <b>{x.title} made the daily album!</b> Ranked #{x.place} · Listen to
             the album →

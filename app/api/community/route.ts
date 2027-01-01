@@ -1,7 +1,7 @@
 import { auth } from "../../../lib/auth";
 import { db, sql } from "../../../lib/db";
 import { ensureStyles } from "../../../db/bands";
-import { dates, settle } from "../../../lib/contest.mjs";
+import { dates, settle, publicTrack } from "../../../lib/contest.mjs";
 import { mailEnabled } from "../../../lib/mail";
 export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
@@ -18,15 +18,16 @@ export async function GET(req: Request) {
     const mine = sql
       .prepare("SELECT seat FROM seats WHERE room=? AND uid=?")
       .get(room, uid)?.seat;
-    if (
-      !sql
-        .prepare(
-          "SELECT 1 FROM releases WHERE room=? AND day IS NOT NULL AND room NOT IN (SELECT room FROM hidden)",
-        )
-        .get(room)
-    )
-      return reply({ unavailable: true });
+    const record = sql
+      .prepare(
+        `SELECT r.day,r.closed, EXISTS(SELECT 1 FROM hearts WHERE room=r.room AND uid=?) liked FROM releases r WHERE r.room=? AND ${publicTrack}`,
+      )
+      .get(uid, room);
+    if (!record) return reply({ unavailable: true });
     return reply({
+      voting: day.acceptingVotes && record.day === day.voting && !record.closed,
+      liked: !!record.liked,
+      refreshIn: (day.acceptingVotes ? day.until : day.opens) - day.now,
       member: !!uid,
       mine: mine ?? -1,
       saved: !!sql
@@ -61,7 +62,7 @@ export async function GET(req: Request) {
  EXISTS(SELECT 1 FROM hearts WHERE room=r.room AND uid=?) liked,
  EXISTS(SELECT 1 FROM seats a JOIN seats b ON a.room=b.room JOIN seats other ON other.uid=b.uid JOIN links l ON l.room=other.room AND l.seat=other.seat WHERE a.uid=? AND a.uid<>b.uid AND a.done=1 AND b.done=1 AND other.room=r.room AND a.room<>r.room) familiar
  FROM releases r JOIN band_styles g USING(room) JOIN band_settings s USING(room)
- WHERE r.day IS NOT NULL AND r.room NOT IN (SELECT room FROM hidden) ORDER BY (SELECT max(since) FROM seats WHERE room=r.room) DESC`,
+ WHERE ${publicTrack} ORDER BY (SELECT max(since) FROM seats WHERE room=r.room) DESC`,
     )
     .all(uid, uid, uid, uid);
   const reunions = uid
@@ -83,7 +84,7 @@ export async function GET(req: Request) {
     stats,
     reunions,
     member: !!uid,
-    voting: day.voting,
+    voting: day.acceptingVotes ? day.voting : "",
     today: day.date,
     typical: times.length >= 4 ? times[Math.floor(times.length / 2)].ms : 0,
     mail: mailEnabled && user?.emailVerified,

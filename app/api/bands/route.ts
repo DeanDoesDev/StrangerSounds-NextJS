@@ -1,5 +1,6 @@
 import { prepareRecovery, pruneRecovery } from "../../../lib/turnRecovery";
 import { albumMail, announce, mailEnabled } from "../../../lib/mail";
+import { settle, dates } from "../../../lib/contest.mjs";
 import { after } from "next/server";
 import { auth, googleEnabled } from "../../../lib/auth";
 import { sql, db } from "../../../lib/db";
@@ -80,10 +81,14 @@ export async function POST(request: Request) {
         throw new Problem("Verified email required.", 403);
       ensureStyles(db);
       if (b.on === true) {
+        settle(
+          (s: string, ...args: unknown[]) => db.prepare(s).bind(...args),
+          dates(Date.now()).voting,
+        );
         db.batch([
           db
             .prepare(
-              "INSERT OR IGNORE INTO prize_mail SELECT ?,room FROM releases WHERE place IS NOT NULL",
+              "INSERT OR IGNORE INTO prize_mail SELECT s.uid,r.room FROM releases r JOIN seats s USING(room) WHERE s.uid=? AND r.place IS NOT NULL AND NOT EXISTS(SELECT 1 FROM prize_opt WHERE uid=s.uid)",
             )
             .bind(uid),
           db.prepare("INSERT OR IGNORE INTO prize_opt VALUES(?)").bind(uid),
@@ -142,14 +147,24 @@ export async function POST(request: Request) {
     const data = await perform(db, uid, b);
     let reveal = false;
     if ("finished" in data && data.finished === 4 && data.mine >= 0)
-      reveal = !!sql
-        .prepare("INSERT OR IGNORE INTO seen VALUES(?,?)")
-        .run(data.room, uid).changes;
+      reveal =
+        b.deferSeen === true
+          ? !sql
+              .prepare("SELECT 1 FROM seen WHERE room=? AND uid=?")
+              .get(data.room, uid)
+          : !!sql
+              .prepare("INSERT OR IGNORE INTO seen VALUES(?,?)")
+              .run(data.room, uid).changes;
     if (b.action === "submit" && data.finished === 4 && mailEnabled)
       after(() => announce(data.room, uid));
     if (b.action === "history" && mailEnabled) after(() => albumMail());
     return respond(reveal ? { ...data, reveal } : data);
   } catch (e) {
+    if (
+      request.signal.aborted ||
+      (e instanceof Error && "code" in e && e.code === "ECONNRESET")
+    )
+      return respond({ error: "Request interrupted." }, 499);
     if (e instanceof Problem) return respond({ error: e.message }, e.status);
     if (e instanceof SyntaxError)
       return respond({ error: "Invalid request." }, 400);

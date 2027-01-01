@@ -29,56 +29,66 @@ export function useInbox() {
   const lastNotified = useRef(new Set<string>());
   useEffect(() => {
     if (!member) return;
-    let alive = true;
+    let alive = true,
+      version = 0;
     const refresh = async () => {
+      const request = ++version;
       try {
         const items = (await call("history")).history;
-        if (!alive) return;
+        if (!alive || request !== version) return;
         list(items);
-        for (const item of items.filter((x) => x.award)) {
-          const key = "album:" + item.room;
-          if (lastNotified.current.has(key)) continue;
+        function notify(key: string, body: string, url: string) {
+          if (lastNotified.current.has(key)) return;
           lastNotified.current.add(key);
-          const body =
-            item.title + " made the daily album at #" + item.place + "!";
+          try {
+            const flag = "notified:" + member + ":" + key;
+            if (sessionStorage.getItem(flag)) return;
+            sessionStorage.setItem(flag, "1");
+          } catch {}
           flash(body);
-          if (
-            document.hidden &&
-            "Notification" in window &&
-            Notification.permission === "granted"
-          ) {
+          try {
+            if (
+              !document.hidden ||
+              !("Notification" in window) ||
+              Notification.permission !== "granted"
+            )
+              return;
             const note = new Notification("StrangerSounds", { body, tag: key });
             note.onclick = () => {
               window.focus();
-              location.assign("/discover?day=" + item.day + "#" + item.room);
+              location.assign(url);
             };
+          } catch {
+            /* Some browsers only support service worker notifications. */
           }
         }
-        for (const item of items.filter((x) => x.finished === 4 && x.unread)) {
-          if (lastNotified.current.has(item.room)) continue;
-          lastNotified.current.add(item.room);
-          flash("Song " + item.room.slice(0, 6) + " is ready in My bands");
-          if (
-            document.hidden &&
-            "Notification" in window &&
-            Notification.permission === "granted"
-          ) {
-            const n = new Notification("StrangerSounds", {
-              body: "Your four-part song is ready. Open My bands to listen.",
-              tag: item.room,
-            });
-            n.onclick = () => window.focus();
-          }
+        for (const item of items) {
+          if (item.award)
+            notify(
+              "album:" + item.room,
+              item.title + " made the daily album at #" + item.place + "!",
+              "/discover?day=" + item.day + "#" + item.room,
+            );
+          if (item.finished === 4 && item.unread)
+            notify(
+              item.room,
+              (item.title || "Your song") + " is ready in My bands",
+              "/bands",
+            );
         }
       } catch {}
     };
     void refresh();
     const timer = setInterval(refresh, 30000);
     window.addEventListener("focus", refresh);
+    window.addEventListener("online", refresh);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
       alive = false;
       clearInterval(timer);
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("online", refresh);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, [member]);
   useEffect(() => {

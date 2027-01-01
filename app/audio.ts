@@ -53,7 +53,6 @@ function createImpulse(c: BaseAudioContext) {
 // ─── Shared audio renderer ──────────────────────
 
 class Rack {
-  noise: AudioBuffer;
   buses: GainNode[];
   hat?: GainNode;
   // Separate counters keep a snare or cymbal from advancing the kick.
@@ -70,16 +69,6 @@ class Rack {
   delay: DelayNode;
 
   constructor(public c: BaseAudioContext) {
-    // Noise buffer for synthesized instruments.
-
-    this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
-
-    const data = this.noise.getChannelData(0);
-
-    for (let i = 0; i < data.length; i++) {
-      data[i] = Math.random() * 2 - 1;
-    }
-
     // Master output.
 
     this.master = c.createDynamicsCompressor();
@@ -223,180 +212,9 @@ class Rack {
       take = this.takes.get(key) ?? 0;
       this.takes.set(key, (take + 1) % takeCount(k, p));
     }
-    if (sampled(c, out, i, p, k, t, dur, take)) {
-      return;
-    }
-
-    // Synthesized fallback instruments.
-
-    const voice = (
-      type: OscillatorType | "noise",
-      hz: number,
-      vol: number,
-      d: number,
-      end = hz,
-      offset = 0,
-      attack = 0.003,
-    ) => {
-      const start = t + offset;
-      const g = c.createGain();
-
-      g.connect(out);
-
-      g.gain.setValueAtTime(0, start);
-
-      g.gain.linearRampToValueAtTime(vol, start + attack);
-
-      g.gain.exponentialRampToValueAtTime(0.0001, start + d + 0.04);
-
-      if (type === "noise") {
-        const n = c.createBufferSource();
-        const f = c.createBiquadFilter();
-
-        f.type = "highpass";
-        f.frequency.value = hz;
-
-        n.buffer = this.noise;
-
-        n.connect(f).connect(g);
-
-        n.start(start, Math.random() * 0.45);
-
-        n.stop(start + d + 0.05);
-
-        n.onended = () => {
-          n.disconnect();
-          f.disconnect();
-          g.disconnect();
-        };
-      } else {
-        const o = c.createOscillator();
-
-        o.type = type;
-
-        o.frequency.setValueAtTime(hz, start);
-
-        o.frequency.exponentialRampToValueAtTime(end, start + 0.06);
-
-        o.connect(g);
-
-        o.start(start);
-        o.stop(start + d + 0.05);
-
-        o.onended = () => {
-          o.disconnect();
-          g.disconnect();
-        };
-      }
-    };
-
-    // ─── Drums ───────────────────────────────
-
-    if (!i) {
-      if (k >= 3) k = 0; // Safe fallback if a sample is unavailable.
-      const tune = [1, 0.84, 1.14][k];
-      const tail = [1, 1.5, 0.72][k];
-
-      const hiss = (hz: number, v: number, d: number, delay = 0) =>
-        voice("noise", hz * tune, v, d * tail, hz, delay);
-
-      const hit = (hz: number, v: number, d: number, bend = 1) =>
-        voice("sine", hz * tune * bend, v, d * tail, hz * tune);
-
-      switch (p) {
-        case 0:
-          hit(48, 0.93, 0.49, 3.6);
-          hiss(1700, 0.13, 0.012);
-          break;
-
-        case 1:
-          hit(175, 0.38, 0.22, 1.4);
-          hiss(1100, 0.5, 0.29);
-          break;
-
-        case 2:
-          for (let j = 0; j < 4; j++) {
-            hiss(820, 0.27, j === 3 ? 0.25 : 0.018, j * 0.012);
-          }
-          break;
-
-        case 3:
-        case 4:
-        case 5:
-          hiss(7100, 0.28, [0.09, 0.68, 0.055][p - 3]);
-          break;
-
-        case 6:
-        case 7:
-        case 8:
-          hit([211, 146, 94][p - 6], 0.62, 0.46, 1.38);
-          hiss(800, 0.09, 0.06);
-          break;
-
-        case 9:
-          hit(470, 0.38, 0.056);
-          hit(1720, 0.16, 0.04);
-          break;
-
-        case 10:
-        case 11:
-        case 12:
-          hiss(4500, p === 10 ? 0.38 : 0.1, p === 10 ? 0.96 : 0.54);
-
-          for (const f of [1, 1.41, 2.32, 3.05]) {
-            hit(f * [1520, 2180, 875][p - 10], p === 12 ? 0.1 : 0.043, 0.76);
-          }
-          break;
-
-        case 13:
-          hiss(4900, 0.14, 0.13, 0.018);
-          break;
-
-        case 14:
-          voice("square", 544, 0.102, 0.22);
-          voice("square", 805, 0.093, 0.24);
-          break;
-
-        case 15:
-          hiss(5100, 0.24, 0.32);
-          hit(6740, 0.08, 0.27);
-          hiss(5900, 0.18, 0.21, 0.046);
-          break;
-      }
-
-      return;
-    }
-
-    // ─── Pitched instruments ─────────────────
-
-    const f = 440 * 2 ** ((p - 69) / 12);
-    const d = dur + 0.09;
-
-    out.gain.setTargetAtTime(0, t + dur, 0.018);
-
-    if (i === 1) {
-      voice(
-        k === 1 ? "sawtooth" : k === 2 ? "sine" : "triangle",
-        f,
-        k === 1 ? 0.22 : 0.49,
-        d * 3,
-      );
-
-      voice("sine", f * 2, k === 2 ? 0.08 : 0.22, d * 1.4);
-
-      voice("sine", f * 4, 0.085, 0.12);
-    } else if (i === 2) {
-      voice("sine", f, 0.24, d * 2);
-      voice("sine", f * 2.004, 0.11, d);
-
-      voice("sine", f * ([3, 5, 1.005][k] ?? 3), 0.085, k === 2 ? d : 0.34);
-
-      voice("sine", f * 6, 0.04, 0.07);
-    } else {
-      voice("triangle", f, 0.28, d * 1.6);
-      voice("sine", 2 * f, 0.14, d);
-      voice("sine", 3 * f, 0.06, 0.16);
-      voice("noise", 1700, 0.028, 0.018);
+    if (!sampled(c, out, i, p, k, t, dur, take)) {
+      out.disconnect();
+      dynamic.disconnect();
     }
   }
 
@@ -424,6 +242,24 @@ class Rack {
 // ─── Live playback ──────────────────────────────
 
 let rack: Rack | undefined;
+export function outputLevel() {
+  try {
+    const value = Number(localStorage.getItem("ss.monitor") ?? 100);
+    if (Number.isFinite(value)) return Math.min(100, Math.max(0, value));
+  } catch {}
+  return 100;
+}
+export function monitor(value: number) {
+  try {
+    localStorage.setItem("ss.monitor", String(value));
+  } catch {}
+  if (rack)
+    rack.masterGain.gain.setTargetAtTime(
+      (MIX.masterVolume * value) / 100,
+      rack.c.currentTime,
+      0.015,
+    );
+}
 let resumeTick = 0;
 let event: number | undefined;
 let epoch = 0;
@@ -434,6 +270,7 @@ export async function ready() {
   if (!rack) {
     rack = new Rack(Tone.getContext().rawContext as AudioContext);
 
+    monitor(outputLevel());
     rack.mix(current(), true);
 
     sync();
@@ -444,20 +281,12 @@ export async function ready() {
 
 export function sync() {
   if (rack) {
-    const drums = current().tracks[0];
-    if (drums.preset >= 3 && Tone.getTransport().state === "started") {
-      for (const row of new Set(drums.notes.map((n) => n.pitch))) {
-        void preload(rack.c, 0, row, drums.preset, drums.roundRobin);
-      }
-    }
     if (Tone.getTransport().state === "started") {
-      for (const i of [1, 2]) {
-        const track = current().tracks[i];
-        if (track.preset < 3) continue;
-        for (const pitch of new Set(track.notes.map((n) => n.pitch))) {
-          void preload(rack.c, i, pitch, track.preset);
-        }
-      }
+      const c = rack.c;
+      current().tracks.forEach((track, i) => {
+        for (const pitch of new Set(track.notes.map((n) => n.pitch)))
+          void preload(c, i, pitch, track.preset, track.roundRobin);
+      });
     }
     rack.mix(current());
 
@@ -470,7 +299,8 @@ export async function preview(i: number, p: number, duration = 0.24) {
 
   const { preset, roundRobin } = current().tracks[i];
 
-  await preload(r.c, i, p, preset, roundRobin);
+  if (!(await preload(r.c, i, p, preset, roundRobin)))
+    throw Error("Recording unavailable");
 
   // The rack may have been disposed while loading.
   if (rack !== r || current().tracks[i].preset !== preset) return;
@@ -486,7 +316,10 @@ export async function previewSound(i: number, k: number) {
     i === 0
       ? [0, 3, 1, 3]
       : [0, 1, 2].map((j) => [0, 36, 60, 65][i] + [0, 4, 7][j]);
-  await Promise.all(parts.map((p) => preload(r.c, i, p, k, false)));
+  const sounds = await Promise.all(
+    parts.map((p) => preload(r.c, i, p, k, false)),
+  );
+  if (sounds.some((b) => !b)) throw Error("Sample unavailable");
   if (rack !== r || id !== previewId) return;
   const start = r.c.currentTime;
   parts.forEach((p, j) => r.play(i, p, start + j * 0.16, 0.21, k));
@@ -593,18 +426,22 @@ export function stop(reset: boolean) {
 }
 
 async function loadSong(c: BaseAudioContext, s: Song) {
-  await Promise.all(
+  const sounds = await Promise.all(
     s.tracks.flatMap((track, i) =>
-      track.notes.map((n) =>
-        preload(c, i, n.pitch, track.preset, track.roundRobin),
+      [...new Set(track.notes.map((n) => n.pitch))].map((pitch) =>
+        preload(c, i, pitch, track.preset, track.roundRobin),
       ),
     ),
   );
+  if (sounds.some((b) => !b))
+    throw Error(
+      "A recording could not load. Check your connection and try again.",
+    );
 }
 
 // ─── Stereo WAV export ──────────────────────────
 
-export async function renderWav(s: Song) {
+export async function renderWav(s: Song, revealOrder?: number[]) {
   const rate = 44100;
   const channels = 2;
 
@@ -618,7 +455,7 @@ export async function renderWav(s: Song) {
     Math.max(
       MIX.exportTail,
       ...s.tracks[0].notes.map((n) =>
-        s.tracks[0].preset >= 3 && [10, 11, 12].includes(n.pitch)
+        s.tracks[0].preset > 0 && [10, 11, 12].includes(n.pitch)
           ? [6, 4.6, 4][n.pitch - 10] - (steps - n.step) * dt
           : 0,
       ),
@@ -635,6 +472,16 @@ export async function renderWav(s: Song) {
   await loadSong(ctx, s);
 
   r.mix(s, true);
+  // Fade each channel before its effects sends. The regular mix stays untouched.
+  revealOrder?.forEach((seat, index) => {
+    const gain = r.buses[seat].gain;
+    const level = audible(s, seat) ? s.tracks[seat].volume / 100 : 0;
+    const entry = index * 32 * dt;
+    gain.cancelScheduledValues(0);
+    gain.setValueAtTime(0, 0);
+    gain.setValueAtTime(level * 0.18, entry);
+    gain.linearRampToValueAtTime(level, entry + 16 * dt);
+  });
 
   for (let j = 0; j < steps; j++) {
     r.step(s, j, j * dt);

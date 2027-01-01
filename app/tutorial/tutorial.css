@@ -442,3 +442,56 @@
     padding: 7px;
   }
 }
+.learn.firstBeat .measures,
+.learn.firstBeat .repeatBeat,
+.learn.firstBeat .underGrid,
+.learn.firstBeat .position8 {
+  display: none;
+}
+.learn.firstBeat .cells button.guide:before {
+  content: "+";
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-weight: 800;
+  color: #aee6ff;
+}
+.learn.firstBeat .cells button.guide,
+.learn .startBeat.nextBeat {
+  outline: 2px solid #ace6ff;
+  outline-offset: 1px;
+  box-shadow: 0 0 14px #68c4ff60;
+}
+.learn.firstBeat .cells button.guide {
+  background: #21496a;
+}
+.learn .beatReady {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  margin-top: 16px;
+}
+.learn .practicePass {
+  text-align: center;
+  line-height: 1.5;
+}
+.learn .practicePass p {
+  margin: 12px auto;
+  max-width: 54ch;
+}
+.learn .practicePass button {
+  margin: auto;
+}
+@media (max-width: 600px) {
+  .learn.firstBeat .trainer {
+    padding: 14px;
+  }
+  .learn.firstBeat .lessonFoot {
+    margin-top: 14px;
+  }
+  .learn.firstBeat .pRow .cells button.guide:before {
+    font-size: 17px;
+  }
+}

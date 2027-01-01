@@ -1,4 +1,6 @@
 "use client";
+import { CopySong } from "../shared/Beta";
+import { Fragment } from "react";
 import { Nav } from "../shared/Pocket";
 import { Community } from "../shared/Community";
 import { AlbumNotices } from "../shared/AlbumNotices";
@@ -65,29 +67,31 @@ export default function Bands() {
     }
   }
   useEffect(() => {
-    let ok = true;
+    let ok = true,
+      version = 0;
     async function refresh() {
+      const current = ++version;
       try {
         const { history } = await call("history");
-        if (ok) {
+        if (ok && current === version) {
           requireLogin(false);
           list(history);
           try {
             const expired = await songs<Draft[]>("expired");
-            if (ok) setDrafts(expired);
+            if (ok && current === version) setDrafts(expired);
           } catch {
-            if (ok)
+            if (ok && current === version)
               draftReport("Couldn’t check expired drafts. Refresh to retry.");
           }
-          report("");
+          if (ok && current === version) report("");
         }
       } catch (e) {
-        if (!ok) return;
+        if (!ok || current !== version) return;
         const m = (e as Error).message;
         if (m === "Sign in to join.") requireLogin(true);
         else report(m);
       } finally {
-        if (ok) busy(false);
+        if (ok && current === version) busy(false);
       }
     }
     if ("Notification" in window) setPerm(Notification.permission);
@@ -95,10 +99,14 @@ export default function Bands() {
     void subscription();
     const timer = setInterval(refresh, 30000);
     window.addEventListener("focus", refresh);
+    window.addEventListener("online", refresh);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
       ok = false;
       clearInterval(timer);
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("online", refresh);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, []);
   async function match() {
@@ -135,15 +143,15 @@ export default function Bands() {
         <div>
           <h1>My bands</h1>
           <p>
-            Four players, one turn each. Pick up a draft or listen to the
-            finished song.
+            Your turn means you can keep editing. Waiting means your part is
+            saved and locked. Open Complete to hear all four parts.
           </p>
         </div>
         <button disabled={loading || joining} className="sun" onClick={match}>
           <Shuffle />
           {joining
             ? "Connecting…"
-            : items.some((h) => !h.done)
+            : items.some((h) => !h.done && h.pool)
               ? "Resume my turn"
               : "Find a song"}
         </button>
@@ -199,31 +207,35 @@ export default function Bands() {
         </details>
       )}
       <Community bands />
-      <div className="filterBar">
-        <div>
-          {filters.map((f, i) => (
-            <button
-              key={f}
-              onClick={() => choose(i)}
-              aria-pressed={i === filter}
-            >
-              {f}{" "}
-              <b>
-                {i ? items.filter((h) => group(h) === i).length : items.length}
-              </b>
-            </button>
-          ))}
+      {!!items.length && (
+        <div className="filterBar">
+          <div>
+            {filters.map((f, i) => (
+              <button
+                key={f}
+                onClick={() => choose(i)}
+                aria-pressed={i === filter}
+              >
+                {f}{" "}
+                <b>
+                  {i
+                    ? items.filter((h) => group(h) === i).length
+                    : items.length}
+                </b>
+              </button>
+            ))}
+          </div>
+          <label>
+            <Search size={16} />
+            <input
+              value={text}
+              placeholder="Search bands"
+              aria-label="Search my bands"
+              onChange={(e) => search(e.target.value)}
+            />
+          </label>
         </div>
-        <label>
-          <Search size={16} />
-          <input
-            value={text}
-            placeholder="Search bands"
-            aria-label="Search my bands"
-            onChange={(e) => search(e.target.value)}
-          />
-        </label>
-      </div>
+      )}
       {message && <p role="alert">{message}</p>}
       {loading ? (
         <p>Loading bands…</p>
@@ -233,18 +245,32 @@ export default function Bands() {
           <h2>{!items.length ? "No bands yet" : "No matching bands"}</h2>
           {!items.length ? (
             <p>
-              Choose Find a song to get your first instrument. Drafts expire
-              after 15 minutes of inactivity.
+              Choose Find a song to get an instrument. Your draft saves
+              automatically. Come back within 15 minutes to keep your turn.
             </p>
           ) : (
-            <button
-              onClick={() => {
-                choose(0);
-                search("");
-              }}
-            >
-              Clear filters
-            </button>
+            <>
+              {!text && (
+                <p>
+                  {
+                    [
+                      "",
+                      "No active turns. Choose Find a song to start playing.",
+                      "Your submitted parts appear here while other players take their turns.",
+                      "Nothing finished yet. Check Waiting to see how many parts are in.",
+                    ][filter]
+                  }
+                </p>
+              )}
+              <button
+                onClick={() => {
+                  choose(0);
+                  search("");
+                }}
+              >
+                Clear filters
+              </button>
+            </>
           )}
         </div>
       ) : (
@@ -254,63 +280,75 @@ export default function Bands() {
               done = h.finished === 4,
               colour = colors[h.seat];
             return (
-              <a
-                key={h.room}
-                className="bandEntry"
-                href={
-                  h.day && h.unread
-                    ? "/listen?reveal=1&id=" + h.room
-                    : songURL(h.room)
-                }
-              >
-                <span className="album" style={{ background: colour }}>
-                  <Icon />
-                </span>
-                <div>
-                  <strong style={{ overflowWrap: "anywhere" }}>
-                    {!h.pool ? "Private · " : ""}
-                    {h.title || "Band #" + h.room.slice(0, 8)}{" "}
-                    {h.place ? " · Album #" + h.place : ""}
-                  </strong>
-                  <small style={{ color: colour }}>
-                    {names[h.seat]} · {new Date(h.updated).toLocaleDateString()}
-                  </small>
-                </div>
-                <div className="barStatus">
-                  <small>
-                    {done
-                      ? h.unread
-                        ? "New song"
-                        : "Complete"
-                      : !h.done
-                        ? "Your turn"
-                        : h.players > h.finished
-                          ? "Someone’s composing"
-                          : "Waiting for a player"}{" "}
-                    · {h.finished}/4
-                  </small>
+              <Fragment key={h.room}>
+                <a
+                  className="bandEntry"
+                  href={
+                    h.day && done
+                      ? "/listen?" +
+                        (h.unread ? "reveal=1&" : "") +
+                        "id=" +
+                        h.room
+                      : songURL(h.room)
+                  }
+                >
+                  <span className="album" style={{ background: colour }}>
+                    <Icon />
+                  </span>
                   <div>
-                    {[0, 1, 2, 3].map((j) => (
-                      <i
-                        key={j}
-                        style={{
-                          background: j < h.finished ? colour : "#38393e",
-                        }}
-                      />
-                    ))}
+                    <strong style={{ overflowWrap: "anywhere" }}>
+                      {!h.pool ? "Private · " : ""}
+                      {h.title || "Band #" + h.room.slice(0, 8)}{" "}
+                      {h.place ? " · Album #" + h.place : ""}
+                    </strong>
+                    <small style={{ color: colour }}>
+                      {names[h.seat]} ·{" "}
+                      {new Date(h.updated).toLocaleDateString()}
+                    </small>
                   </div>
-                </div>
-                <span>
-                  {done ? "Listen" : h.done ? "View" : "Resume"}
-                  <ChevronRight size={17} />
-                </span>
-              </a>
+                  <div className="barStatus">
+                    <small>
+                      {done
+                        ? h.unread
+                          ? "New song"
+                          : "Complete"
+                        : !h.done
+                          ? "Your turn"
+                          : h.players > h.finished
+                            ? "Someone’s composing"
+                            : "Waiting for a player"}{" "}
+                      · {h.finished}/4
+                    </small>
+                    <div>
+                      {[0, 1, 2, 3].map((j) => (
+                        <i
+                          key={j}
+                          style={{
+                            background: j < h.finished ? colour : "#38393e",
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <span>
+                    {done ? "Listen & export" : h.done ? "View" : "Resume"}
+                    <ChevronRight size={17} />
+                  </span>
+                </a>
+                {h.pool && h.done && !done ? (
+                  <div className="wait35">
+                    <span>Your part is locked. Try a copy while you wait.</span>
+                    <CopySong practice room={h.room} />
+                  </div>
+                ) : null}
+              </Fragment>
             );
           })}
         </div>
       )}
       <div className="alerts">
-        <Bell size={17} /> <span>Completed songs appear here.</span>
+        <Bell size={17} />{" "}
+        <span>Look for “New song” when the last part is in.</span>
         {mail !== null && (
           <button onClick={() => subscription(!mail)}>
             {mail ? "Stop completion emails" : "Enable completion emails"}

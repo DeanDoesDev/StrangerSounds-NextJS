@@ -87,7 +87,7 @@ export default function Multiplayer() {
           </span>
         )}
         {band.locked && band.finished < 4 && (
-          <span>Your part is locked. Check My bands for the reveal.</span>
+          <span>Your part is in. Watch My bands for a New song badge.</span>
         )}
         <GenreGuide band={band} selected={idx} pause={pause} />
         {seconds !== null && seconds > 120 && !band.locked && (
@@ -114,7 +114,7 @@ export default function Multiplayer() {
           {band.title && band.day && (
             <a
               style={{ color: "var(--gold)" }}
-              href={"/discover?day=" + band.day + "#" + band.room}
+              href={"/discover?day=theme-" + band.day + "#" + band.room}
             >
               Discover
             </a>
@@ -154,7 +154,7 @@ export default function Multiplayer() {
         )}
         {band.day && (
           <a style={{ color: "var(--gold)" }} href={"/listen?id=" + band.room}>
-            Watch & export video
+            Listen & share
           </a>
         )}
         {band.finished === 4 && band.pool && (
@@ -229,16 +229,16 @@ export default function Multiplayer() {
               ? (band?.competition || band?.invite) && band.finished === 3
                 ? "Name your song"
                 : "Lock your track?"
-              : "Release your seat?"}
+              : "Leave this band?"}
         </h2>
         <p>
           {confirm === "discard"
             ? "Any unsaved edits will be lost. Close this dialog to keep retrying."
             : confirm === "submit"
               ? band?.finished === 3
-                ? "This locks your part and completes the song."
-                : "Your part will be locked. You can keep listening after you submit."
-              : "Your draft will be removed and another player can take your instrument."}
+                ? "You’re the last player. Submit to lock your part and hear the complete song."
+                : "You won’t be able to edit this part again. The next player will hear it and add theirs."
+              : "Leaving deletes your draft. To finish later, cancel and choose Return home instead."}
         </p>
         {confirm === "submit" && band && (band.competition || band.invite) && (
           <div className="publicCredit">
@@ -246,8 +246,10 @@ export default function Multiplayer() {
               <p>Only this band’s members can see your private credit.</p>
             ) : (
               <p>
-                The finished song and credits will be public on Discover. Voting
-                opens the next day at midnight in Vancouver.
+                The finished song and credits will be public on Discover.{" "}
+                {band.cutoffPassed
+                  ? "The album deadline has passed. You can still finish and share this song."
+                  : "Finish before 1 am Vancouver time the day after the band starts to enter voting."}
               </p>
             )}
             {band.finished < 3 && (
@@ -396,8 +398,12 @@ export default function Multiplayer() {
           ) : (
             <>
               <p>
-                Add four bars on a random instrument. You can customize the
-                second half or let it repeat.
+                You get one instrument. Add sounds by tapping squares, then
+                submit your part. You don’t need to wait for anyone else.
+              </p>
+              <p>
+                Taking a break? Use Return home, then My bands → Your turn to
+                resume within 15 minutes.
               </p>
               <button className="gold" disabled={loading} onClick={match}>
                 <Shuffle />
@@ -447,6 +453,8 @@ export default function Multiplayer() {
             title=""
             credits={band.credits}
             finished={band.finished}
+            room={band.room}
+            inviteOnly={!!band.invite}
             close={() => showSubmitted("")}
           />
         ) : (

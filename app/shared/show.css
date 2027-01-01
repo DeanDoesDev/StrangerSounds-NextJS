@@ -195,3 +195,75 @@
     width: 100%;
   }
 }
+.reel22 .videoSettings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 14px;
+  margin-top: 14px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+.videoSettings small {
+  color: var(--soft);
+  text-align: right;
+}
+.videoSettings label {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  color: var(--soft);
+  font-size: 13px;
+}
+body .ssShow .videoSettings select {
+  width: 100%;
+  min-width: 0;
+  color: var(--paper);
+  background: var(--control);
+  padding: 10px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 800;
+}
+body .ssShow .reel22 .ssButtons {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+body .ssShow .reel22 .ssButtons button {
+  white-space: normal;
+}
+@media (max-width: 950px) {
+  .reel22 .videoSettings {
+    grid-template-columns: 1fr;
+  }
+  .videoSettings small {
+    text-align: left;
+  }
+}
+body .ssShow .videoSettings .videoLength {
+  grid-column: 1/-1;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 680px) {
+  body .ssShow .reel22 > div .videoSettings {
+    order: -2;
+    margin-top: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 12px;
+  }
+  body .ssShow .reel22 > div .videoSettings > small:first-of-type {
+    font-size: 11px;
+  }
+  body .ssShow .reel22 > div .videoSettings label {
+    grid-column: 1/-1;
+  }
+  body .ssShow .reel22 canvas {
+    max-height: 33dvh;
+    width: auto;
+    max-width: 100%;
+  }
+  body .ssShow .reel22 .ssButtons button {
+    padding: 9px 12px;
+  }
+}

@@ -81,6 +81,23 @@ export default function Tutorial() {
   const lesson = lessons[phase],
     done = achieved.includes(phase),
     last = phase === lessons.length - 1;
+  const [compact, setCompact] = useState(false);
+  const [half, setHalf] = useState(0);
+  useEffect(() => {
+    const small = matchMedia("(max-width:600px)");
+    const change = () => setCompact(small.matches);
+    change();
+    small.addEventListener("change", change);
+    return () => small.removeEventListener("change", change);
+  }, []);
+  useEffect(() => {
+    setHalf(0);
+  }, [phase]);
+  useEffect(() => {
+    if (!gesture.current && !anchor.current) setHalf(pos % 16 >= 8 ? 8 : 0);
+  }, [pos]);
+  const startStep = compact ? half : 0;
+  const viewSteps = compact ? steps.slice(half, half + 8) : steps;
   const rows = piano
     ? [7, 4, 2, 0].map((n, i) => ({
         pitch: (oct + 1) * 12 + n,
@@ -146,7 +163,7 @@ export default function Tutorial() {
   }
   function toggle() {
     if (playing) pause();
-    else play();
+    else play(phase === 0 ? 0 : pos);
   }
   function visit(i: number) {
     pause();
@@ -238,6 +255,7 @@ export default function Tutorial() {
   useEffect(() => () => audio.stop(true), []);
   useEffect(() => {
     function key(e: KeyboardEvent) {
+      if (last) return;
       if (
         copying &&
         (e.ctrlKey || e.metaKey) &&
@@ -321,9 +339,13 @@ export default function Tutorial() {
     const r = e.currentTarget.getBoundingClientRect();
     return (
       offset +
+      startStep +
       Math.max(
         0,
-        Math.min(15, Math.floor((16 * (e.clientX - r.left)) / r.width)),
+        Math.min(
+          viewSteps.length - 1,
+          Math.floor((viewSteps.length * (e.clientX - r.left)) / r.width),
+        ),
       )
     );
   }
@@ -334,15 +356,26 @@ export default function Tutorial() {
         : "/",
     );
   }
+  const kick = song.tracks[0].notes.some((n) => n.pitch === 0 && n.step === 0);
   const info =
-    phase === 3 && !playing && pos % 16 === 8
-      ? "That’s beat 3. Press Play."
-      : hint ||
-        (copying && picked.length
-          ? picked.length + " selected. Press Copy."
-          : lesson.task);
+    phase === 0 && kick
+      ? playing
+        ? "Listen for the deep thump when the beat repeats."
+        : "Now press Play to hear your kick with the other drums."
+      : phase === 0 && compact && half === 8 && !kick
+        ? "Tap Beats 1–2 to find the outlined square."
+        : phase === 3 && !playing && pos % 16 === 8
+          ? "That’s beat 3. Press Play."
+          : hint ||
+            (copying && picked.length
+              ? picked.length + " selected. Press Copy."
+              : lesson.task);
   return (
-    <div className={"learn" + (piano ? " keysMode" : "")}>
+    <div
+      className={
+        "learn" + (phase === 0 ? " firstBeat" : "") + (piano ? " keysMode" : "")
+      }
+    >
       <div className="learnTop">
         <button onClick={close} aria-label="Back">
           <ArrowLeft /> Exit tutorial
@@ -378,307 +411,370 @@ export default function Tutorial() {
           </div>
           <div className="assignment" role="status">
             <strong>
-              {last ? "Your first band" : done ? "✓ Nice work" : "Try it"}
+              {done ? "✓ Nice work" : last ? "Your first band" : "Try it"}
             </strong>
             {done ? lesson.result : info}
           </div>
         </div>
-        <div className="trainer">
-          <div className="controls">
+        {last ? (
+          <div className="trainer practicePass">
+            <strong>
+              {done ? "1 of 4 parts submitted" : "Your practice turn"}
+            </strong>
+            <p>
+              {done
+                ? "You can start another song while the other three players take their turns."
+                : "Need a break in a real band? Choose Return home, then My bands → Your turn → Resume. An inactive turn expires after 15 minutes."}
+            </p>
             <button
-              title={playing ? "Pause playback" : "Play from the playhead"}
-              className="startBeat"
-              onClick={toggle}
+              className="advance"
+              onClick={() => (done ? reset() : complete())}
             >
-              {playing ? <Pause /> : <Play />}
-              {playing ? "Pause" : "Play"}
-            </button>
-            <span className="position8">
-              Bar {bar + 1} · Beat {1 + Math.floor((pos % 16) / 4)} · Step{" "}
-              {(pos % 16) + 1}
-            </span>
-            <button
-              className="repeatBeat"
-              aria-pressed={loop}
-              disabled={fixed}
-              title={
-                fixed
-                  ? "Practice stays on Bar 1"
-                  : "Repeat only the current bar"
-              }
-              onClick={() => {
-                tell("");
-                jump(pos, !loop);
-              }}
-            >
-              <Repeat2 />
-              {loop ? "Looping bar " + (bar + 1) : "Loop this bar"}
+              {done ? "Play again" : "Practice submitting"}
             </button>
           </div>
-          <div className="measures">
-            {[0, 1, 2, 3].map((i) => (
+        ) : (
+          <div className="trainer">
+            <div className="controls">
               <button
-                key={i}
-                aria-pressed={bar === i}
-                disabled={!barsLesson && i !== 0}
-                onClick={() => jump(i * 16)}
+                title={playing ? "Pause playback" : "Play from the playhead"}
+                className={
+                  "startBeat" +
+                  (phase === 0 && kick && !done ? " nextBeat" : "")
+                }
+                onClick={toggle}
               >
-                Bar {i + 1}
-                <span>
-                  <i
-                    style={{
-                      width:
-                        (bar === i ? ((pos % 16) + 1) / 16 : 0) * 100 + "%",
-                    }}
-                  />
-                </span>
+                {playing ? <Pause /> : <Play />}
+                {playing ? "Pause" : "Play"}
               </button>
-            ))}
-          </div>
-          {phase === 7 && (
-            <div className="lessonTools">
-              {tools.map(({ Icon, label }, i) => {
-                const reveal = () => {
-                  explain(label);
-                  if (i === 1) complete();
-                };
-                return (
-                  <button
-                    key={label}
-                    title={label}
-                    aria-label={label}
-                    onPointerEnter={reveal}
-                    onClick={reveal}
-                    onFocus={reveal}
-                  >
-                    <Icon />
-                  </button>
-                );
-              })}
-              <span role="status">{help || "Hover, focus or tap an icon"}</span>
-            </div>
-          )}
-          {copying && (
-            <div className="lessonTools">
-              <button
-                aria-pressed={selecting}
-                title="Drag to highlight notes"
-                onClick={() => {
-                  mode(!selecting);
-                  highlight(null);
-                  tell("");
-                }}
-              >
-                <MousePointer2 />
-                Select
-              </button>
-              <button
-                title="Copy selected notes"
-                disabled={!picked.length}
-                onClick={collect}
-              >
-                <Copy />
-                Copy
-              </button>
-              <button
-                title="Paste at the playhead"
-                disabled={!clip.length}
-                onClick={paste}
-              >
-                <ClipboardPaste />
-                Paste
-              </button>
-              <span>
-                {picked.length} selected · {clip.length} copied
+              <span className="position8">
+                Bar {bar + 1} · Beat {1 + Math.floor((pos % 16) / 4)} · Step{" "}
+                {(pos % 16) + 1}
               </span>
-            </div>
-          )}
-          <div className="editTitle">
-            <b>{piano ? "Piano" : "Drums"}</b>
-            {piano ? (
-              <div>
-                <button
-                  aria-label="Octave down"
-                  disabled={oct <= 2}
-                  onClick={() => shift(oct - 1)}
-                >
-                  <ChevronDown />
-                </button>{" "}
-                Octave {oct}{" "}
-                <button
-                  aria-label="Octave up"
-                  disabled={oct >= 6}
-                  onClick={() => shift(oct + 1)}
-                >
-                  <ChevronUp />
-                </button>
-              </div>
-            ) : (
-              <span>4 beats × 4 steps</span>
-            )}
-          </div>
-          <div className="playGrid">
-            <div className="pRow">
-              <span>Beat</span>
-              <div
-                className="cells counts"
-                onPointerDown={(e) => {
-                  if (!playing && e.button === 0) {
-                    e.currentTarget.setPointerCapture(e.pointerId);
-                    if (copying) {
-                      highlight(null);
-                      tell(
-                        clip.length
-                          ? "Press Paste to place the copied notes."
-                          : "",
-                      );
-                    }
-                    jump(column(e));
-                  }
-                }}
-                onPointerMove={(e) => {
-                  if (
-                    !playing &&
-                    e.currentTarget.hasPointerCapture(e.pointerId)
-                  )
-                    jump(column(e));
+              <button
+                className="repeatBeat"
+                aria-pressed={loop}
+                disabled={fixed}
+                title={
+                  fixed
+                    ? "Practice stays on Bar 1"
+                    : "Repeat only the current bar"
+                }
+                onClick={() => {
+                  tell("");
+                  jump(pos, !loop);
                 }}
               >
-                {steps.map((j) => (
+                <Repeat2 />
+                {loop ? "Looping bar " + (bar + 1) : "Loop this bar"}
+              </button>
+            </div>
+            <div className="measures">
+              {[0, 1, 2, 3].map((i) => (
+                <button
+                  key={i}
+                  aria-pressed={bar === i}
+                  disabled={!barsLesson && i !== 0}
+                  onClick={() => jump(i * 16)}
+                >
+                  Bar {i + 1}
+                  <span>
+                    <i
+                      style={{
+                        width:
+                          (bar === i ? ((pos % 16) + 1) / 16 : 0) * 100 + "%",
+                      }}
+                    />
+                  </span>
+                </button>
+              ))}
+            </div>
+            {phase === 7 && (
+              <div className="lessonTools">
+                {tools.map(({ Icon, label }, i) => {
+                  const reveal = () => {
+                    explain(label);
+                    if (i === 1) complete();
+                  };
+                  return (
+                    <button
+                      key={label}
+                      title={label}
+                      aria-label={label}
+                      onPointerEnter={reveal}
+                      onClick={reveal}
+                      onFocus={reveal}
+                    >
+                      <Icon />
+                    </button>
+                  );
+                })}
+                <span role="status">
+                  {help || "Hover, focus or tap an icon"}
+                </span>
+              </div>
+            )}
+            {copying && (
+              <div className="lessonTools">
+                <button
+                  aria-pressed={selecting}
+                  title="Drag to highlight notes"
+                  onClick={() => {
+                    mode(!selecting);
+                    highlight(null);
+                    tell("");
+                  }}
+                >
+                  <MousePointer2 />
+                  Select
+                </button>
+                <button
+                  title="Copy selected notes"
+                  disabled={!picked.length}
+                  onClick={collect}
+                >
+                  <Copy />
+                  Copy
+                </button>
+                <button
+                  title="Paste at the playhead"
+                  disabled={!clip.length}
+                  onClick={paste}
+                >
+                  <ClipboardPaste />
+                  Paste
+                </button>
+                <span>
+                  {picked.length} selected · {clip.length} copied
+                </span>
+              </div>
+            )}
+            <div className="editTitle">
+              <b>{piano ? "Piano" : "Drums"}</b>
+              {piano ? (
+                <div>
                   <button
-                    key={j}
-                    aria-label={"Step " + (j + 1)}
-                    aria-current={pos === offset + j ? "step" : undefined}
-                    disabled={playing}
-                    onClick={(e) => {
-                      if (e.detail === 0) jump(offset + j);
+                    aria-label="Octave down"
+                    disabled={oct <= 2}
+                    onClick={() => shift(oct - 1)}
+                  >
+                    <ChevronDown />
+                  </button>{" "}
+                  Octave {oct}{" "}
+                  <button
+                    aria-label="Octave up"
+                    disabled={oct >= 6}
+                    onClick={() => shift(oct + 1)}
+                  >
+                    <ChevronUp />
+                  </button>
+                </div>
+              ) : (
+                <span>4 beats × 4 steps</span>
+              )}
+            </div>
+            {compact && (
+              <div className="practicePages">
+                {[0, 8].map((step) => (
+                  <button
+                    key={step}
+                    aria-pressed={step === half}
+                    onClick={() => {
+                      if (playing) pause();
+                      setHalf(step);
+                      audio.cue(offset + step);
+                      seek(offset + step);
                     }}
                   >
-                    {j % 4 ? ["", "e", "&", "a"][j % 4] : 1 + j / 4}
+                    {step ? "Beats 3–4" : "Beats 1–2"}
                   </button>
                 ))}
               </div>
-            </div>
-            {rows.map(({ pitch, label }) => (
-              <div key={pitch} className="pRow">
-                <button onClick={() => preview(pitch)}>{label}</button>
+            )}
+            <div className="playGrid">
+              <div className="pRow">
+                <span>Beat</span>
                 <div
-                  className="cells pads8"
+                  className="cells counts"
                   onPointerDown={(e) => {
-                    if (e.button !== 0 || !e.isPrimary) return;
-                    e.currentTarget.setPointerCapture(e.pointerId);
-                    if (copying && (selecting || e.shiftKey))
-                      startArea(pitch, column(e));
-                    else begin(pitch, column(e), e.pointerId);
+                    if (!playing && e.button === 0) {
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      if (copying) {
+                        highlight(null);
+                        tell(
+                          clip.length
+                            ? "Press Paste to place the copied notes."
+                            : "",
+                        );
+                      }
+                      jump(column(e));
+                    }
                   }}
                   onPointerMove={(e) => {
                     if (
-                      copying &&
-                      anchor.current &&
-                      e.currentTarget.hasPointerCapture(e.pointerId)
-                    ) {
-                      const target = document
-                        .elementFromPoint(e.clientX, e.clientY)
-                        ?.closest<HTMLElement>("[data-practice-pitch]");
-                      highlight({
-                        from: anchor.current,
-                        to: {
-                          pitch: Number(target?.dataset.practicePitch ?? pitch),
-                          step: column(e),
-                        },
-                      });
-                      return;
-                    }
-                    const d = gesture.current;
-                    if (
-                      d &&
-                      d.id === e.pointerId &&
+                      !playing &&
                       e.currentTarget.hasPointerCapture(e.pointerId)
                     )
-                      paint(d, d.start - (d.start % 16) + column(e) - offset);
-                  }}
-                  onLostPointerCapture={() => {
-                    gesture.current = null;
-                    anchor.current = null;
+                      jump(column(e));
                   }}
                 >
-                  {steps.map((j) => {
-                    const step = offset + j,
-                      note = song.tracks[index].notes.find(
-                        (n) =>
-                          n.pitch === pitch &&
-                          n.step <= step &&
-                          n.step + n.length > step,
-                      );
-                    const guide =
-                      !done &&
-                      ((phase === 0 && pitch === 0 && j === 0) ||
-                        (phase === 4 && pitch === 60 && j < 4));
-                    return (
-                      <button
-                        key={j}
-                        data-practice-pitch={pitch}
-                        aria-label={label + " " + (j + 1)}
-                        aria-pressed={!!note}
-                        className={[
-                          pos === step ? "at" : "",
-                          guide ? "guide" : "",
-                          copying && inside(pitch, step) ? "highlighted" : "",
-                          note && note.step < step ? "connected" : "",
-                        ].join(" ")}
-                        onClick={(e) => {
-                          if (e.detail === 0) {
-                            if (copying && (selecting || e.shiftKey))
-                              startArea(pitch, step);
-                            else begin(pitch, step, -1);
-                            gesture.current = null;
-                          }
-                        }}
-                      />
-                    );
-                  })}
+                  {viewSteps.map((j) => (
+                    <button
+                      key={j}
+                      aria-label={"Step " + (j + 1)}
+                      aria-current={pos === offset + j ? "step" : undefined}
+                      disabled={playing}
+                      onClick={(e) => {
+                        if (e.detail === 0) jump(offset + j);
+                      }}
+                    >
+                      {j % 4 ? ["", "e", "&", "a"][j % 4] : 1 + j / 4}
+                    </button>
+                  ))}
                 </div>
               </div>
-            ))}
-          </div>
-          <div className="underGrid">
-            <span>
-              {piano
-                ? "Tap a note name to hear its pitch."
-                : "Tap a row name to hear the sound."}
-            </span>
-            <div>
-              <button
-                disabled={playing}
-                aria-label="Previous step"
-                onClick={() => jump(nudge(pos, -1, loop))}
-              >
-                ←
-              </button>
-              <button
-                disabled={playing}
-                aria-label="Next step"
-                onClick={() => jump(nudge(pos, 1, loop))}
-              >
-                →
-              </button>
+              {rows.map(({ pitch, label }) => (
+                <div key={pitch} className="pRow">
+                  <button onClick={() => preview(pitch)}>{label}</button>
+                  <div
+                    className="cells pads8"
+                    onPointerDown={(e) => {
+                      if (e.button !== 0 || !e.isPrimary) return;
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      if (copying && (selecting || e.shiftKey))
+                        startArea(pitch, column(e));
+                      else begin(pitch, column(e), e.pointerId);
+                    }}
+                    onPointerMove={(e) => {
+                      if (
+                        copying &&
+                        anchor.current &&
+                        e.currentTarget.hasPointerCapture(e.pointerId)
+                      ) {
+                        const target = document
+                          .elementFromPoint(e.clientX, e.clientY)
+                          ?.closest<HTMLElement>("[data-practice-pitch]");
+                        highlight({
+                          from: anchor.current,
+                          to: {
+                            pitch: Number(
+                              target?.dataset.practicePitch ?? pitch,
+                            ),
+                            step: column(e),
+                          },
+                        });
+                        return;
+                      }
+                      const d = gesture.current;
+                      if (
+                        d &&
+                        d.id === e.pointerId &&
+                        e.currentTarget.hasPointerCapture(e.pointerId)
+                      )
+                        paint(d, d.start - (d.start % 16) + column(e) - offset);
+                    }}
+                    onLostPointerCapture={() => {
+                      gesture.current = null;
+                      anchor.current = null;
+                    }}
+                  >
+                    {viewSteps.map((j) => {
+                      const step = offset + j,
+                        note = song.tracks[index].notes.find(
+                          (n) =>
+                            n.pitch === pitch &&
+                            n.step <= step &&
+                            n.step + n.length > step,
+                        );
+                      const guide =
+                        !done &&
+                        ((phase === 0 && !kick && pitch === 0 && j === 0) ||
+                          (phase === 4 && pitch === 60 && j < 4));
+                      return (
+                        <button
+                          key={j}
+                          data-practice-pitch={pitch}
+                          aria-label={label + " " + (j + 1)}
+                          aria-pressed={!!note}
+                          className={[
+                            pos === step ? "at" : "",
+                            guide ? "guide" : "",
+                            copying && inside(pitch, step) ? "highlighted" : "",
+                            note && note.step < step ? "connected" : "",
+                          ].join(" ")}
+                          onClick={(e) => {
+                            if (e.detail === 0) {
+                              if (copying && (selecting || e.shiftKey))
+                                startArea(pitch, step);
+                              else begin(pitch, step, -1);
+                              gesture.current = null;
+                            }
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
+            <div className="underGrid">
+              <span>
+                {piano
+                  ? "Tap a note name to hear its pitch."
+                  : "Tap a row name to hear the sound."}
+              </span>
+              <div>
+                <button
+                  disabled={playing}
+                  aria-label="Previous step"
+                  onClick={() => jump(nudge(pos, -1, loop))}
+                >
+                  ←
+                </button>
+                <button
+                  disabled={playing}
+                  aria-label="Next step"
+                  onClick={() => jump(nudge(pos, 1, loop))}
+                >
+                  →
+                </button>
+              </div>
+            </div>
+            {error && <p role="alert">{error}</p>}
           </div>
-          {error && <p role="alert">{error}</p>}
-        </div>
+        )}
+        {phase === 0 && done && (
+          <div className="beatReady">
+            <button
+              className="advance"
+              onClick={() => location.assign("/multiplayer")}
+            >
+              Join a band <ArrowRight />
+            </button>
+            <button onClick={() => visit(1)}>Keep learning</button>
+          </div>
+        )}
         <div className="lessonFoot">
-          <button disabled={!phase} onClick={() => visit(phase - 1)}>
-            <ArrowLeft />
-            Previous
-          </button>
+          {phase === 0 ? (
+            <button onClick={() => location.assign("/solo")}>
+              Solo studio
+            </button>
+          ) : (
+            <button onClick={() => visit(phase - 1)}>
+              <ArrowLeft />
+              Previous
+            </button>
+          )}
           <span>Practice stays here. Your music is safe.</span>
           {last ? (
             <button
               className="advance"
-              onClick={() => location.assign("/bands")}
+              onClick={() => location.assign("/multiplayer")}
             >
-              My bands <ArrowRight />
+              Join a band <ArrowRight />
             </button>
+          ) : phase === 0 && done ? (
+            <button onClick={() => visit(9)}>How turns work</button>
           ) : (
             <button className="advance" onClick={() => visit(phase + 1)}>
               {done ? "Next lesson" : "Skip lesson"}

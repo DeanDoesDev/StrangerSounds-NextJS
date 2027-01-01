@@ -94,6 +94,7 @@ export default function Landing() {
           <div className="compact25">
             <More icon label="Menu">
               <a href="/discover">Discover</a>
+              <a href="/solo">Solo studio</a>
               <button onClick={tour}>How to play</button>
             </More>
           </div>
@@ -110,8 +111,8 @@ export default function Landing() {
             <i>One song.</i>
           </h1>
           <p>
-            Pick up a random instrument. Add your part, pass it on, and hear the
-            song come together.
+            We give you one instrument. Tap squares to add sounds, then pass the
+            song on. Everyone takes a turn in their own time.
           </p>
           <DailyTheme />
           <div className="ctas">
@@ -119,12 +120,15 @@ export default function Landing() {
               className="sun"
               onClick={() => location.assign("/multiplayer")}
             >
-              Play with others <ArrowRight />
+              Join a band <ArrowRight />
             </button>
-            <button className="plain" onClick={practice}>
-              <Headphones /> Solo studio
+            <button className="plain" onClick={tour}>
+              <Play /> Try a beat
             </button>
           </div>
+          <small className="quick34">
+            Try a beat without signing up · No experience needed
+          </small>
         </div>
         <div className="deckwrap">
           <div className="demo25">
@@ -140,7 +144,9 @@ export default function Landing() {
                     setHit(i);
                     if (timer.current) clearTimeout(timer.current);
                     timer.current = setTimeout(() => setHit(-1), 800);
-                    void audio.preview(i, [1, 33, 64, 69][i]);
+                    void audio
+                      .preview(i, [1, 33, 64, 69][i])
+                      .catch(() => setHit(-1));
                   }}
                 >
                   <Icon />
@@ -156,9 +162,9 @@ export default function Landing() {
         </div>
       </div>
       <div className="footline">
-        <button onClick={tour}>
-          <Play />
-          Try the interactive tutorial
+        <button onClick={practice}>
+          <Headphones />
+          Make music solo
         </button>
         <a href="/credits.txt" target="_blank">
           Sample credits <ArrowUpRight size={14} />

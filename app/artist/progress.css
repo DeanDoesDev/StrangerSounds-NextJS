@@ -1,0 +1,117 @@
+.ssShow .artistProgress {
+  margin-top: 18px;
+  padding: 18px 20px;
+  border: 1px solid #28405d;
+  border-radius: 20px;
+  background: linear-gradient(105deg, #142b46, #111f35);
+  color: #ecf5ff;
+}
+.artistProgress .progressTop,
+.artistProgress .progressBottom,
+.artistProgress .progressBottom a,
+.ssShow .streakOption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.artistProgress .progressTop strong {
+  font-size: 19px;
+  letter-spacing: -0.04em;
+}
+.artistProgress .progressTop span {
+  color: #93ccff;
+  font-weight: 750;
+}
+.artistProgress .progressTop small {
+  margin: 0 0 0 auto;
+  color: #bdd1e7;
+}
+.ssShow .artistProgress progress {
+  display: block;
+  appearance: none;
+  background: #2a425e;
+  border: none;
+  height: 8px;
+  border-radius: 6px;
+  overflow: hidden;
+  width: 100%;
+  margin: 12px 0 13px;
+}
+.artistProgress progress::-webkit-progress-bar {
+  background: #2a425e;
+}
+.artistProgress progress::-webkit-progress-value {
+  background: #87c4ff;
+  border-radius: 6px;
+}
+.artistProgress progress::-moz-progress-bar {
+  background: #87c4ff;
+  border-radius: 6px;
+}
+.artistProgress .progressBottom {
+  justify-content: space-between;
+  align-items: flex-start;
+  font-size: 14px;
+  color: #c5daef;
+}
+.artistProgress .progressBottom a {
+  gap: 6px;
+  font-weight: 650;
+}
+.artistProgress .progressBottom summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.artistProgress .progressBottom details[open] {
+  width: 100%;
+}
+.artistProgress ul {
+  line-height: 1.65;
+  padding: 0;
+  list-style: none;
+}
+.artistProgress li {
+  margin: 6px 0;
+}
+.artistProgress b,
+.artistProgress summary:hover,
+.artistProgress a:hover {
+  color: #9aceff;
+}
+.ssShow .artistProgress p {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: #c5daef;
+}
+.ssShow .streakOption {
+  margin-top: 16px;
+  flex-wrap: nowrap;
+}
+.ssShow .streakOption input {
+  width: auto;
+  margin: 0;
+}
+.ssShow .streakOption small {
+  display: block;
+  color: #abc2dd;
+}
+.ssShow .artistBadge:disabled {
+  opacity: 0.78;
+  cursor: default;
+  filter: none;
+}
+.ssShow .artistBadge:disabled svg {
+  color: #b2c3d9;
+}
+@media (max-width: 540px) {
+  .ssShow .artistProgress {
+    padding: 15px;
+  }
+  .artistProgress .progressTop small {
+    font-size: 12px;
+  }
+  .artistProgress .progressBottom {
+    font-size: 13px;
+  }
+}

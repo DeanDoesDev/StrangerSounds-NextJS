@@ -1,3 +1,4 @@
+import { setupBeta, originFor, fork } from "../../../lib/beta";
 import { validSound } from "../../../lib/drumKits.mjs";
 import { recovery } from "../../../lib/turnRecovery";
 import { Problem } from "../../../db/bands";
@@ -26,6 +27,7 @@ function ensureTable() {
  created INTEGER NOT NULL, updated INTEGER NOT NULL
  );
  CREATE INDEX IF NOT EXISTS solo_library ON solo_songs(owner,updated DESC);`);
+  setupBeta();
   ready = true;
 }
 function valid(s: Song) {
@@ -96,6 +98,8 @@ export async function POST(request: Request) {
   if (!session) return fail("Sign in to use My songs.", 401);
   const owner = session.user.id;
   ensureTable();
+  if (sql.prepare("SELECT 1 FROM blocks WHERE uid=?").get(owner))
+    return fail("Account suspended.", 403);
   const reader = request.body?.getReader();
   if (!reader) return fail("Missing request.");
   let size = 0,
@@ -127,6 +131,44 @@ export async function POST(request: Request) {
     }
   }
   const { action, id, rev, song } = b;
+  if (action === "feedback" || action === "incident") {
+    const now = Date.now();
+    const body = typeof b.body === "string" ? b.body.trim() : "";
+    if (
+      !body ||
+      body.length > 800 ||
+      (action === "incident" &&
+        !/^(error|unhandledrejection) on \/[a-z-]{0,35}$/.test(body))
+    )
+      return fail("Use up to 800 characters.");
+    const result = sql
+      .prepare(
+        "INSERT INTO beta_notes(uid,kind,body,created) SELECT ?,?,?,? WHERE (SELECT count(*) FROM beta_notes WHERE uid=? AND kind=? AND created>?)<5",
+      )
+      .run(owner, action, body, now, owner, action, now - 3600000);
+    return result.changes
+      ? reply({ ok: true })
+      : fail("Please try again in an hour.", 429);
+  }
+  if (
+    ["practice", "remix", "create", "duplicate"].includes(action) &&
+    Number(
+      sql
+        .prepare(
+          "SELECT count(*) n FROM solo_songs WHERE owner=? AND created>?",
+        )
+        .get(owner, Date.now() - 60000)?.n,
+    ) >= 10
+  )
+    return fail("Wait a minute before creating more songs.", 429);
+  if (["practice", "remix"].includes(action)) {
+    if (typeof b.room !== "string") return fail("Choose a band.");
+
+    const copy = fork(owner, b.room, action);
+    return copy
+      ? reply(copy)
+      : fail("This song is unavailable. Check My bands for updates.", 404);
+  }
   const title = typeof b.title === "string" ? b.title.trim() : "";
   if (
     ["create", "rename", "duplicate"].includes(action) &&
@@ -163,6 +205,7 @@ export async function POST(request: Request) {
       id,
       title: row.title,
       rev: row.rev,
+      source: originFor(id),
       song: JSON.parse(String(row.project)),
     });
   if (!Number.isSafeInteger(rev)) return fail("Missing revision.");
@@ -179,6 +222,9 @@ export async function POST(request: Request) {
         "INSERT INTO solo_songs(id,owner,title,project,created,updated) VALUES(?,?,?,?,?,?)",
       )
       .run(fresh, owner, title, row.project, now, now);
+    sql
+      .prepare("INSERT INTO sources SELECT ?,room,kind FROM sources WHERE id=?")
+      .run(fresh, id);
     return reply({ id: fresh, rev: 1 });
   }
   if (action === "delete") {

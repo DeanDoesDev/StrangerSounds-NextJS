@@ -75,3 +75,8 @@ License: MIT
  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  OTHER DEALINGS IN THE SOFTWARE.
 
+
+Meta Open Sound • Meta electric bass, piano, steel and nylon guitar
+Selected OGG recordings mapped by pitch and velocity. CC0 1.0.
+https://github.com/facebookincubator/Meta-open-sound
+See /sounds/lead/sources.txt and /sounds/kits/sources.txt for additional source details.

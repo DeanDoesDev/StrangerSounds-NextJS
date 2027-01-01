@@ -19,8 +19,7 @@
 body {
   background: var(--night);
   color: var(--paper);
-  font:
-    600 15px/1.45 var(--round);
+  font: 600 15px/1.45 var(--round);
   --muted: #9db7d8;
 }
 body :is(button, select, input, textarea):not(.count) {
@@ -1990,7 +1989,8 @@ body
 }
 
 /* Larger curves on the main actions, tighter corners on the sequencer. */
-body .cover .ctas button, body .daily25 button {
+body .cover .ctas button,
+body .daily25 button {
   border-radius: 19px;
   min-height: 50px;
   font-weight: 950;
@@ -1999,13 +1999,59 @@ body .cover .demo25 .pads button {
   border-radius: 16px;
   height: 48px;
 }
-body .pArt > rect { rx: 24px; }
-body .pArt g > rect { rx: 9px; }
-body .learn :is(.practice, button), body .timeline .tabs button {
+body .pArt > rect {
+  rx: 24px;
+}
+body .pArt g > rect {
+  rx: 9px;
+}
+body .learn :is(.practice, button),
+body .timeline .tabs button {
   border-radius: 11px;
 }
-main[data-tone] .steps button { border-radius: 7px; }
-main[data-tone] .pitched .steps button { border-radius: 4px; }
+main[data-tone] .steps button {
+  border-radius: 7px;
+}
+main[data-tone] .pitched .steps button {
+  border-radius: 4px;
+}
 body :is(.ctas, .pNav, .demo25, .daily25) button svg {
   stroke-width: 2.4;
+}
+.recordLinks {
+  display: flex;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+  margin: 18px 0;
+  color: #aaceff;
+  font-size: 14px;
+  font-weight: 750;
+}
+.recordLinks a:hover {
+  text-decoration: underline;
+}
+.cover .pitch .quick34 {
+  display: block;
+  color: #a9bfd9;
+  font-size: 13px;
+  margin-top: 11px;
+  line-height: 1.4;
+}
+.wait35 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 8px 16px;
+  color: #aabed7;
+  font-size: 14px;
+}
+.wait35 .copy35,
+.hub form button.gold {
+  color: #0b1a2c;
+  background: #83c2ff;
+  border-radius: 16px;
+  padding: 10px 14px;
+  font-weight: 700;
 }

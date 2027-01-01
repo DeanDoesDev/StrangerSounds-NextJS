@@ -17,7 +17,11 @@ const tabs = [
   "Monthly",
   "Yearly",
 ];
-function bucket(day: string, tab: string) {
+function bucket(themeDay: string, tab: string) {
+  // Group picks by the public album release, including month and year boundaries.
+  const day = new Date(Date.parse(themeDay + "T00:00:00Z") + 2 * 86400000)
+    .toISOString()
+    .slice(0, 10);
   if (tab === "Weekly") {
     const d = new Date(day + "T12:00:00Z");
     d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
@@ -87,7 +91,7 @@ export default function Feed() {
             set({
               ...a,
               song: {
-                bars: 8,
+                bars: a.bars ?? 8,
                 bpm: a.bpm,
                 tracks: initial.tracks.map((t, j) => ({ ...t, ...a.parts[j] })),
               },
@@ -196,7 +200,11 @@ export default function Feed() {
             ? "Charts will appear once the first daily album is ready."
             : !d.member
               ? "Sign in on Discover to see personal collections."
-              : "No tracks here yet. Try another collection."}
+              : tab === "Saved"
+                ? "Use Save record on a song to keep it here."
+                : tab === "Collaborators"
+                  ? "Songs by musicians you’ve played with will appear here."
+                  : "No songs here yet. Try Recent or join a band."}
         </p>
       ) : (
         error ||

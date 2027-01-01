@@ -4,15 +4,15 @@ export const lessons = [
   {
     name: "Drums",
     title: "Place a kick",
-    text: "Each row is a drum sound. Each square is a moment in time. The grid plays from left to right, so sounds in the same column play together.",
-    task: "Add a kick under beat 1, then press Play.",
+    text: "A kick is the deep thump in a beat. The blue squares already make sounds. Add one of your own.",
+    task: "Tap the outlined square on the Kick row.",
     result:
-      "You’ve put the kick on the first beat. Try dragging across empty drum pads to add a run of hits.",
+      "That’s your first beat! In a band, you make one part. Three other players add theirs at different times.",
   },
   {
     name: "Bars",
     title: "Count four beats",
-    text: "A bar is a group of beats. Here, count 1, 2, 3, 4 for one bar. Each beat has four small steps, so a bar has 16 steps. This practice loop has four bars.",
+    text: "Count 1, 2, 3, 4 with the music. That’s one bar. Each beat has four squares, so one bar has 16 squares.",
     task: "Select Bar 2. Press Play and watch the song move into Bar 3.",
     result:
       "That’s the boundary between two bars. After Bar 4, the song returns to Bar 1.",
@@ -20,7 +20,7 @@ export const lessons = [
   {
     name: "Loop",
     title: "Repeat one bar",
-    text: "A loop repeats the same music. Use it to hear changes to one bar without waiting for the other three. In the studio, selecting another bar moves the loop. Here we’ll stay on Bar 1.",
+    text: "Looping plays one bar over and over. Try it while you change a few squares and listen for the difference.",
     task: "Turn on Loop this bar and play until the playhead wraps around.",
     result:
       "You heard the same bar start again. The remaining lessons keep Bar 1 looping so your notes stay in view.",
@@ -28,7 +28,7 @@ export const lessons = [
   {
     name: "Playhead",
     title: "Start exactly where you want",
-    text: "The playhead marks your spot in the song. Pause, then press ← or → to move one step at a time. You can also click or drag along the beat numbers.",
+    text: "The moving line shows where you are. Pause, then tap a beat number or use ← and → to move one square at a time.",
     task: "Move the paused playhead to beat 3, at step 9. Press Play to hear it from there.",
     result:
       "Playback started on beat 3. Space also toggles play and pause in the studio.",
@@ -36,7 +36,7 @@ export const lessons = [
   {
     name: "Length",
     title: "Hold a piano note",
-    text: "Start on an empty piano square. Hold down and drag sideways before you let go. A wider note lasts longer. Four squares equal one beat. This works on Bass and Lead too. In solo you can choose any sound. In a band the genre determines your sound.",
+    text: "On piano, bass and lead, higher rows sound higher. Drag right to make one note last longer. Four squares last one beat.",
     task: "Drag across at least four empty squares on the same row. Try C4 under beat 1.",
     result:
       "That’s a single sustained note. The drums underneath keep time while you play.",
@@ -44,14 +44,14 @@ export const lessons = [
   {
     name: "Delete",
     title: "Erase a note",
-    text: "Click any part of a colored note to delete the entire note. In the studio, drag a note’s right edge to resize it. Clicking an empty square adds a new note.",
+    text: "Tap the centre of a colored note to delete the entire note. In the studio, drag a note’s right edge to resize it. Tapping an empty square adds a new note.",
     task: "Click a colored piano note to erase it. If the grid is empty, add one first.",
     result: "The whole note is gone. Try drawing a shorter one in its place.",
   },
   {
     name: "Octaves",
     title: "Find higher and lower notes",
-    text: "An octave is 12 semitones. C5 sounds higher than C4 but has the same letter name. The octave arrows change which rows you see. Existing notes stay at their original pitch and still play.",
+    text: "An octave moves you to the same note names higher or lower. C5 sounds higher than C4. The arrows change your view and leave your notes where they are.",
     task: "Tap a note name to hear it. Move up or down an octave and tap the same letter again.",
     result:
       "Same letter, different pitch. Move back to the original octave to find your earlier notes.",
@@ -67,7 +67,7 @@ export const lessons = [
   {
     name: "Copy",
     title: "Highlight, copy and paste",
-    text: "Hold Shift and drag across notes, or turn on Select and drag. Press Copy, click a new step on the beat ruler, then press Paste. Ctrl+C and Ctrl+V work too, or use ⌘ on Mac.",
+    text: "Tap Select and drag across notes, or hold Shift while dragging. Press Copy, click a new step on the beat ruler, then press Paste. Ctrl+C and Ctrl+V work too, or use ⌘ on Mac.",
     task: "Highlight a colored note. If the grid is empty, draw a short note near beat 1 first.",
     result:
       "Your notes keep their pitch, length and spacing. In the studio, Copy with nothing highlighted copies the entire bar.",
@@ -75,9 +75,10 @@ export const lessons = [
   {
     name: "Finish",
     title: "Pass the song on",
-    text: "In a new band, your first four bars repeat as bars 5–8 until you choose Customize second half. You can hear earlier parts and view their locked notes. Submit locks your part and passes the song to the next player. Find the finished mix in My bands after all four turns.",
-    task: "Check your band’s theme and assigned sound before you start. In solo, the theme is optional and all sounds are available.",
-    result: "",
+    text: "In a real band, Submit locks your notes. The next player hears your part and adds theirs. After turn four, everyone can hear the whole song.",
+    task: "Try the handoff below. This is practice only. Nothing will be posted.",
+    result:
+      "Look for a number beside My bands when a song is ready. Open Complete and choose the track marked New song.",
   },
 ];
 export function draw(

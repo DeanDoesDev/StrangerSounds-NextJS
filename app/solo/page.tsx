@@ -16,6 +16,7 @@ import {
 } from "../shared/songs";
 
 export default function Solo() {
+  const [origin, setOrigin] = useState<Project["source"]>();
   const [idx, select] = useState(0),
     [ready, mount] = useState(false),
     [title, name] = useState("Local draft"),
@@ -91,6 +92,7 @@ export default function Solo() {
           song = record.song;
           rev = record.rev;
           name(record.title);
+          setOrigin(record.source);
           show("Saved to My songs");
         } catch (e) {
           if (!alive) return;
@@ -282,6 +284,16 @@ export default function Solo() {
         Home
       </button>
       <More label="Project">
+        {origin && (
+          <div style={{ padding: 10, overflowWrap: "anywhere" }}>
+            Private {origin.kind} ·{" "}
+            {origin.room ? (
+              <a href={"/listen?id=" + origin.room}>{origin.label}</a>
+            ) : (
+              origin.label
+            )}
+          </div>
+        )}
         <DailyTheme compact />
         <button disabled={busy} onClick={() => go("/songs")}>
           <FolderOpen />
@@ -316,6 +328,7 @@ export default function Solo() {
   return (
     <Editor
       soloTitle={title}
+      sourceCredits={origin?.credits}
       idx={idx}
       select={select}
       panel={panel}

@@ -1,6 +1,5 @@
-import { keyboardBank } from "../lib/keyBanks.mjs";
+import { keyboardBank, bassBanks, pianoBanks } from "../lib/keyBanks.mjs";
 import { takeCount } from "../lib/drumKits.mjs";
-import { playLead } from "./lead";
 
 import { leadRoots, synthLoops } from "./leadBank";
 // Presets 0..2 keep their existing recordings and IDs.
@@ -73,16 +72,23 @@ function metaFolder(i: number, k: number) {
   return null;
 }
 
-function usesSamples(i: number, k: number) {
-  if ((i === 0 && k >= 3) || keyboardBank(i, k)) return true;
-  return i === 3
-    ? k >= 10 || (k >= 0 && k < guitarRoots.length) || !!bankFor[k]
-    : k === 0;
-}
-
+// Keep the IDs in old projects and genre pools. The two hybrid kits
+// combine acoustic cymbals with machine hits from our recorded kits.
 function sample(i: number, p: number, k: number, take = 0): Sample {
-  if (i === 0 && k >= 3) {
-    return { root: p, url: `/sounds/kits/${k}-${p}-${take}.mp3` };
+  if (i === 0 && k > 0) {
+    const kit =
+      k === 1
+        ? [0, 1, 2, 9].includes(p)
+          ? 10
+          : [10, 11, 12].includes(p)
+            ? 4
+            : 5
+        : k === 2
+          ? [0, 1, 2, 9].includes(p)
+            ? 6
+            : 8
+          : k;
+    return { root: p, url: `/sounds/kits/${kit}-${p}-${take}.mp3` };
   }
   if (i === 3 && k >= 10) {
     const root = nearest(p, [40, 48, 56, 64, 72, 80]);
@@ -97,7 +103,15 @@ function sample(i: number, p: number, k: number, take = 0): Sample {
         ".mp3",
     };
   }
-  const keys = keyboardBank(i, k);
+  const variant =
+    i === 1
+      ? ["", "fuzz-stack", "velvet"][k]
+      : i === 2
+        ? ["", "bright", "soft"][k]
+        : "";
+  const keys = variant
+    ? (i === 1 ? bassBanks : pianoBanks).find((b) => b.folder === variant)
+    : keyboardBank(i, k);
   if (keys) {
     const root = nearest(p, keys.roots);
     return { root, keys: true, url: `/sounds/keys/${keys.folder}/${root}.mp3` };
@@ -167,7 +181,7 @@ async function loadBuffer(c: BaseAudioContext, info: Sample) {
       (async () => {
         try {
           const res = await fetch(url, {
-            signal: AbortSignal.timeout(10000),
+            signal: AbortSignal.timeout?.(10000),
           });
 
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -221,8 +235,6 @@ export async function preload(
   k: number,
   roundRobin = false,
 ) {
-  if (!usesSamples(i, k)) return;
-
   if (metaFolder(i, k)) {
     await loadManifest();
   }
@@ -255,8 +267,6 @@ export function sampled(
   d: number,
   take = 0,
 ) {
-  if (!usesSamples(i, k)) return false;
-
   let info = sample(i, p, k, take);
   let buffer = loaded.get(info.url);
 
@@ -272,7 +282,7 @@ export function sampled(
 
   if (!buffer) {
     void preload(c, i, p, k);
-    if (info.bank) return playLead(c, out, p, k, t, d);
+
     return false;
   }
 
@@ -281,8 +291,12 @@ export function sampled(
 
   source.playbackRate.value = i
     ? 2 ** ((p - info.root) / 12)
-    : k >= 3
-      ? 1
+    : k > 0
+      ? k === 1
+        ? 0.94
+        : k === 2
+          ? 0.89
+          : 1
       : ({ 5: 0.79, 15: 1.35 } as Record<number, number>)[p] || 1;
 
   const g = c.createGain();
@@ -308,7 +322,17 @@ export function sampled(
 
   g.gain.setValueAtTime(volume, t);
 
-  source.connect(g).connect(out);
+  // Retain different articulations when presets share a source recording.
+  if ((i === 1 || i === 2) && (k === 1 || k === 2)) {
+    const filter = c.createBiquadFilter();
+    filter.type = i === 2 && k === 1 ? "highshelf" : "lowpass";
+    filter.frequency.value =
+      i === 1 ? (k === 1 ? 1150 : 155) : k === 1 ? 2400 : 1550;
+    filter.Q.value = 0.55;
+    filter.gain.value = 5;
+    source.connect(filter).connect(g);
+  } else source.connect(g);
+  g.connect(out);
 
   // Meta samples retain their natural recorded attack.
   const offset =

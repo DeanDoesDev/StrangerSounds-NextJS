@@ -227,7 +227,7 @@ export default function MySongs() {
           <p>
             {items.length
               ? "Try a different title."
-              : "Create a blank song or open your browser draft and choose Save to My songs."}
+              : "Choose New song to play all four instruments. To keep a browser draft here, open it and choose Save to My songs."}
           </p>
         </div>
       )}

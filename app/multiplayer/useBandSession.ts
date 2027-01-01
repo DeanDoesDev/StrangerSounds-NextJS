@@ -1,6 +1,12 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
-import { call, songURL, TurnExpired, type Band } from "../shared/bandClient";
+import {
+  call,
+  RevisionConflict,
+  songURL,
+  TurnExpired,
+  type Band,
+} from "../shared/bandClient";
 import { useStudio, current, initial, type Song } from "../store";
 
 // This hook owns the server draft and lease. Solo saves never pass through here.
@@ -35,6 +41,57 @@ export function useBandSession(member: string | undefined) {
     inFlight = useRef(false),
     last = useRef(""),
     renew = useRef(0);
+  // A tab can reload between the note gesture and its debounced save.
+  // Scope the checkpoint to the server lease, never the seat or room alone.
+  const attempt = useRef<{ nonce: string; snapshot: string } | null>(null);
+  function checkpoint(b: Band, clear = false) {
+    if (!b.lease || b.mine < 0) return;
+    const key = "turn:" + b.lease;
+    try {
+      if (clear || b.locked) return sessionStorage.removeItem(key);
+      const snapshot = JSON.stringify(partAt(b.mine));
+      if (snapshot === last.current && !attempt.current)
+        sessionStorage.removeItem(key);
+      else
+        sessionStorage.setItem(
+          key,
+          JSON.stringify({ rev: b.rev, snapshot, attempt: attempt.current }),
+        );
+    } catch {
+      /* The unload guard still protects storage-disabled browsers. */
+    }
+  }
+  function restore(b: Band) {
+    attempt.current = null;
+    if (b.locked) return;
+    try {
+      const saved = JSON.parse(
+        sessionStorage.getItem("turn:" + b.lease) || "null",
+      );
+      if (!saved) return;
+      if (saved.rev === b.rev) attempt.current = saved.attempt;
+      else if (
+        saved.rev + 1 !== b.rev ||
+        !b.receipt ||
+        saved.attempt?.nonce !== b.receipt
+      ) {
+        report(
+          "A newer draft was saved in another tab. Showing the server version.",
+        );
+        return;
+      } else if (saved.snapshot === saved.attempt.snapshot) {
+        checkpoint(b, true);
+        return;
+      }
+      const part = JSON.parse(saved.snapshot);
+      if (!Array.isArray(part.notes)) return;
+      const song = structuredClone(current());
+      Object.assign(song.tracks[b.mine], part);
+      reset(song);
+    } catch {
+      /* Ignore unreadable checkpoints. */
+    }
+  }
   const activity = useRef(0);
   const [expired, expire] = useState(false);
   const [seconds, tick] = useState<number | null>(null);
@@ -42,6 +99,7 @@ export function useBandSession(member: string | undefined) {
   const [renewing, extending] = useState(false);
   const pending = useRef(false);
   const endTurn = () => {
+    if (active.current) checkpoint(active.current, true);
     active.current = null;
     expire(true);
     ask("");
@@ -105,6 +163,7 @@ export function useBandSession(member: string | undefined) {
       reset(merge(song));
       select(Math.max(b.mine, 0));
       last.current = JSON.stringify(partAt(Math.max(0, b.mine)));
+      restore(b);
       window.history.replaceState(null, "", songURL(b.room));
       activity.current = 0;
       renew.current = 0;
@@ -136,7 +195,7 @@ export function useBandSession(member: string | undefined) {
     if (!member || !room) return;
     let alive = true;
     busy(true);
-    call("read", { room })
+    call("read", { room, deferSeen: true })
       .then((next) => {
         if (alive) {
           receive(next, true);
@@ -153,6 +212,20 @@ export function useBandSession(member: string | undefined) {
       alive = false;
     };
   }, [member, room]);
+  useEffect(() => {
+    if (!band?.reveal || band.finished !== 4) return;
+    const room = band.room;
+    function acknowledge() {
+      if (!document.hidden) void call("read", { room }).catch(() => {});
+    }
+    acknowledge();
+    document.addEventListener("visibilitychange", acknowledge);
+    window.addEventListener("online", acknowledge);
+    return () => {
+      document.removeEventListener("visibilitychange", acknowledge);
+      window.removeEventListener("online", acknowledge);
+    };
+  }, [band?.room, band?.reveal]);
   async function match() {
     busy(true);
     report("");
@@ -184,7 +257,7 @@ export function useBandSession(member: string | undefined) {
     inFlight.current = true;
     const part = partAt(Math.max(b.mine, 0)),
       snapshot = JSON.stringify(part);
-    const dirty = !b.locked && snapshot !== last.current;
+    const dirty = !b.locked && (snapshot !== last.current || !!attempt.current);
     if (
       action === "auto" &&
       b.deadline &&
@@ -205,29 +278,102 @@ export function useBandSession(member: string | undefined) {
     if (leaving) action = dirty ? "save" : "read";
     if (action === "save") statusSet("Saving…");
     try {
-      const next = await call(action, {
-        ...credit,
-        room: b.room,
-        lease: b.lease,
-        rev: b.rev,
-        part: action === "submit" || action === "save" ? part : undefined,
-      });
+      const read = () =>
+        call("read", { room: b.room, lease: b.lease, deferSeen: true });
+      // Resolve a lost response before retrying. A different tab's receipt
+      // is never permission to replay the current tab's edits over its save.
+      let next: Band;
+      const uncertain = attempt.current;
+      if (uncertain) {
+        next = await read();
+        if (active.current !== b) return;
+        if (
+          !next.locked &&
+          next.rev === b.rev + 1 &&
+          next.receipt === uncertain.nonce
+        ) {
+          last.current = uncertain.snapshot;
+          attempt.current = null;
+          receive(next);
+          checkpoint(next);
+          report("");
+          statusSet("Connected");
+          if (action !== "save" || leaving) {
+            inFlight.current = false;
+            await sync(
+              leaving ? (goToBands ? "bands" : "exit") : action,
+              credit,
+            );
+          }
+          return;
+        }
+        if (!next.locked && next.rev !== b.rev)
+          throw new RevisionConflict(
+            "Another tab saved changes. Reopen My bands to load them.",
+          );
+        attempt.current = null;
+        if (next.locked) action = "read";
+      }
+      if (action === "save") {
+        attempt.current = {
+          nonce: Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) =>
+            n.toString(16).padStart(2, "0"),
+          ).join(""),
+          snapshot,
+        };
+        checkpoint(b);
+      }
+      try {
+        next = await call(action, {
+          ...credit,
+          room: b.room,
+          lease: b.lease,
+          rev: b.rev,
+          deferSeen: true,
+          nonce: attempt.current?.nonce,
+          part: action === "submit" || action === "save" ? part : undefined,
+        });
+      } catch (e) {
+        if (!(e instanceof RevisionConflict) || b.locked) throw e;
+        next = await read();
+        if (
+          !next.locked &&
+          (!attempt.current ||
+            next.receipt !== attempt.current.nonce ||
+            next.rev !== b.rev + 1)
+        )
+          throw e;
+      }
       if (active.current !== b) return;
-      if (action === "leave" || leaving) {
-        exit(goToBands || action === "leave" ? "/bands" : "/dashboard");
+      if (action === "leave") {
+        checkpoint(b, true);
+        exit("/bands");
         return;
       }
+      if (!b.locked && next.lease !== b.lease) throw new TurnExpired();
+      const advanced =
+        !next.locked && next.rev !== b.rev + (action === "save" ? 1 : 0);
       if (
-        !b.locked &&
-        (next.lease !== b.lease ||
-          (!next.locked && next.rev !== b.rev + (action === "save" ? 1 : 0)))
+        advanced &&
+        (dirty || JSON.stringify(partAt(b.mine)) !== last.current)
       )
-        throw new Error("Seat changed. Return home and reopen the band.");
+        throw new RevisionConflict(
+          "Another tab saved changes. Reopen My bands to load them.",
+        );
       if (action !== "read") renew.current = Date.now();
       if (action === "save" || action === "submit") last.current = snapshot;
-
-      receive(next);
-      if (action === "submit" && next.locked) showSubmitted(next.room);
+      attempt.current = null;
+      if (advanced) checkpoint(b, true);
+      receive(next, advanced);
+      checkpoint(next);
+      if (!b.locked && next.locked && !next.waiting) showSubmitted(next.room);
+      if (
+        leaving &&
+        (next.locked || JSON.stringify(partAt(next.mine)) === last.current)
+      ) {
+        exit(goToBands ? "/bands" : "/dashboard");
+        return;
+      }
       report("");
       statusSet(
         !next.locked && JSON.stringify(partAt(next.mine)) !== last.current
@@ -241,7 +387,9 @@ export function useBandSession(member: string | undefined) {
         return;
       }
       report((e as Error).message);
-      statusSet("Offline");
+      statusSet(
+        e instanceof RevisionConflict ? "Draft conflict" : "Unsaved · retrying",
+      );
     } finally {
       inFlight.current = false;
       busy(false);
@@ -251,24 +399,27 @@ export function useBandSession(member: string | undefined) {
   useEffect(() => {
     if (!band || band.finished === 4 || expired) return;
     let scheduled: ReturnType<typeof setTimeout>;
-    const unsubscribe = useStudio.subscribe(() => {
+    const schedule = () => {
+      if (active.current !== band || band.locked) return;
+      checkpoint(band);
+      clearTimeout(scheduled);
       if (
-        !band.locked &&
-        active.current?.room === band.room &&
+        attempt.current ||
         JSON.stringify(partAt(band.mine)) !== last.current
       ) {
         statusSet("Unsaved edits");
-        clearTimeout(scheduled);
         scheduled = setTimeout(() => {
           if (!loading) void sync();
         }, 650);
       }
-    });
+    };
+    const unsubscribe = useStudio.subscribe(schedule);
+    if (!loading) schedule();
     const guard = (e: BeforeUnloadEvent) => {
       if (
         !band.locked &&
-        active.current?.room === band.room &&
-        JSON.stringify(partAt(band.mine)) !== last.current
+        active.current === band &&
+        (attempt.current || JSON.stringify(partAt(band.mine)) !== last.current)
       ) {
         e.preventDefault();
         e.returnValue = true;
@@ -303,7 +454,7 @@ export function useBandSession(member: string | undefined) {
       retryAt = Date.now() + 12000;
       if (left === 0) check(true);
       try {
-        await sync("read");
+        await sync(force && left !== 0 ? "auto" : "read");
       } finally {
         check(false);
       }
@@ -342,10 +493,13 @@ export function useBandSession(member: string | undefined) {
       alias?: string;
     },
   ) {
+    if (pending.current) return;
+    pending.current = true;
     busy(true);
     while (inFlight.current) await new Promise((r) => setTimeout(r, 60));
     if (active.current) await sync(action, credit);
     else busy(false);
+    pending.current = false;
   }
   return {
     submitted,

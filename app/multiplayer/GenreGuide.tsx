@@ -18,7 +18,9 @@ import {
   X,
 } from "lucide-react";
 import type { Band } from "../shared/bandClient";
-import { colors, names, presets } from "../store";
+import { worldRows } from "../../lib/drumKits.mjs";
+import { colors, names, presets, drums } from "../store";
+import { themeTip } from "./themeTip";
 import { renderWav } from "../audio";
 import { guideSong, type Guide } from "./guideSong";
 import "./genre.css";
@@ -130,6 +132,7 @@ export default function GenreGuide({
       <button
         ref={trigger}
         className="genreTrigger"
+        title={"Hear a " + band.genre + " example and get a playing tip"}
         aria-haspopup="dialog"
         aria-expanded={view === "tip"}
         onKeyDown={(e) => e.stopPropagation()}
@@ -140,7 +143,7 @@ export default function GenreGuide({
           show("tip");
         }}
       >
-        <span>GENRE</span> {band.genre} <b>· {band.bpm} BPM</b>
+        <span>TIP</span> {band.genre} <b>· {band.bpm} BPM</b>
         <ChevronDown size={15} />
       </button>
       {view && (
@@ -177,10 +180,11 @@ export default function GenreGuide({
               </div>
               <p>
                 {band.finished === 0
-                  ? "You’re starting this song. No parts submitted yet."
+                  ? "You go first. Your part will give the next player something to play along with."
                   : band.finished === 1
-                    ? "1 player has finished their part."
-                    : band.finished + " players have finished their parts."}
+                    ? "1 player has finished. Press Play to hear their part."
+                    : band.finished +
+                      " players have finished. Press Play to hear them."}
               </p>
               <div className="genreIcon">
                 <Icon size={40} />
@@ -195,8 +199,15 @@ export default function GenreGuide({
               )}
               {band.theme && (
                 <div className="songPrompt" style={{ textAlign: "center" }}>
-                  Song theme
+                  {band.cutoffPassed
+                    ? "Past theme · You can still finish and share"
+                    : "Song theme"}
                   <strong style={{ display: "block" }}>{band.theme}</strong>
+                  {themeTip(band.theme, assigned) && (
+                    <span className="themeIdea">
+                      {themeTip(band.theme, assigned)}
+                    </span>
+                  )}
                 </div>
               )}
               <div className="genreMeta">
@@ -204,13 +215,12 @@ export default function GenreGuide({
                 {band.bars} bars
               </div>
               <p>
+                {assigned === 0
+                  ? "Tap a square to play a drum. Tap it again to remove it."
+                  : "Tap a square to add a note. Drag right to hold it longer. Tap again to remove it."}{" "}
                 {band.bars === 8 &&
-                  "Bars 5–8 repeat your first four until you customize them. "}
-                {!band.sounds &&
-                  assigned === 3 &&
-                  "Use the sound menu beside Lead roll to choose your instrument. "}
-                Tap the genre badge in the editor for a playing tip and a short
-                example.
+                  "Your first four bars repeat automatically. "}
+                Tap <b>{band.genre}</b> for an example.
               </p>
               <button className="genreAction" onClick={dismiss}>
                 Start <Play size={16} fill="currentColor" />
@@ -229,7 +239,15 @@ export default function GenreGuide({
               <h2 id="genreTitle">{band.genre}</h2>
               {band.theme && (
                 <div className="songPrompt">
-                  Song theme · <strong>{band.theme}</strong>
+                  {band.cutoffPassed
+                    ? "Past theme · You can still finish and share"
+                    : "Song theme"}{" "}
+                  · <strong>{band.theme}</strong>
+                  {themeTip(band.theme, index) && (
+                    <span className="themeIdea">
+                      {themeTip(band.theme, index)}
+                    </span>
+                  )}
                 </div>
               )}
               <div className="genreParts">
@@ -301,6 +319,19 @@ function ExamplePlayer({
     };
     return { song, lanes, tip: data.tips[index], known: data.known };
   }, [guide, band.genre, band.bpm, band.sounds, full, index]);
+  // Describe the actual example, including guides edited by the admin.
+  const notes = full ? [] : song.tracks[index].notes;
+  const first = notes.reduce<(typeof notes)[number] | undefined>(
+    (a, n) => (!a || n.step < a.step ? n : a),
+    undefined,
+  );
+  const rowName = (pitch: number) =>
+    index === 0
+      ? (song.tracks[0].preset === 7 ? worldRows : drums)[pitch]
+      : ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"][
+          pitch % 12
+        ] +
+        (Math.floor(pitch / 12) - 1);
   const [state, set] = useState<"idle" | "loading" | "playing" | "error">(
     "idle",
   );
@@ -386,15 +417,30 @@ function ExamplePlayer({
           <span>Bar {step < 0 ? 1 : Math.floor(step / 16) + 1} / 4</span>
         </div>
       ) : (
-        <p>
-          {index === 3 && (
-            <strong style={{ color: colors[3] }}>
-              {presets[3][song.tracks[3].preset]} ·{" "}
-            </strong>
+        <div>
+          {first && (
+            <span className="firstExample">
+              Try the first sound · Bar {Math.floor(first.step / 16) + 1},
+              square {(first.step % 16) + 1} on the{" "}
+              <b>{rowName(first.pitch)}</b> row.
+              {index !== 0 && first.length > 1
+                ? " Drag across " + first.length + " squares in total."
+                : ""}
+            </span>
           )}
-          {!known && "Freestyle tip · "}
-          {tip}
-        </p>
+          <details className="genreExtra" key={index} open={!first}>
+            <summary>More tips for {names[index].toLowerCase()}</summary>
+            <p>
+              {index === 3 && (
+                <strong style={{ color: colors[3] }}>
+                  {presets[3][song.tracks[3].preset]} ·{" "}
+                </strong>
+              )}
+              {!known && "Freestyle tip · "}
+              {tip}
+            </p>
+          </details>
+        </div>
       )}
       <div className={full ? "mixStack" : undefined}>
         {lanes.map(({ i, pitches, notes }) => (

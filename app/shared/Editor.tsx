@@ -16,6 +16,7 @@ import {
   Pause,
   Square,
   Download,
+  Video,
   Undo2,
   Redo2,
   Copy,
@@ -112,6 +113,7 @@ function DrumIcon({ p }: { p: number }) {
 }
 type EditorProps = {
   soloTitle?: string;
+  sourceCredits?: { seat: number; alias: string }[];
   idx: number;
   select: (i: number) => void;
   panel: ReactNode | ((pause: () => void) => ReactNode);
@@ -125,6 +127,7 @@ type EditorProps = {
 };
 export default function Editor({
   soloTitle,
+  sourceCredits,
   idx,
   select,
   panel,
@@ -138,7 +141,11 @@ export default function Editor({
 }: EditorProps) {
   const [celebrate, party] = useState(false);
   useEffect(() => {
-    if (band?.reveal && band.finished === 4) party(true);
+    if (band?.reveal && band.finished === 4) {
+      audio.stop(true);
+      run(false);
+      party(true);
+    }
   }, [band?.room, band?.reveal, band?.finished]);
   const { song, edit, back, forward, undo } = useStudio();
   const [velocity, setVelocity] = useState(100),
@@ -191,6 +198,87 @@ export default function Editor({
     !!band && !other && song.bars === 8 && !!song.tracks[idx].linked;
   const mirror = linked && bar >= 4;
   const locked = other || mirror;
+  const [mixer, setMixer] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [phone, setPhone] = useState(false);
+  const [pageSize, setPageSize] = useState(8);
+  const [pageStep, setPageStep] = useState(0);
+  const [pan, setPan] = useState(false);
+  const [focusGrid, setFocusGrid] = useState(false);
+  const grid = useRef<HTMLDivElement>(null);
+  const displayColumns = phone ? pageSize : 16;
+  const firstStep = phone
+    ? Math.floor(pageStep / displayColumns) * displayColumns
+    : 0;
+  const visibleSteps = Array.from(
+    { length: displayColumns },
+    (_, j) => firstStep + j,
+  );
+  const scrolling = phone && (pan || locked);
+  useEffect(() => {
+    const query = matchMedia(
+      navigator.maxTouchPoints > 0
+        ? "(max-width:1024px)"
+        : "(max-width:760px), (pointer:coarse) and (max-width:1024px)",
+    );
+    const detect = () => {
+      setPhone(query.matches);
+      setPan(false);
+      setFocusGrid(false);
+    };
+    detect();
+    query.addEventListener("change", detect);
+    return () => query.removeEventListener("change", detect);
+  }, []);
+  useEffect(() => {
+    if (
+      phone &&
+      playing &&
+      pos >= 0 &&
+      !drag.current &&
+      !resize.current &&
+      !selecting.current &&
+      !moving.current
+    )
+      setPageStep(pos % 16);
+  }, [phone, playing, pos]);
+  useEffect(() => {
+    if (!phone) return;
+    setPan(false);
+    const el = grid.current;
+    if (!el) return;
+    const existing = el.querySelector<HTMLElement>(".lit");
+    el.scrollTop = existing
+      ? Math.max(
+          0,
+          existing.getBoundingClientRect().top -
+            el.getBoundingClientRect().top -
+            el.clientHeight * 0.4,
+        )
+      : idx
+        ? (el.scrollHeight - el.clientHeight) / 2
+        : 0;
+  }, [phone, idx]);
+  function showGrid() {
+    if (focusGrid && selectMode) setEditing(true);
+    setFocusGrid((v) => !v);
+    requestAnimationFrame(() =>
+      grid.current?.closest("section")?.scrollIntoView({ block: "start" }),
+    );
+  }
+  function columnAt(el: HTMLElement, x: number) {
+    const r = el.getBoundingClientRect();
+    return (
+      firstStep +
+      Math.max(
+        0,
+        Math.min(
+          displayColumns - 1,
+          Math.floor((displayColumns * (x - r.left)) / r.width),
+        ),
+      )
+    );
+  }
   const tabList = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const list = tabList.current,
@@ -312,44 +400,33 @@ export default function Editor({
     }
   }, [msg]);
   const [loop, setLoop] = useState<number | null>(null);
-  const [layer, setLayer] = useState(0);
-  const order = useRef<number[]>([]);
   function halt(reset = true) {
     audio.stop(reset);
     run(false);
     if (reset) {
       setLoop(null);
-      setLayer(0);
-      order.current = [];
       seek(-1);
       setBar(0);
     }
   }
-  function toggle(reveal = false) {
-    if (reveal && band?.finished === 4) {
-      halt();
-      order.current = band.parts.map((p) => p.seat);
-      edit(
-        (s) =>
-          s.tracks.forEach((t) => {
-            t.mute = false;
-            t.solo = false;
-          }),
-        false,
-      );
-    } else if (playing) return halt(false);
-    launch(reveal ? null : loop);
+  function openVideo() {
+    halt();
+    party(false);
+    showReel(true);
+  }
+  function toggle() {
+    if (playing) return halt(false);
+    launch(loop);
   }
   function launch(range: number | null) {
     run(true);
     audio
       .start(
-        (n, layer) => {
-          setLayer(layer);
+        (n) => {
           seek(n);
           setBar(Math.floor(n / 16));
         },
-        order.current,
+        [],
         range,
         undefined,
         () => clicks.current,
@@ -361,8 +438,6 @@ export default function Editor({
   }
   function reposition(n: number, range: number | null) {
     if (playing) audio.stop(false);
-    order.current = [];
-    setLayer(0);
     setLoop(range);
     setBar(Math.floor(n / 16));
     seek(n);
@@ -370,15 +445,12 @@ export default function Editor({
     if (playing) launch(range);
   }
   function pickBar(j: number) {
+    setPageStep(0);
     reposition(j * 16, loop === null ? null : j);
   }
   function scrub(e: React.PointerEvent<HTMLDivElement>) {
     if (playing) return;
-    const r = e.currentTarget.getBoundingClientRect();
-    const j = Math.max(
-      0,
-      Math.min(15, Math.floor((16 * (e.clientX - r.left)) / r.width)),
-    );
+    const j = columnAt(e.currentTarget, e.clientX);
     reposition(offset + j, loop);
   }
   useEffect(() => {
@@ -616,6 +688,7 @@ export default function Editor({
       change((t) => {
         t.notes = t.notes.filter((a) => !inside(a));
       });
+      say("Bar cleared · Undo to restore");
     }
   }
   const inside = (a: Note) => a.step >= offset && a.step < offset + 16;
@@ -638,7 +711,11 @@ export default function Editor({
     copy(next);
     setSelection(null);
     selecting.current = null;
-    say(`${notes.length} notes copied · Choose a destination`);
+    say(
+      activeSelection
+        ? "Tap a destination on the ruler, then Paste"
+        : "Bar copied · Choose a bar, then Paste",
+    );
   }
   function paste() {
     if (locked) return;
@@ -649,7 +726,9 @@ export default function Editor({
     }
     const origin = data.section
       ? (activeSelection?.start ??
-        (pos >= offset && pos < offset + 16 ? pos : offset))
+        (pos >= offset + firstStep && pos < offset + firstStep + displayColumns
+          ? pos
+          : offset + firstStep))
       : offset;
     const end = linked ? 64 : song.bars * 16;
     const incoming = data.notes
@@ -790,7 +869,7 @@ export default function Editor({
       x: e.clientX,
       original: note.length,
       last: note.length,
-      width: (row.getBoundingClientRect().width + gap) / 16,
+      width: (row.getBoundingClientRect().width + gap) / displayColumns,
       limit: limit - note.step,
       recorded: false,
     };
@@ -827,7 +906,10 @@ export default function Editor({
         );
       else t.notes.push({ pitch, step, length: 1, velocity });
     });
-    if (!found && !playing) audio.preview(idx, pitch);
+    if (!found && !playing)
+      void audio
+        .preview(idx, pitch)
+        .catch(() => say("Could not load sound. Try again."));
   }
   function move(step: number) {
     step -= step % stride;
@@ -858,7 +940,14 @@ export default function Editor({
   const playingStep = pos - offset;
   const position = pos < 0 ? offset : pos;
   return (
-    <main data-tone={theme} style={accent(idx)}>
+    <main
+      data-mix-open={mixer || undefined}
+      data-edit-open={editing || undefined}
+      data-phone={phone || undefined}
+      data-focus-grid={(phone && focusGrid) || undefined}
+      data-tone={theme}
+      style={accent(idx)}
+    >
       <header>
         <div className="brand">
           <span>
@@ -867,7 +956,13 @@ export default function Editor({
           StrangerSounds
         </div>
         <div className="transport">
-          <button title="Stop and rewind" onClick={() => halt()}>
+          <button
+            title="Stop and rewind"
+            onClick={() => {
+              halt();
+              setPageStep(0);
+            }}
+          >
             <Square size={15} fill="currentColor" />
           </button>
           <button
@@ -893,6 +988,7 @@ export default function Editor({
               aria-label="Tempo"
               disabled={!!band}
               type="number"
+              inputMode="numeric"
               min={50}
               max={220}
               key={song.bpm}
@@ -964,15 +1060,8 @@ export default function Editor({
               <Download />
               {busy ? "Rendering…" : "Export WAV"}
             </button>
-            {(soloTitle || (band?.invite && band.finished === 4)) && (
-              <button
-                onClick={() => {
-                  halt();
-                  showReel(true);
-                }}
-              >
-                Video & artwork
-              </button>
+            {(soloTitle || band?.finished === 4) && (
+              <button onClick={openVideo}>Export video</button>
             )}
           </More>{" "}
         </div>
@@ -984,6 +1073,7 @@ export default function Editor({
         : panel}
       {reel && (
         <SoloReel
+          sourceCredits={sourceCredits}
           band={band}
           song={song}
           title={band?.title || soloTitle || "Solo"}
@@ -1011,7 +1101,17 @@ export default function Editor({
       {more && (
         <div className="mix22 extra23">
           <div className="fx25">
-            {" "}
+            <label title="Studio playback on this device. Does not change exports.">
+              Master
+              <input
+                aria-label="Master volume"
+                type="range"
+                min={0}
+                max={100}
+                defaultValue={audio.outputLevel()}
+                onChange={(e) => audio.monitor(+e.target.value)}
+              />
+            </label>{" "}
             <button
               aria-pressed={metro}
               onClick={() => {
@@ -1054,7 +1154,7 @@ export default function Editor({
                 track[key] ?? (key === "delay" ? 0 : [8, 3, 12, 18][idx]);
               return (
                 <label key={key}>
-                  {key}
+                  {key === "delay" ? "Echo" : "Room"}
                   <input
                     type="range"
                     min={0}
@@ -1086,16 +1186,18 @@ export default function Editor({
               ))}
             </select>
           </label>
-          <label>
-            Width
-            <input
-              type="range"
-              min="70"
-              max="230"
-              value={zoom}
-              onChange={(e) => scale(+e.target.value)}
-            />
-          </label>
+          {!phone && (
+            <label>
+              Width
+              <input
+                type="range"
+                min="70"
+                max="230"
+                value={zoom}
+                onChange={(e) => scale(+e.target.value)}
+              />
+            </label>
+          )}
           <label>
             Height
             <input
@@ -1226,9 +1328,12 @@ export default function Editor({
         <Reveal
           title={band.title || "Song complete"}
           published={!!band.day}
+          room={band.room}
           credits={band.credits}
           close={() => party(false)}
-          play={() => toggle(true)}
+          song={song}
+          order={band.parts.map((p) => p.seat)}
+          exportVideo={openVideo}
         />
       )}
       <div className="workspace">
@@ -1249,6 +1354,7 @@ export default function Editor({
                   aria-pressed={idx === i}
                   onClick={() => {
                     drag.current = null;
+                    if (phone) setSelectMode(false);
                     select(i);
                   }}
                 >
@@ -1257,6 +1363,9 @@ export default function Editor({
                   </span>
                   <strong>
                     {names[i]}
+                    {phone && (t.mute || t.solo) && (
+                      <b className="mixState">{t.mute ? "M" : "S"}</b>
+                    )}
                     {band?.parts.find((p) => p.seat === i)?.done && (
                       <Check
                         size={13}
@@ -1284,7 +1393,11 @@ export default function Editor({
                         edit((s) => (s.tracks[i][mode] = !t[mode]))
                       }
                     >
-                      {mode[0].toUpperCase()}
+                      {phone
+                        ? mode === "mute"
+                          ? "Mute"
+                          : "Solo"
+                        : mode[0].toUpperCase()}
                     </button>
                   ))}
                   <Volume2 />
@@ -1327,22 +1440,9 @@ export default function Editor({
                   >
                     ▶ Reveal song
                   </button>
-                  {band.parts.map((p, i) => (
-                    <span
-                      key={p.seat}
-                      style={{
-                        color: colors[p.seat],
-                        opacity: layer && i >= layer ? 0.4 : 1,
-                      }}
-                    >
-                      {i + 1}. {names[p.seat]}
-                    </span>
-                  ))}
-                  {layer > 0 && (
-                    <button className="box" onClick={() => halt()}>
-                      End reveal
-                    </button>
-                  )}
+                  <button className="box gold" onClick={openVideo}>
+                    <Video size={16} /> Export video
+                  </button>
                 </div>
               ) : band.waiting ? (
                 "Another player is finishing their turn."
@@ -1406,11 +1506,11 @@ export default function Editor({
                       t.preset = choice;
                       if (idx === 0 && !hasTakes(choice)) delete t.roundRobin;
                     });
-                    if (idx !== 0 && !playing && !locked)
+                    if (!playing && !locked)
                       void audio
                         .preview(
                           idx,
-                          idx === 1 ? 36 : idx === 2 ? 60 : 69,
+                          idx === 0 ? 0 : idx === 1 ? 36 : idx === 2 ? 60 : 69,
                           idx === 3 ? 0.24 : 0.7,
                         )
                         .catch(() => say("Could not preview this sound."));
@@ -1423,6 +1523,36 @@ export default function Editor({
                   ))}
                 </select>
               </label>
+            )}
+            {phone && (
+              <>
+                <button
+                  className="box phoneMix"
+                  title="Volume, mute, solo and kit variations"
+                  aria-expanded={mixer}
+                  aria-pressed={mixer}
+                  onClick={() => setMixer((v) => !v)}
+                >
+                  Mix
+                </button>
+                {!other && (
+                  <button
+                    className="box phoneEdit"
+                    title="Undo, redo, select, copy, paste and clear"
+                    aria-expanded={editing}
+                    aria-pressed={editing}
+                    onClick={() => {
+                      if (editing) {
+                        setSelectMode(false);
+                        setSelection(null);
+                      }
+                      setEditing((v) => !v);
+                    }}
+                  >
+                    Edit
+                  </button>
+                )}
+              </>
             )}
             {idx === 0 && hasTakes(track.preset) && (
               <label
@@ -1467,6 +1597,7 @@ export default function Editor({
                 aria-pressed={selectMode}
                 disabled={locked}
                 onClick={() => {
+                  setPan(false);
                   setSelectMode((v) => !v);
                   setSelection(null);
                 }}
@@ -1563,6 +1694,7 @@ export default function Editor({
               <button
                 className="box"
                 disabled={locked || bar + 1 >= (linked ? 4 : song.bars)}
+                data-duplicate=""
                 title="Copy this instrument into the next bar"
                 onClick={() => duplicateBar()}
               >
@@ -1628,16 +1760,85 @@ export default function Editor({
               </button>
             )}
           </div>
-          <div className="scroller">
+          {phone && (
+            <div className="phoneGridTools">
+              <div>
+                <button
+                  aria-label={playing ? "Pause grid" : "Play grid"}
+                  onClick={() => toggle()}
+                  className="phonePlay"
+                >
+                  {playing ? <Pause /> : <Play />}
+                </button>
+                <button
+                  disabled={locked}
+                  aria-pressed={scrolling}
+                  onClick={() => {
+                    setPan(!pan);
+                    setSelectMode(false);
+                    setSelection(null);
+                  }}
+                >
+                  {locked ? "Locked" : pan ? "Draw" : "Scroll"}
+                </button>
+                <label>
+                  <select
+                    aria-label="Grid zoom"
+                    value={pageSize}
+                    onChange={(e) => setPageSize(+e.target.value)}
+                  >
+                    <option value={4}>4 steps</option>
+                    <option value={8}>8 steps</option>
+                    <option value={16}>Full bar</option>
+                  </select>
+                </label>
+                <button aria-pressed={focusGrid} onClick={showGrid}>
+                  {focusGrid ? "Exit focus" : "Focus"}
+                </button>
+              </div>
+              {displayColumns < 16 && (
+                <div className="phonePages">
+                  {Array.from({ length: 16 / displayColumns }, (_, page) => (
+                    <button
+                      key={page}
+                      aria-pressed={firstStep === page * displayColumns}
+                      onClick={() => setPageStep(page * displayColumns)}
+                    >
+                      {displayColumns === 8
+                        ? "Beats " + (page ? "3–4" : "1–2")
+                        : "Beat " + (page + 1)}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <small>
+                {locked
+                  ? "Listen only · Swipe to explore"
+                  : pan
+                    ? "Swipe to scroll · Tap Draw to edit"
+                    : selectMode
+                      ? selectedNotes.length + " selected · Drag across notes"
+                      : idx
+                        ? "Tap to draw or erase · Drag for length"
+                        : "Tap a pad · Drag across to repeat"}
+              </small>
+            </div>
+          )}
+          <div
+            className="scroller"
+            ref={grid}
+            data-pan={scrolling || undefined}
+          >
             <div
               className={"gridwrap " + (idx ? "pitched" : "")}
               onPointerMove={extendSelection}
               style={
                 {
-                  touchAction: selectMode ? "none" : undefined,
-                  width: zoom + "%",
-                  minWidth: Math.round(6.4 * zoom),
-                  "--row23": height + "px",
+                  touchAction: !phone && selectMode ? "none" : undefined,
+                  "--columns": displayColumns,
+                  width: phone ? "100%" : zoom + "%",
+                  minWidth: phone ? 0 : Math.round(6.4 * zoom),
+                  "--row23": (phone ? Math.max(height, 42) : height) + "px",
                 } as CSSProperties
               }
             >
@@ -1659,7 +1860,7 @@ export default function Editor({
                           {n === 1 ? <ChevronUp /> : <ChevronDown />}
                         </button>
                       ))}
-                      Octave
+                      <span className="octaveText">Octave</span>
                     </>
                   ) : (
                     "SOUND"
@@ -1683,7 +1884,7 @@ export default function Editor({
                       scrub(e);
                   }}
                 >
-                  {Array.from({ length: 16 }, (_, j) => (
+                  {visibleSteps.map((j) => (
                     <button
                       type="button"
                       disabled={playing}
@@ -1716,7 +1917,7 @@ export default function Editor({
                           {i === 0 ? "Kick" : names[i]}
                         </div>
                         <div className="steps">
-                          {Array.from({ length: 16 }, (_, j) => (
+                          {visibleSteps.map((j) => (
                             <span
                               key={j}
                               style={{
@@ -1754,7 +1955,11 @@ export default function Editor({
                     <button
                       className="label"
                       aria-label={idx ? pitchName(p) : drumNames[p]}
-                      onClick={() => audio.preview(idx, p)}
+                      onClick={() =>
+                        audio
+                          .preview(idx, p)
+                          .catch(() => say("Could not load sound. Try again."))
+                      }
                     >
                       {idx ? (
                         showNoteNames ? (
@@ -1775,14 +1980,10 @@ export default function Editor({
                           resizeTo(e);
                           return;
                         }
-                        const r = e.currentTarget.getBoundingClientRect();
-                        move(
-                          offset +
-                            Math.floor((16 * (e.clientX - r.left)) / r.width),
-                        );
+                        move(offset + columnAt(e.currentTarget, e.clientX));
                       }}
                     >
-                      {Array.from({ length: 16 }, (_, j) => {
+                      {visibleSteps.map((j) => {
                         const step = j + offset,
                           note = track.notes.find(
                             (a) =>
@@ -1842,7 +2043,7 @@ export default function Editor({
                             }
                             disabled={locked}
                             onPointerDown={(e) => {
-                              if (locked) return;
+                              if (locked || scrolling) return;
                               if (e.button === 2) {
                                 e.preventDefault();
                                 if (note)
@@ -1918,7 +2119,9 @@ export default function Editor({
                                   right: 0,
                                   top: 0,
                                   bottom: 0,
-                                  width: "min(36%,13px)",
+                                  width: phone
+                                    ? "min(37%,19px)"
+                                    : "min(36%,13px)",
                                   cursor: "ew-resize",
                                   display: "grid",
                                   placeItems: "center",
@@ -1965,9 +2168,11 @@ export default function Editor({
           </div>
           <footer>
             <span>
-              {playing
-                ? "Pause to seek"
-                : "Click or drag the beat ruler to seek"}
+              {phone
+                ? "Swipe the labels to scroll"
+                : playing
+                  ? "Pause to seek"
+                  : "Click or drag the beat ruler to seek"}
             </span>
             <span>
               {activeSelection
