@@ -117,7 +117,12 @@
   background: #bdb1fa;
 }
 .hub .hubCard:hover:not(:disabled) {
-  filter: brightness(1.06);
+  background: #fabe64;
+  color: #17171a;
+}
+
+.hub .hubCard.soloCard:hover:not(:disabled) {
+  background: #aa99ff;
   color: #17171a;
 }
 .hubCard .hubArt {
