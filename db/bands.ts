@@ -544,7 +544,7 @@ export async function perform(
   if (action === "vote") {
     const { voting: day, acceptingVotes } = dates(now);
     if (!acceptingVotes)
-      throw new Problem("Voting opens at 1 am Vancouver time.", 403);
+      throw new Problem("Voting opens one hour after the theme changes.", 403);
     if (typeof b.on !== "boolean") throw new Problem("Choose a vote.", 400);
     const valid = `EXISTS(SELECT 1 FROM releases r WHERE r.room=? AND r.day=? AND r.closed=0 AND ${publicTrack}
       AND NOT EXISTS(SELECT 1 FROM seats WHERE room=r.room AND uid=?)

@@ -23,6 +23,14 @@ const post = async (i, path, body, status = 200) => {
 };
 const api = (i, action, data = {}, status) =>
   post(i, "bands", { action, ...data }, status);
+const notices = async (i) =>
+  (
+    await fetch(url + "/api/notifications?all=1", {
+      headers: { cookie: cookies[i] || "" },
+    })
+  ).json();
+assert.equal(await notices(9), null);
+await post(9, "notifications", { ids: [] }, 401);
 await api(9, "match", {}, 401);
 const rand = crypto.randomUUID();
 for (let i = 0; i < 4; i++) {
@@ -151,6 +159,24 @@ for (let i = 0; i < 4; i++) {
     alias: "Artist " + i,
     title: "Night " + i,
   });
+  const inbox = await notices(i);
+  assert.equal(inbox.xp, 5);
+  assert.equal(inbox.items.filter((x) => x.id === "part:" + room).length, 1);
+  assert.equal(inbox.unread, i === 3 ? 2 : 1);
+  if (i === 3) {
+    const first = await notices(0);
+    assert.equal(first.xp, 30);
+    assert.equal(first.unread, 3);
+    assert.equal(
+      first.items.reduce((sum, row) => sum + row.xp, 0),
+      first.xp,
+    );
+    const body = { ids: first.items.map((x) => x.id) };
+    await post(0, "notifications", body);
+    await post(0, "notifications", body);
+    assert.equal((await notices(0)).unread, 0);
+    assert.equal((await notices(1)).unread, 2);
+  }
   finishedParts.push(locked.parts.at(-1));
   assert.deepEqual(locked.parts, finishedParts);
   const feed = await (await fetch(url + "/api/discover?day=today")).json();
@@ -190,7 +216,7 @@ for (let i = 0; i < 4; i++) {
     assert.equal(artist.songs.length, 1);
     assert.equal(artist.streak, 0);
     assert.equal(artist.artist.showStreak, false);
-    assert.equal(artist.progress.xp, 25);
+    assert.equal(artist.progress.xp, 30);
     const progress = async () =>
       (await fetch(url + "/api/artist?name=strummer")).json();
     await post(0, "artist", {
@@ -201,7 +227,7 @@ for (let i = 0; i < 4; i++) {
     });
     const enabled = await progress();
     assert.equal(enabled.streak, 1);
-    assert.equal(enabled.progress.xp, 25);
+    assert.equal(enabled.progress.xp, 30);
     assert.equal(enabled.progress.level, 1);
     await post(0, "artist", { ...profile, showStreak: false });
     assert.deepEqual((await progress()).progress, artist.progress);

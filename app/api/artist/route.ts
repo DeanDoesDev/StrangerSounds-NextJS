@@ -56,6 +56,7 @@ export async function GET(req: Request) {
     sql,
     profile.uid,
     day,
+    uid === profile.uid,
   );
   const { uid: id, ...artist } = profile;
   const look = sql.prepare("SELECT look,shelf FROM look23 WHERE uid=?").get(id);

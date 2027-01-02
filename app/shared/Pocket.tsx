@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useEffect, type ReactNode } from "react";
+import { NotificationBell } from "./Notifications";
 import { colors } from "../store";
 import { ChevronDown, Menu } from "lucide-react";
 export function More({
@@ -102,10 +103,12 @@ export function Nav({
       </a>
       <div className="pMain">{links.map(link)}</div>
       <div className="pEnd">
+        <NotificationBell />
         {account}
         <More icon label="Menu">
           <div className="pMobile">{links.map(link)}</div>
           {[
+            ["/notifications", "Notifications"],
             ["/artist", "Artist profile"],
             ["/feed", "Song feed"],
             ["/feed?tab=Saved", "Favourites"],

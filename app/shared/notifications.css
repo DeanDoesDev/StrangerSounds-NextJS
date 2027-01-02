@@ -1,0 +1,198 @@
+body nav.pNav .pEnd .oddBell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #112034;
+  color: #c6e2ff;
+}
+body nav.pNav .pEnd .oddBell:hover {
+  background: #203958;
+}
+body nav.pNav .pEnd .oddBell b {
+  position: absolute;
+  top: -6px;
+  right: -5px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  background: #70bbff;
+  color: #071629;
+  font: 700 11px/1 system-ui;
+  box-shadow: 0 0 0 2px #091120;
+}
+.oddInbox {
+  max-width: 740px;
+  margin: clamp(25px, 6vh, 64px) auto;
+  color: #edf6ff;
+}
+.noticeHead,
+.noticeTabs,
+.oddInbox .noticeRow,
+.oddNotice:popover-open {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.noticeHead {
+  justify-content: space-between;
+}
+.noticeHead h1 {
+  font-size: clamp(24px, 5vw, 38px);
+  letter-spacing: -0.045em;
+}
+.noticeHead a,
+.noticeRow b,
+.oddNotice b {
+  color: #86c6ff;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.noticeTabs {
+  margin: 16px 0 22px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.oddInbox button {
+  border-radius: 30px;
+  font-weight: 600;
+  background: #132339;
+  color: #b3c6de;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  font-size: 14px;
+}
+.oddInbox .noticeTabs button[aria-pressed="true"] {
+  background: #214268;
+  color: #d5ebff;
+}
+.oddInbox .noticeTabs button:not([aria-pressed]) {
+  margin-left: auto;
+  background: transparent;
+  color: #90cbff;
+}
+.oddInbox .noticeRow,
+.oddInbox p {
+  padding: 18px;
+  border: 1px solid #1f3047;
+  border-radius: 16px;
+  margin-bottom: 8px;
+  background: #0e1a2b;
+}
+.oddInbox .noticeRow[data-new="true"] {
+  background: #142941;
+  border-color: #284564;
+}
+.oddInbox .noticeRow:hover {
+  border-color: #6698ce;
+}
+.oddInbox .noticeRow > div,
+.oddNotice > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.oddInbox .noticeRow strong,
+.oddNotice strong {
+  display: block;
+  color: #eff7ff;
+  font-size: 16px;
+}
+.oddInbox .noticeRow div span,
+.oddNotice div span {
+  display: block;
+  font-size: 14px;
+  color: #bfd0e3;
+}
+.oddInbox time {
+  font-size: 12px;
+  color: #9eafc2;
+}
+.noticeDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #65b7ff;
+  flex: none;
+}
+.oddInbox i.noticeIcon,
+.oddNotice i.noticeIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: #1d3c60;
+  color: #94cfff;
+  border-radius: 13px;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  margin: 0;
+}
+.oddNotice {
+  position: fixed;
+  inset: auto 0 calc(18px + env(safe-area-inset-bottom));
+  margin: 0 auto;
+  z-index: 2147483646;
+  width: min(450px, 94vw);
+  background: #122742;
+  border: 1px solid #335b85;
+  border-radius: 19px;
+  padding: 14px;
+  color: #fff;
+  box-shadow: 0 12px 42px #0007;
+  line-height: 1.45;
+  box-sizing: border-box;
+}
+.oddNotice button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  background: transparent;
+  color: #c9def5;
+  padding: 0;
+  border-radius: 50%;
+}
+.oddNotice button:hover {
+  background: #263f5e;
+}
+@supports not selector(:popover-open) {
+  .oddNotice {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+}
+@media (max-width: 520px) {
+  .oddInbox .noticeRow,
+  .oddNotice {
+    padding: 12px;
+    gap: 9px;
+  }
+  .oddInbox button {
+    padding: 8px;
+    font-size: 13px;
+  }
+  .oddInbox .noticeRow strong,
+  .oddNotice strong {
+    font-size: 14px;
+  }
+  .oddInbox .noticeRow div span,
+  .oddNotice div span,
+  .noticeRow b,
+  .oddNotice b {
+    font-size: 13px;
+  }
+  body nav.pNav .pEnd:has(.oddBell) > button {
+    max-width: clamp(48px, calc(100vw - 258px), 92px);
+  }
+}

@@ -1,5 +1,5 @@
 "use client";
-import { Nav, BandArt } from "../shared/Pocket";
+import { Nav } from "../shared/Pocket";
 import { Community } from "../shared/Community";
 import { AlbumNotices } from "../shared/AlbumNotices";
 import { DailyTheme } from "../shared/DailyTheme";
@@ -165,7 +165,7 @@ export default function Dashboard({
             </button>
           </div>
         </div>
-        <BandArt />
+        <SoundWave />
       </div>
       <div className="recordLinks">
         <a href="/discover?day=vote">Vote on yesterday’s theme ↗</a>
@@ -331,5 +331,30 @@ export default function Dashboard({
         </form>
       </dialog>
     </main>
+  );
+}
+
+const peaks = [
+  2, 5, 10, 6, 15, 23, 39, 26, 18, 9, 6, 13,
+  24, 46, 66, 50, 32, 42, 21, 13, 5, 9, 19, 32,
+  56, 88, 70, 98, 61, 41, 55, 33, 16, 10, 6, 17,
+  29, 22, 39, 60, 43, 26, 16, 8, 13, 7, 3, 1,
+];
+
+function SoundWave() {
+  return (
+    <svg
+      className="pArt"
+      viewBox="0 0 480 240"
+      stroke="var(--gold, #62afff)"
+      strokeWidth="6"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      {peaks.map((peak, i) => (
+        <line key={i} x1={5 + i * 10} x2={5 + i * 10}
+          y1={120 - peak} y2={120 + peak} />
+      ))}
+    </svg>
   );
 }

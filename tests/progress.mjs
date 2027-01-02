@@ -63,35 +63,57 @@ export function testProgress(sql, adapter) {
   seed("pending", 0, { done: 0 });
   seed("anonymous", 0, { credit: false });
   assert.equal(get().xp, 0);
+  assert.equal(
+    artistProgress(sql, "artist", dates(Date.parse(day + "T18:00Z")), true).xp,
+    15,
+  );
   seed("one", 1);
-  assert.equal(get().xp, 25);
+  assert.equal(get().xp, 30);
   seed("copy", 1, { volume: 65 });
-  assert.equal(get().xp, 25);
+  assert.equal(get().xp, 55);
   seed("two", 2, { role: 1, place: 1 });
   seed("three", 3, { role: 2, place: 2 });
   seed("four", 4, { role: 3 });
   assert.deepEqual(get().breakdown, {
-    collaborations: 60,
+    submissions: 25,
+    collaborations: 100,
     participation: 5,
     albums: 25,
   });
+  const events = [];
+  const own = artistProgress(
+    sql,
+    "artist",
+    dates(Date.parse(day + "T18:00Z")),
+    true,
+    (id, at, title, detail, href, xp) => events.push({ id, xp }),
+  );
+  assert.equal(own.xp, 170);
+  assert.equal(
+    events.reduce((sum, e) => sum + e.xp, 0),
+    own.xp,
+  );
+  assert.equal(events.filter((e) => e.id.startsWith("album:")).length, 2);
+  assert.equal(events.filter((e) => e.id.startsWith("feature:")).length, 1);
+  assert.equal(events.filter((e) => e.id.startsWith("part:")).length, 8);
+  assert.equal(events.length, new Set(events.map((e) => e.id)).size);
   assert.equal(get().roles, 4);
   assert.equal(get().chartTopper, true);
   assert.equal(get().streak, 0);
   exec("UPDATE artist_membership SET showStreak=1");
   seed("next", 1, { on: 1 });
   assert.equal(get(1).level, 2);
-  assert.equal(get(1).toward, 15);
+  assert.equal(get(1).toward, 85);
   assert.equal(get(1).streak, 2);
   assert.equal(get(2).streak, 2);
   assert.equal(get(3).streak, 0);
   assert.equal(get(3).longest, 2);
   exec("INSERT INTO hidden VALUES('next',0)");
-  assert.equal(get(1).xp, 90);
+  assert.equal(get(1).xp, 155);
   exec("DELETE FROM hidden");
-  assert.equal(get(1).xp, 115);
+  assert.equal(get(1).xp, 185);
   for (let n = 2; n <= 7; n++) seed("more" + n, n, { on: n });
-  assert.equal(get(7).counted, 10);
+  assert.equal(get(7).counted, 12);
   assert.equal(get(7).streak, 8);
   const before = get(7);
   ensureStyles(adapter(sql));
@@ -103,6 +125,6 @@ export function testProgress(sql, adapter) {
   exec("INSERT INTO profiles VALUES('101','new','',0)");
   assert.equal(get(0, "101").founder, false);
   console.log(
-    "XP caps, privacy, duplicates, moderation, levels, roles, streaks, backfill and founder cutoff passed.",
+    "Uncapped XP, privacy, duplicates, moderation, levels, roles, streaks, backfill and founder cutoff passed.",
   );
 }

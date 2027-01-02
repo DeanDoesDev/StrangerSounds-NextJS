@@ -85,6 +85,7 @@ export async function call(action: string, fields: object = {}) {
   if (data.expiresAt && data.serverNow)
     data.deadline = Date.now() + Math.max(0, data.expiresAt - data.serverNow);
   if (!response.ok) throw new Error(data.error || "Could not connect.");
+  if (action === "submit") window.dispatchEvent(new Event("oddband-update"));
   return data;
 }
 

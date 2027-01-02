@@ -45,7 +45,7 @@ export function useInbox() {
             if (sessionStorage.getItem(flag)) return;
             sessionStorage.setItem(flag, "1");
           } catch {}
-          flash(body);
+
           try {
             if (
               !document.hidden ||

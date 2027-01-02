@@ -1,0 +1,207 @@
+dialog.oddVideo {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(720px, 94vw);
+  max-width: none;
+  max-height: 92dvh;
+  background: #101e31;
+  color: #f2f7ff;
+  border: 1px solid #304764;
+  border-radius: 24px;
+  box-shadow: 0 28px 90px #0009;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font: 400 15px/1.4 var(--round, system-ui);
+  padding: 0;
+}
+.oddVideo::backdrop {
+  background: #020913bd;
+  backdrop-filter: blur(6px);
+}
+.oddVideo .ovHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 24px;
+  background: #101e31;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-bottom: 1px solid #263b56;
+}
+.oddVideo .ovHead span,
+.oddVideo .ovHead button {
+  display: grid;
+  place-items: center;
+  background: #1b3350;
+  color: #87c2ff;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  flex: none;
+  padding: 0;
+}
+.oddVideo .ovHead button {
+  margin-left: auto;
+  color: #c5d7eb;
+  background: #1c2e45;
+  border-radius: 50%;
+}
+.oddVideo .ovHead h2 {
+  font-size: 21px;
+  margin: 0 0 3px;
+}
+.oddVideo p,
+.oddVideo small {
+  font-size: 13px;
+  color: #a9bdd6;
+  margin: 0;
+}
+.oddVideo .ovContent {
+  display: grid;
+  grid-template-columns: minmax(0, 43%) minmax(0, 1fr);
+  align-items: center;
+  gap: 26px;
+  padding: 22px 26px 26px;
+}
+.oddVideo canvas {
+  width: 100%;
+  max-width: min(264px, 38dvh);
+  height: auto;
+  justify-self: center;
+  aspect-ratio: 9/16;
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 1px #38506a,
+    0 10px 22px #0003;
+}
+.oddVideo .ovContent > div,
+.oddVideo .ovFields {
+  display: grid;
+  min-width: 0;
+  gap: 13px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.oddVideo h3 {
+  font-size: 23px;
+  letter-spacing: -0.025em;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.oddVideo .ovNames {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.oddVideo label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  color: #c1d2e8;
+  font-size: 14px;
+}
+.oddVideo :is(select, input) {
+  background: #0a1627;
+  color: #f0f6ff;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #334b67;
+  padding: 9px 10px;
+  border-radius: 11px;
+  font-size: 16px;
+  height: 43px;
+  text-overflow: ellipsis;
+}
+.oddVideo .ovActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.oddVideo button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #223952;
+  border: none;
+  padding: 11px 12px;
+  color: #e5f1ff;
+  font-size: 14px;
+  border-radius: 13px;
+  font-weight: 700;
+  min-height: 42px;
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
+.oddVideo button svg {
+  width: 17px;
+  height: 17px;
+}
+.oddVideo button.sun {
+  background: #79bbff;
+  color: #07182c;
+}
+.oddVideo button.ovCover {
+  background: transparent;
+  color: #a7cbf3;
+  padding: 4px;
+  min-height: 32px;
+  font-weight: 400;
+  flex-basis: 100%;
+}
+.oddVideo button:hover:not(:disabled) {
+  filter: brightness(1.13);
+}
+.oddVideo button.ovCover:hover {
+  text-decoration: underline;
+}
+.oddVideo [role="alert"] {
+  color: #ffaaa0;
+}
+.oddVideo [role="status"] {
+  color: #81ded4;
+}
+@media (max-width: 630px) {
+  .oddVideo .ovHead {
+    padding: 12px 15px;
+    gap: 9px;
+  }
+  .oddVideo .ovHead h2 {
+    font-size: 18px;
+  }
+  .oddVideo .ovContent {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px 16px;
+    gap: 12px;
+  }
+  .oddVideo canvas {
+    max-width: min(136px, 16dvh);
+  }
+  .oddVideo h3 {
+    font-size: 18px;
+    text-align: center;
+  }
+  .oddVideo .ovFields,
+  .oddVideo .ovContent > div {
+    gap: 9px;
+  }
+  .oddVideo label {
+    gap: 3px;
+    font-size: 13px;
+  }
+  .oddVideo p,
+  .oddVideo small {
+    font-size: 12px;
+  }
+  .oddVideo .ovContent p {
+    text-align: center;
+  }
+  .oddVideo .ovActions {
+    gap: 5px;
+  }
+  .oddVideo button {
+    padding-inline: 9px;
+  }
+}

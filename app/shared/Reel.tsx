@@ -1,4 +1,7 @@
 "use client";
+import { createPortal } from "react-dom";
+import { X, Film } from "lucide-react";
+import "./videoPopup.css";
 import { staged } from "./arrangement";
 import { useState, useRef, useEffect } from "react";
 import { colors, names, presets, audible, type Song } from "../store";
@@ -265,8 +268,75 @@ function save(blob: Blob, name: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 120000);
 }
-export default function Reel({ release: r }: { release: Release }) {
-  const options = useRef<HTMLSelectElement>(null);
+export function VideoPopup({
+  release,
+  close,
+  children,
+  privacy,
+}: {
+  release: Release;
+  close: () => void;
+  children?: React.ReactNode;
+  privacy?: string;
+}) {
+  const box = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = box.current!;
+    const previous = document.body.style.overflow;
+    const focus = document.activeElement;
+    el.showModal();
+    document.body.style.overflow = "hidden";
+    return () => {
+      el.close();
+      document.body.style.overflow = previous;
+      if (focus instanceof HTMLElement && focus.isConnected)
+        focus.focus({ preventScroll: true });
+    };
+  }, []);
+  return createPortal(
+    <dialog
+      ref={box}
+      className="oddVideo"
+      aria-label="Video export"
+      onKeyDown={(e) => e.stopPropagation()}
+      onTouchStart={(e) => e.stopPropagation()}
+      onTouchEnd={(e) => e.stopPropagation()}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+    >
+      <div className="ovHead">
+        <span>
+          <Film size={19} />
+        </span>
+        <div>
+          <h2>Export video</h2>
+          <p>Vertical · 1080 × 1920 · 30 fps</p>
+        </div>
+        <button type="button" onClick={close} aria-label="Close video export">
+          <X size={19} />
+        </button>
+      </div>
+      <Reel release={release} exporting privacy={privacy}>
+        {children}
+      </Reel>
+    </dialog>,
+    document.body,
+  );
+}
+export default function Reel({
+  release: r,
+  exporting = false,
+  children,
+  privacy,
+}: {
+  release: Release;
+  exporting?: boolean;
+  children?: React.ReactNode;
+  privacy?: string;
+}) {
+  const [popup, showPopup] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null),
     run = useRef(0),
     cancel = useRef(() => {});
@@ -274,12 +344,12 @@ export default function Reel({ release: r }: { release: Release }) {
     [caption, captionSet] = useState("");
   useEffect(() => {
     const url = new URL(location.href);
-    if (r.room && url.searchParams.get("reveal") === "1") {
+    if (!exporting && r.room && url.searchParams.get("reveal") === "1") {
       celebrate(true);
       url.searchParams.delete("reveal");
       history.replaceState(history.state, "", url);
     }
-  }, [r.room]);
+  }, [r.room, exporting]);
   const [isolated, solo] = useState(-1);
   const [party, celebrate] = useState(false);
   const skip = useRef(() => {});
@@ -462,7 +532,8 @@ export default function Reel({ release: r }: { release: Release }) {
     });
   }
   return (
-    <div className="reel22">
+    <div className={exporting ? "ovContent" : "reel22"}>
+      {popup && <VideoPopup release={r} close={() => showPopup(false)} />}
       {party && (
         <Reveal
           title={r.title}
@@ -474,10 +545,7 @@ export default function Reel({ release: r }: { release: Release }) {
           order={r.order}
           exportVideo={() => {
             celebrate(false);
-            requestAnimationFrame(() => {
-              options.current?.scrollIntoView({ block: "center" });
-              options.current?.focus();
-            });
+            showPopup(true);
           }}
         />
       )}
@@ -488,115 +556,127 @@ export default function Reel({ release: r }: { release: Release }) {
         aria-label="Four tracks with timed notes and a moving playhead"
       />
       <div>
-        <h1>{r.title}</h1>
-        <p>
-          {r.genre} · {r.song.bpm} BPM{r.theme && " · " + r.theme}
-        </p>
-        {mode === "Playing" && intro && (
-          <button onClick={() => skip.current()}>Skip to full song</button>
+        {!exporting ? (
+          <>
+            <h1>{r.title}</h1>
+            <p>
+              {r.genre} · {r.song.bpm} BPM{r.theme && " · " + r.theme}
+            </p>
+            {mode === "Playing" && intro && (
+              <button onClick={() => skip.current()}>Skip to full song</button>
+            )}
+            {r.room && <small>Tap an instrument to hear it alone.</small>}
+            {r.credits.map((c) => (
+              <div key={c.seat} className="ssRow">
+                {r.room ? (
+                  <button
+                    aria-pressed={isolated === c.seat}
+                    disabled={!!mode && mode !== "Playing"}
+                    style={{
+                      color: colors[c.seat],
+                      padding: "7px 12px",
+                      background: "#182b41",
+                    }}
+                    onClick={() => {
+                      if (mode) cancel.current();
+                      if (isolated !== c.seat) void start(false, true, c.seat);
+                    }}
+                  >
+                    {isolated === c.seat ? "■" : "▶"} {names[c.seat]}
+                  </button>
+                ) : (
+                  <b style={{ color: colors[c.seat] }}>{names[c.seat]}</b>
+                )}
+                {c.handle ? (
+                  <a href={"/artist?name=" + c.handle}>@{c.handle}</a>
+                ) : (
+                  c.alias
+                )}
+              </div>
+            ))}
+          </>
+        ) : (
+          <>
+            {children ?? <h3 title={r.title}>{r.title}</h3>}
+            {privacy && <small className="ovPrivacy">{privacy}</small>}
+            {mode === "Playing" && intro && (
+              <button onClick={() => skip.current()}>Skip to full song</button>
+            )}
+            <div className="ovFields">
+              <label>
+                Visual style
+                <select
+                  aria-label="Visualizer"
+                  value={style}
+                  disabled={!!mode}
+                  onChange={(e) => choose(e.target.value)}
+                >
+                  {[
+                    "Piano roll",
+                    "Band reveal",
+                    "Vinyl",
+                    "Falling notes",
+                    "Neon",
+                    "Minimal",
+                  ].map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Opening caption
+                <select
+                  aria-label="Opening caption"
+                  disabled={!!mode}
+                  value={caption}
+                  onChange={(e) => captionSet(e.target.value)}
+                >
+                  <option value="">No opening caption</option>
+                  {[
+                    "I made a song with 3 strangers",
+                    `We had ${r.song.bars} bars and one theme`,
+                    "Nobody knew how it would end",
+                    "I only made the bassline",
+                  ].map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+                </select>
+              </label>
+              {formats.length > 1 && (
+                <label>
+                  File format
+                  <select
+                    value={format}
+                    disabled={!!mode}
+                    onChange={(e) => {
+                      setFormat(e.target.value);
+                      video(undefined);
+                    }}
+                  >
+                    {formats.map((m) => (
+                      <option key={m} value={m}>
+                        {m.startsWith("video/mp4") ? "MP4" : "WebM"}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <small className="ovLength">
+                {Math.ceil(
+                  ((r.song.bars + (style === "Band reveal" ? 8 : 0)) * 240) /
+                    r.song.bpm,
+                )}
+                s + fade{" "}
+                {format &&
+                  " · " + (format.startsWith("video/mp4") ? "MP4" : "WebM")}
+              </small>
+            </div>
+          </>
         )}
-        {r.room && <small>Tap an instrument to hear it alone.</small>}
-        {r.credits.map((c) => (
-          <div key={c.seat} className="ssRow">
-            {r.room ? (
-              <button
-                aria-pressed={isolated === c.seat}
-                disabled={!!mode && mode !== "Playing"}
-                style={{
-                  color: colors[c.seat],
-                  padding: "7px 12px",
-                  background: "#182b41",
-                }}
-                onClick={() => {
-                  if (mode) cancel.current();
-                  if (isolated !== c.seat) void start(false, true, c.seat);
-                }}
-              >
-                {isolated === c.seat ? "■" : "▶"} {names[c.seat]}
-              </button>
-            ) : (
-              <b style={{ color: colors[c.seat] }}>{names[c.seat]}</b>
-            )}
-            {c.handle ? (
-              <a href={"/artist?name=" + c.handle}>@{c.handle}</a>
-            ) : (
-              c.alias
-            )}
-          </div>
-        ))}
-        <div className="videoSettings">
-          <strong>Video options</strong>
-          <small>Vertical · 1080 × 1920 · 30 fps</small>
-          <label>
-            Visual style
-            <select
-              ref={options}
-              aria-label="Visualizer"
-              value={style}
-              disabled={!!mode}
-              onChange={(e) => choose(e.target.value)}
-            >
-              {[
-                "Piano roll",
-                "Band reveal",
-                "Vinyl",
-                "Falling notes",
-                "Neon",
-                "Minimal",
-              ].map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Opening caption
-            <select
-              aria-label="Opening caption"
-              disabled={!!mode}
-              value={caption}
-              onChange={(e) => captionSet(e.target.value)}
-            >
-              <option value="">No opening caption</option>
-              {[
-                "I made a song with 3 strangers",
-                `We had ${r.song.bars} bars and one theme`,
-                "Nobody knew how it would end",
-                "I only made the bassline",
-              ].map((x) => (
-                <option key={x}>{x}</option>
-              ))}
-            </select>
-          </label>
-          {formats.length > 1 && (
-            <label>
-              File format
-              <select
-                value={format}
-                disabled={!!mode}
-                onChange={(e) => {
-                  setFormat(e.target.value);
-                  video(undefined);
-                }}
-              >
-                {formats.map((m) => (
-                  <option key={m} value={m}>
-                    {m.startsWith("video/mp4") ? "MP4" : "WebM"}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <small className="videoLength">
-            {Math.ceil(
-              ((r.song.bars + (style === "Band reveal" ? 8 : 0)) * 240) /
-                r.song.bpm,
-            )}
-            s plus instrument decay{" "}
-            {format &&
-              " · " + (format.startsWith("video/mp4") ? "MP4" : "WebM")}
-          </small>
-        </div>
-        <div className="ssButtons" style={{ marginTop: 22 }}>
+        <div
+          className={exporting ? "ovActions" : "ssButtons"}
+          style={{ marginTop: exporting ? 0 : 22 }}
+        >
           {mode ? (
             <button className="sun" onClick={() => cancel.current()}>
               <Square />
@@ -627,20 +707,26 @@ export default function Reel({ release: r }: { release: Release }) {
           )}
           {!mode && (
             <>
-              <button className="sun" onClick={() => start(true)}>
+              <button
+                className="sun"
+                onClick={() => (exporting ? start(true) : showPopup(true))}
+              >
                 <Video />
                 {result ? "Record again" : "Export video"}
               </button>
-              {r.room && (
+              {!exporting && r.room && (
                 <button onClick={() => celebrate(true)}>Reveal song</button>
               )}
-              <button onClick={artwork}>
+              <button
+                className={exporting ? "ovCover" : undefined}
+                onClick={artwork}
+              >
                 <Download />
                 Cover PNG
               </button>
             </>
           )}{" "}
-          {r.room && !mode && (
+          {!exporting && r.room && !mode && (
             <button
               onClick={() =>
                 share(
@@ -654,10 +740,10 @@ export default function Reel({ release: r }: { release: Release }) {
             </button>
           )}
         </div>
-        {!mode && !result && (
+        {exporting && !mode && !result && (
           <p>
-            Export plays the video once. Keep this tab visible, then save the
-            file.
+            Keep this tab visible during export. Save your video when it’s
+            ready.
           </p>
         )}
         {result && !mode && (
@@ -669,7 +755,7 @@ export default function Reel({ release: r }: { release: Release }) {
           <p>Keep this tab open until the video is ready to save.</p>
         )}
         {error && <p role="alert">{error}</p>}
-        {r.place && (
+        {!exporting && r.place && (
           <a href={"/discover?day=" + r.day}>Daily album · #{r.place}</a>
         )}
       </div>

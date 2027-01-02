@@ -1,4 +1,5 @@
 "use client";
+import { localTime } from "../shared/localTime";
 import { Nav } from "../shared/Pocket";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -63,7 +64,7 @@ type Data = {
   until: number;
 };
 const date = (d: string) =>
-  new Date(d + "T12:00:00Z").toLocaleDateString("en-CA", {
+  new Date(d + "T12:00:00Z").toLocaleDateString(undefined, {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -370,9 +371,9 @@ export default function Discover() {
               ) : today ? (
                 "Newly finished songs. Follow a theme to hear every band that played it."
               ) : grace ? (
-                "Yesterday’s bands have until 1 am Vancouver time to finish. Every song gets the same voting window."
+                `Bands have until ${localTime(data.opens)} to finish. Every song gets the same voting window.`
               ) : (
-                "Choose your favourites before midnight in Vancouver. Up to ten songs make tomorrow’s record."
+                `Choose your favourites before ${localTime(data.until)}. Up to ten songs make the next record.`
               )}
             </p>
             <div>
@@ -386,7 +387,7 @@ export default function Discover() {
                 </button>
               )}
               {!album && !prompt && (
-                <span title="Vancouver time">
+                <span title={localTime(grace ? data.opens : data.until)}>
                   <Clock3 size={17} />{" "}
                   {today
                     ? "New theme"
@@ -463,7 +464,7 @@ export default function Discover() {
                         : today
                           ? "Be part of today’s first release."
                           : grace
-                            ? "Bands can still finish before 1 am."
+                            ? `Bands can still finish before ${localTime(data.opens)}.`
                             : "No eligible songs for this theme. Hear new releases or start a band."}
                   </p>
                   <a href={today ? "/multiplayer" : "/discover?day=today"}>
@@ -611,13 +612,14 @@ export default function Discover() {
                 <Trophy /> How it works
               </h3>
               <p>
-                Day 1 · Start a band. The theme stays with it after midnight.
+                Day 1 · Start a band. The theme stays with it after the theme
+                changes.
               </p>
               <p>
-                Day 2 · Finish before 1 am Vancouver time. Later songs stay
-                public outside the vote. Voting runs from 1 am to midnight. Each
-                account can vote once per other band’s song and undo it before
-                closing.
+                Day 2 · Bands get one extra hour to finish. Later songs stay
+                public outside the vote. Voting opens after that hour and closes
+                at the next reset. Each account can vote once per other band’s
+                song and undo it before closing.
               </p>
               <p>
                 Day 3 · Up to ten tracks make the album. Ballots rotate and

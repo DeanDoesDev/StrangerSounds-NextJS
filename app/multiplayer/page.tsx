@@ -87,8 +87,19 @@ export default function Multiplayer() {
               : "Turn " + (band.finished + 1) + " of 4"}{" "}
         </strong>
         {!!band.hint && !band.locked && (
-          <span style={{ color: "var(--gold)", overflowWrap: "anywhere", whiteSpace: "normal", maxWidth: "100%", minWidth: 0 }}>
-            Previous player · <bdi>{typeof band.hint === "string" ? band.hint : messages[band.hint]}</bdi>
+          <span
+            style={{
+              color: "var(--gold)",
+              overflowWrap: "anywhere",
+              whiteSpace: "normal",
+              maxWidth: "100%",
+              minWidth: 0,
+            }}
+          >
+            Previous player ·{" "}
+            <bdi>
+              {typeof band.hint === "string" ? band.hint : messages[band.hint]}
+            </bdi>
           </span>
         )}
         {band.locked && band.finished < 4 && (
@@ -256,7 +267,7 @@ export default function Multiplayer() {
                 The finished song and credits will be public on Discover.{" "}
                 {band.cutoffPassed
                   ? "The album deadline has passed. You can still finish and share this song."
-                  : "Finish before 1 am Vancouver time the day after the band starts to enter voting."}
+                  : "Finish within an hour of this band’s original theme ending to enter voting."}
               </p>
             )}
             {band.finished < 3 && (
@@ -270,7 +281,17 @@ export default function Multiplayer() {
                   disabled={loading}
                   value={hint}
                   onChange={(e) => setHint(e.target.value)}
-                  style={{ display: "block", width: "100%", background: "#101a2d", color: "inherit", fontSize: 16, border: "1px solid var(--line)", borderRadius: 10, padding: 10, resize: "vertical" }}
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    background: "#101a2d",
+                    color: "inherit",
+                    fontSize: 16,
+                    border: "1px solid var(--line)",
+                    borderRadius: 10,
+                    padding: 10,
+                    resize: "vertical",
+                  }}
                 />
                 <small>{hint.length}/200</small>
               </label>
@@ -304,6 +325,16 @@ export default function Multiplayer() {
                   Set up an artist profile
                 </a>
               ))}
+            <small
+              style={{ display: "block", color: "#abd4ff", lineHeight: 1.4 }}
+            >
+              +5 XP for submitting an audible part.{" "}
+              {band.competition &&
+                !band.invite &&
+                (credit && artist
+                  ? "+20 XP when this public song is complete."
+                  : "Link your artist profile for a +20 XP completion bonus.")}
+            </small>
             {(!band.competition || !credit) && (
               <label>
                 {band.invite ? "Band nickname" : "Public artist name"}{" "}
@@ -320,8 +351,14 @@ export default function Multiplayer() {
         )}
         {error && <p role="alert">{error}</p>}
         {confirm === "submit" && seconds !== null && seconds <= 120 && (
-          <button type="button" disabled={loading || renewing || !seconds} onClick={extend}>
-            {seconds ? "Stay · " + clock(seconds) + " left" : "Checking your turn…"}
+          <button
+            type="button"
+            disabled={loading || renewing || !seconds}
+            onClick={extend}
+          >
+            {seconds
+              ? "Stay · " + clock(seconds) + " left"
+              : "Checking your turn…"}
           </button>
         )}
         <button
@@ -341,7 +378,10 @@ export default function Multiplayer() {
                   confirm === "submit"
                     ? {
                         alias: alias.trim(),
-                        hint: band?.finished === 3 ? undefined : hint.trim() || undefined,
+                        hint:
+                          band?.finished === 3
+                            ? undefined
+                            : hint.trim() || undefined,
                         credit: !!band?.competition && credit,
                         title: band?.finished === 3 ? title.trim() : undefined,
                       }
@@ -429,7 +469,9 @@ export default function Multiplayer() {
       </div>
     );
   const notice =
-    !band.locked && (expired || (confirm !== "submit" && seconds !== null && seconds <= 120)) ? (
+    !band.locked &&
+    (expired ||
+      (confirm !== "submit" && seconds !== null && seconds <= 120)) ? (
       <TurnNotice
         hasUnsynced={hasUnsynced}
         leave={() => control("leave")}

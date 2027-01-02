@@ -1,10 +1,15 @@
 "use client";
+import { localTime } from "./localTime";
 import { useEffect, useState } from "react";
 import { Sparkles, Timer } from "lucide-react";
 import "./daily.css";
 type Day = { theme: string; now: number; until: number };
 export function DailyTheme({ compact = false }: { compact?: boolean }) {
-  const [state, set] = useState<{ theme: string; clock: string }>();
+  const [state, set] = useState<{
+    theme: string;
+    clock: string;
+    until: number;
+  }>();
   useEffect(() => {
     let alive = true,
       day: Day | undefined,
@@ -48,7 +53,7 @@ export function DailyTheme({ compact = false }: { compact?: boolean }) {
       ]
         .map((n) => String(n).padStart(2, "0"))
         .join(":");
-      set({ theme: day.theme, clock });
+      set({ theme: day.theme, clock, until: day.until });
     }
     const focus = () => {
       if (!document.hidden) void refresh();
@@ -78,9 +83,10 @@ export function DailyTheme({ compact = false }: { compact?: boolean }) {
         Daily theme
       </span>
       <strong>{state?.theme ?? "Loading today’s prompt…"}</strong>
-      <div title="New theme at midnight in Vancouver">
+      <div style={{ flexWrap: "wrap" }} title="Your local reset time">
         <Timer size={16} />
         Changes in <b role="timer">{state?.clock ?? "--:--:--"}</b>
+        {state && <small>{localTime(state.until)}</small>}
       </div>
     </div>
   );

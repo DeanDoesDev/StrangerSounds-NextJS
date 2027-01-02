@@ -62,6 +62,40 @@ function portrait(n: number) {
     </i>
   );
 }
+function PartStatus({ progress: g }: { progress: Stats["progress"] }) {
+  const part = g.lastPart;
+  if (!part && g.xp) return null;
+  const status: Record<string, string> = {
+    waiting:
+      "+5 XP earned · " +
+      part?.finished +
+      "/4 parts in. Earn another 20 XP when the song is complete.",
+    unlinked:
+      "+5 XP earned privately. Link your profile next time for the completion bonus.",
+    private: "+5 XP earned privately for your part in an invite-only band.",
+    silent:
+      "This track was silent. Add notes and turn up the volume to earn XP.",
+    unavailable:
+      "+5 XP earned. This song doesn’t qualify for a completion bonus.",
+    counted: "+5 XP for submitting and +20 XP for finishing the song together.",
+  };
+  return (
+    <div className="xpStatus">
+      <b>
+        {part
+          ? "Latest part · " + ["Drums", "Bass", "Piano", "Lead"][part.seat]
+          : "Your first 5 XP"}
+      </b>
+      <span>
+        {part
+          ? status[part.reason]
+          : "Submit an audible part in any band to earn 5 XP right away."}
+      </span>
+      {part?.reason === "waiting" && <a href="/bands">My bands →</a>}
+    </div>
+  );
+}
+
 export default function ArtistPage() {
   const [data, set] = useState<Stats>(),
     [editing, edit] = useState(false),
@@ -324,9 +358,7 @@ export default function ArtistPage() {
             {data.own && (
               <button onClick={() => edit(true)}>Edit profile</button>
             )}
-            <button
-              onClick={() => share("@" + a.handle + " on Oddband", path)}
-            >
+            <button onClick={() => share("@" + a.handle + " on Oddband", path)}>
               <Share2 /> Share
             </button>
           </div>
@@ -335,7 +367,7 @@ export default function ArtistPage() {
       <section className="artistProgress" aria-label="Artist progress">
         <div className="progressTop">
           <strong>Level {g.level}</strong>
-          <span>{g.xp.toLocaleString("en-CA")} XP</span>
+          <span>{g.xp.toLocaleString()} total XP</span>
           <small>
             {g.levelSize - g.toward} XP to level {g.level + 1}
           </small>
@@ -345,27 +377,49 @@ export default function ArtistPage() {
           max={g.levelSize}
           value={g.toward}
         />
+        {data.own && <PartStatus progress={g} />}
         <div className="progressBottom">
           <details>
-            <summary>How XP works</summary>
-            <p>
-              Only audible, profile-linked parts in finished public bands count.
-              Your contribution counts on the day you submitted it in Vancouver.
-            </p>
-            <ul>
+            <summary>How to earn XP</summary>
+            <ul className="xpRates">
               <li>
-                <b>{g.breakdown.collaborations} XP</b> · 20 per distinct part,
-                up to three per day. Repeating a pattern on the same instrument
-                counts once that day.
+                <b>+5 XP</b>
+                <span>
+                  Every audible part you submit, including private bands
+                </span>
               </li>
               <li>
-                <b>{g.breakdown.participation} XP</b> · 5 per day you took part.
+                <b>+20 XP</b>
+                <span>
+                  Every finished public song with your audible part credited to
+                  your profile
+                </span>
               </li>
               <li>
-                <b>{g.breakdown.albums} XP</b> · 25 per daily album, even with
-                multiple tracks.
+                <b>+5 XP</b>
+                <span>
+                  Once per submission day with a qualifying finished song
+                </span>
+              </li>
+              <li>
+                <b>+25 XP</b>
+                <span>
+                  Once per daily album featuring your qualifying songs
+                </span>
               </li>
             </ul>
+            <p>
+              No limit on parts or songs. The daily bonus resets with the theme.
+              Public totals only include credited, finished public songs.
+            </p>
+            {g.xp > 0 && (
+              <p>
+                Earned so far · {g.breakdown.submissions} XP from parts ·{" "}
+                {g.breakdown.collaborations} XP from finished songs ·{" "}
+                {g.breakdown.participation} XP from daily bonuses ·{" "}
+                {g.breakdown.albums} XP from albums
+              </p>
+            )}
           </details>
           <a
             href="#achievements"

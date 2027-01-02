@@ -1,3 +1,4 @@
+import { Notifications } from "./shared/Notifications";
 import { Monitor } from "./shared/Beta";
 import "./style.css";
 import "./welcome.css";
@@ -9,7 +10,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <html lang="en">
       <body>
         <Monitor />
-        {children}
+        <Notifications>{children}</Notifications>
       </body>
     </html>
   );

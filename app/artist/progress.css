@@ -115,3 +115,27 @@
     font-size: 13px;
   }
 }
+
+.artistProgress .xpStatus {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #d3e3f4;
+  padding: 0 0 14px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #2a425e;
+}
+.artistProgress .xpStatus a {
+  width: fit-content;
+  color: #96caff;
+  font-weight: 700;
+}
+.artistProgress .xpRates li {
+  display: grid;
+  grid-template-columns: 65px 1fr;
+  gap: 8px;
+}
+.artistProgress .xpRates b {
+  font-variant-numeric: tabular-nums;
+}
