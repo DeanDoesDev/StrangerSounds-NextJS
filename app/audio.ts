@@ -572,7 +572,7 @@ export async function exportWav() {
   const a = document.createElement("a");
 
   a.href = URL.createObjectURL(blob);
-  a.download = "StrangerSounds.wav";
+  a.download = "Oddband.wav";
 
   a.click();
 

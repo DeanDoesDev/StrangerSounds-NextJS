@@ -32,7 +32,7 @@ main[data-phone] .gridwrap .label {
   width: var(--key-width);
   padding: 0 4px;
   background: var(--surface);
-  font: 800 12px/1.15 var(--round);
+  font: 700 12px/1.15 var(--round);
   justify-content: center;
   touch-action: pan-y pinch-zoom;
   text-align: center;
@@ -105,7 +105,7 @@ main[data-phone] .phoneGridTools {
   padding: 5px 10px;
   background: var(--control);
   font-size: 13px;
-  font-weight: 850;
+  font-weight: 700;
   flex: 1;
   white-space: nowrap;
 }
@@ -145,7 +145,7 @@ main[data-phone] .tools .buttons em {
 }
 main[data-phone] .tools .buttons button::after {
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
 }
 main[data-phone] .tools .buttons button {
   flex-direction: column;

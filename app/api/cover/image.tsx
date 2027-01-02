@@ -18,7 +18,7 @@ export function cover(
       }}
     >
       <div style={{ display: "flex", fontSize: 34, color: colors[0] }}>
-        StrangerSounds · {row.genre} · {row.bpm} BPM
+        Oddband · {row.genre} · {row.bpm} BPM
       </div>
       <div
         style={{

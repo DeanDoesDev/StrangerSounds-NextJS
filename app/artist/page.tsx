@@ -325,7 +325,7 @@ export default function ArtistPage() {
               <button onClick={() => edit(true)}>Edit profile</button>
             )}
             <button
-              onClick={() => share("@" + a.handle + " on StrangerSounds", path)}
+              onClick={() => share("@" + a.handle + " on Oddband", path)}
             >
               <Share2 /> Share
             </button>

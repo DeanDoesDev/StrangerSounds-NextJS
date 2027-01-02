@@ -7,11 +7,11 @@ export async function generateMetadata({
 }) {
   const { id } = await searchParams;
   const row = typeof id === "string" && id && released(id);
-  if (!row || !id) return { title: "StrangerSounds" };
+  if (!row || !id) return { title: "Oddband" };
   const artists = JSON.parse(row.credits)
     .map((c: { alias: string }) => c.alias)
     .join(" · ");
-  const title = row.title + " — StrangerSounds",
+  const title = row.title + " — Oddband",
     description = row.genre + " · " + row.bpm + " BPM · " + artists;
   const image = new URL(
     "/api/cover?id=" + encodeURIComponent(id),

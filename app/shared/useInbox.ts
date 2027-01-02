@@ -53,7 +53,7 @@ export function useInbox() {
               Notification.permission !== "granted"
             )
               return;
-            const note = new Notification("StrangerSounds", { body, tag: key });
+            const note = new Notification("Oddband", { body, tag: key });
             note.onclick = () => {
               window.focus();
               location.assign(url);

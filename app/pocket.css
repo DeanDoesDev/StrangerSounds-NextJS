@@ -1,4 +1,16 @@
 @font-face {
+  font-family: "Oddband Roboto";
+  src: url("/pocket/Roboto_400Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Oddband Roboto";
+  src: url("/pocket/Roboto_700Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
   font-family: Nunito;
   src: url("/pocket/nunito.woff2") format("woff2");
   font-weight: 200 1000;
@@ -14,12 +26,12 @@
   --gold: #62afff;
   --mint: #61dbd3;
   --lilac: #98caff;
-  --round: Nunito, system-ui, sans-serif;
+  --round: "Oddband Roboto", Arial, sans-serif;
 }
 body {
   background: var(--night);
   color: var(--paper);
-  font: 600 15px/1.45 var(--round);
+  font: 400 15px/1.45 var(--round);
   --muted: #9db7d8;
 }
 body :is(button, select, input, textarea):not(.count) {
@@ -27,7 +39,7 @@ body :is(button, select, input, textarea):not(.count) {
 }
 body :is(h1, h2, h3, .brand, .hubHeading h2, .artistStats b, .lobby h2) {
   font-family: var(--round);
-  font-weight: 950;
+  font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.1;
 }
@@ -51,8 +63,8 @@ body button:not(:disabled):active {
 }
 body .brand,
 body nav.pNav .brand {
-  font: 1000 24px/1 var(--round);
-  letter-spacing: -1.1px;
+  font: 700 24px/1 var(--round);
+  letter-spacing: -0.6px;
   color: var(--paper);
   display: inline-flex;
   align-items: center;
@@ -137,7 +149,7 @@ body nav.pNav .pMain a,
   line-height: 1.3;
   gap: 6px;
   color: var(--soft);
-  font-weight: 800;
+  font-weight: 700;
   border-radius: 20px;
 }
 body nav.pNav .pMain a:is(:hover, [aria-current]),
@@ -158,7 +170,7 @@ body .pEnd > button,
   border-radius: 20px;
   padding: 9px 15px;
   border: 1px solid var(--line);
-  font-weight: 800;
+  font-weight: 700;
   max-width: 156px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -192,7 +204,7 @@ body .pulse25 > summary {
   list-style: none;
   border-radius: 11px;
   padding: 9px 13px;
-  font-weight: 800;
+  font-weight: 700;
   font-size: 14px;
   line-height: 1.25;
   white-space: nowrap;
@@ -326,7 +338,7 @@ body .cover > nav {
 }
 .cover .eyebrow,
 .daily25 h1 {
-  font: 800 14px/1.3 var(--round);
+  font: 700 14px/1.3 var(--round);
   letter-spacing: 0.02em;
   text-transform: none;
   color: var(--mint);
@@ -345,7 +357,7 @@ body .ctas button {
   height: 50px;
   padding: 0 22px;
   font-size: 16px;
-  font-weight: 850;
+  font-weight: 700;
   gap: 9px;
   border-radius: 20px;
 }
@@ -384,7 +396,7 @@ body .deckwrap {
   flex-direction: row;
   gap: 6px;
   height: 45px;
-  font: 900 14px/1 var(--round);
+  font: 700 14px/1 var(--round);
   letter-spacing: 0;
   text-transform: none;
   box-shadow: none;
@@ -420,7 +432,7 @@ body .daily25 .dailyPrompt {
 }
 body .pitch .dailyPrompt span,
 body .daily25 .dailyPrompt span {
-  font: 800 14px var(--round);
+  font: 700 14px var(--round);
   letter-spacing: 0;
   text-transform: none;
   color: var(--lilac);
@@ -454,7 +466,7 @@ body .daily25 {
   border: 1px solid #264062;
 }
 body .daily25 h1 {
-  font: 800 17px var(--round);
+  font: 700 17px var(--round);
   letter-spacing: 0;
   color: var(--mint);
   overflow-wrap: anywhere;
@@ -464,7 +476,7 @@ body .daily25 .dailyPrompt {
   gap: 10px;
 }
 body .daily25 .dailyPrompt strong {
-  font: 1000 clamp(34px, 4vw, 56px)/0.98 var(--round);
+  font: 700 clamp(34px, 4vw, 56px)/0.98 var(--round);
   letter-spacing: -0.035em;
   flex-basis: 100%;
   color: var(--paper);
@@ -537,7 +549,7 @@ body .filterBar > div {
 body .filterBar :is(label, button) {
   border-radius: 11px;
   min-height: 40px;
-  font-weight: 750;
+  font-weight: 700;
   background: var(--surface);
   color: #bacce4;
 }
@@ -617,7 +629,7 @@ body .ssShow .ssRow > div {
   min-width: 0;
 }
 body .ssShow .pulse25 > summary {
-  font: 800 20px var(--round);
+  font: 700 20px var(--round);
   color: var(--paper);
 }
 body .feed23 > .rail23 {
@@ -642,7 +654,7 @@ body .lobby > button:not(.close),
 body .lobby .access button {
   border-radius: 11px;
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 700;
 }
 body .lobby > a {
   display: block;
@@ -727,7 +739,7 @@ body
   ):not(:disabled) {
   background: var(--gold);
   color: #152335;
-  font-weight: 850;
+  font-weight: 700;
 }
 body
   :is(
@@ -774,7 +786,7 @@ main[data-tone]
   height: auto;
   font-size: 13px;
   line-height: 1.25;
-  font-weight: 800;
+  font-weight: 700;
   gap: 6px;
   border-radius: 11px;
   background: var(--control);
@@ -896,7 +908,7 @@ main[data-tone] .tabs {
 }
 main[data-tone] .tabs button {
   padding: 0 10px;
-  font-weight: 800;
+  font-weight: 700;
   border-radius: 11px;
 }
 main[data-tone] .tools h1 {
@@ -1387,7 +1399,7 @@ body .ssShow .reel22 .ssButtons .pList button {
   justify-content: flex-start;
 }
 body .release .trackLabel strong {
-  font: 800 19px/1.2 var(--round);
+  font: 700 19px/1.2 var(--round);
 }
 body .discover .release details > summary {
   min-height: 25px;
@@ -1934,8 +1946,8 @@ body .cover .try {
   color: #a0b9d9;
 }
 body .cover .pitch h1 {
-  letter-spacing: -0.055em;
-  font-weight: 1000;
+  letter-spacing: -0.035em;
+  font-weight: 700;
 }
 body .cover .pitch h1 i {
   font-style: normal;
@@ -1947,7 +1959,7 @@ body .demo25 .pads button {
   color: var(--track);
   background: color-mix(in srgb, var(--track) 10%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--track) 35%, var(--surface));
-  font-weight: 900;
+  font-weight: 700;
 }
 body .demo25 .pads button:is(:hover, [aria-pressed="true"]) {
   background: var(--track);
@@ -1993,7 +2005,7 @@ body .cover .ctas button,
 body .daily25 button {
   border-radius: 19px;
   min-height: 50px;
-  font-weight: 950;
+  font-weight: 700;
 }
 body .cover .demo25 .pads button {
   border-radius: 16px;
@@ -2025,7 +2037,7 @@ body :is(.ctas, .pNav, .demo25, .daily25) button svg {
   margin: 18px 0;
   color: #aaceff;
   font-size: 14px;
-  font-weight: 750;
+  font-weight: 700;
 }
 .recordLinks a:hover {
   text-decoration: underline;

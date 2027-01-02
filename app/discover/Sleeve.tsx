@@ -13,7 +13,7 @@ export function Sleeve({ day, mini = false }: { day: string; mini?: boolean }) {
       className={mini ? "miniSleeve" : "albumSleeve"}
       viewBox="0 0 240 240"
       role="img"
-      aria-label={"StrangerSounds record sleeve for " + day}
+      aria-label={"Oddband record sleeve for " + day}
     >
       <rect width="240" height="240" fill={paper} />
       <circle cx="120" cy="120" r="88" fill={ink} />
@@ -69,7 +69,7 @@ export function Sleeve({ day, mini = false }: { day: string; mini?: boolean }) {
           letterSpacing="1"
         >
           <text x="13" y="20">
-            STRANGER SOUNDS
+            ODDBAND
           </text>
           <text x="13" y="228">
             SS / {day.replaceAll("-", "")}

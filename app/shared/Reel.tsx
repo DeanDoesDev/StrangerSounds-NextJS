@@ -75,7 +75,7 @@ function draw(
   }
   const top = cover ? 80 : 154;
   text(
-    "STRANGERSOUNDS    /    " +
+    "ODDBAND    /    " +
       (r.place ? "ALBUM  #" + r.place : r.genre.toUpperCase()),
     74,
     top,
@@ -311,7 +311,7 @@ export default function Reel({ release: r }: { release: Release }) {
     setFormat(supported[0] ?? "");
   }, []);
   const title =
-    r.title.replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 60) || "StrangerSounds";
+    r.title.replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 60) || "Oddband";
   useEffect(() => {
     draw(canvas.current!, view(), 0, false, style, caption);
     video(undefined);

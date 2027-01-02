@@ -953,7 +953,7 @@ export default function Editor({
           <span>
             <AudioWaveform size={24} strokeWidth={2.8} />
           </span>
-          StrangerSounds
+          Oddband
         </div>
         <div className="transport">
           <button

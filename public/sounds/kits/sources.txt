@@ -1,4 +1,4 @@
-StrangerSounds / Sampled drum kits
+Oddband / Sampled drum kits
 MuldjordKit by Lars Muldjord, stereo FreePats version by Roberto (2020-10-18).
 https://freepats.zenvoid.org/Percussion/acoustic-drum-kit.html
 Creative Commons Attribution 4.0 https://creativecommons.org/licenses/by/4.0/
@@ -7,7 +7,7 @@ https://freepats.zenvoid.org/Percussion/world-and-rare-percussion.html
 Synthesizer Percussion by Roberto, FreePats.
 https://freepats.zenvoid.org/Percussion/electric-percussion.html
 Both percussion collections CC0 https://creativecommons.org/publicdomain/zero/1.0/
-808 rimshot and cowbell from existing StrangerSounds kit. See /credits.txt.
+808 rimshot and cowbell from existing Oddband kit. See /credits.txt.
 Adaptations include trimming, fades, gain matching, mono mixdown on non-cymbals,
 MP3 encoding, damped closed hats for pedal, saturation, filtering and resampling.
 Each file is kit-row-take. 3 Studio Acoustic, 4 Heavy Rock, 5 Vintage Machine,

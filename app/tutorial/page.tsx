@@ -381,7 +381,7 @@ export default function Tutorial() {
           <ArrowLeft /> Exit tutorial
         </button>
         <strong>
-          <AudioWaveform /> StrangerSounds
+          <AudioWaveform /> Oddband
         </strong>
         <button onClick={reset}>
           <RotateCcw /> Restart

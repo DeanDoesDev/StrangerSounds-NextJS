@@ -58,7 +58,7 @@ export function Login({
                 : reset
                   ? "Reset password"
                   : create
-                    ? "Join StrangerSounds"
+                    ? "Join Oddband"
                     : "Welcome back"}
             </h2>
             <p>

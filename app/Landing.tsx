@@ -72,7 +72,7 @@ export default function Landing() {
           <span>
             <AudioWaveform />
           </span>
-          StrangerSounds
+          Oddband
         </div>
         <div
           className="links"

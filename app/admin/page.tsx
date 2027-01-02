@@ -251,7 +251,7 @@ export default function Admin() {
         <ShieldCheck size={36} />
         <h1>Studio admin</h1>
         <p>{error || "Checking access…"}</p>
-        <a href="/">Return to StrangerSounds</a>
+        <a href="/">Return to Oddband</a>
         {error && <button onClick={refresh}>Retry</button>}
       </div>
     );
@@ -503,7 +503,7 @@ export default function Admin() {
       <div className="rail">
         <a href="/">
           <AudioWaveform size={26} />
-          StrangerSounds
+          Oddband
         </a>
         <small>ADMIN</small>
         <select

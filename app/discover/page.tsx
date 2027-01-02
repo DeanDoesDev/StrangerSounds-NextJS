@@ -576,7 +576,7 @@ export default function Discover() {
                 <button
                   onClick={() =>
                     share(
-                      "StrangerSounds · " + theme,
+                      "Oddband · " + theme,
                       "/discover?day=" + data.selected,
                     )
                   }

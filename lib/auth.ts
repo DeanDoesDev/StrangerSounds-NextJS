@@ -5,7 +5,7 @@ const id = process.env.GOOGLE_CLIENT_ID,
   secret = process.env.GOOGLE_CLIENT_SECRET;
 export const googleEnabled = !!(id && secret);
 export const auth = betterAuth({
-  appName: "StrangerSounds",
+  appName: "Oddband",
   database: sql,
   baseURL: process.env.BETTER_AUTH_URL,
   emailAndPassword: {
@@ -22,7 +22,7 @@ export const auth = betterAuth({
           }) => {
             await send(
               user.email,
-              "Reset your StrangerSounds password",
+              "Reset your Oddband password",
               "Open this link to choose a new password: " + url,
             );
           },
@@ -39,7 +39,7 @@ export const auth = betterAuth({
         sendVerificationEmail: async ({ user, url }) => {
           await send(
             user.email,
-            "Confirm your StrangerSounds email",
+            "Confirm your Oddband email",
             "Confirm your email to join your first band: " + url,
           );
         },

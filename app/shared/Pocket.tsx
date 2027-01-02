@@ -98,7 +98,7 @@ export function Nav({
     <nav className="pNav" aria-label="Main">
       <a className="brand" href="/">
         <span />
-        StrangerSounds
+        Oddband
       </a>
       <div className="pMain">{links.map(link)}</div>
       <div className="pEnd">
