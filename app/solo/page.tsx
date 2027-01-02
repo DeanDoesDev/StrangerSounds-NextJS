@@ -327,6 +327,7 @@ export default function Solo() {
   );
   return (
     <Editor
+      onHome={() => void go("/")}
       soloTitle={title}
       sourceCredits={origin?.credits}
       idx={idx}

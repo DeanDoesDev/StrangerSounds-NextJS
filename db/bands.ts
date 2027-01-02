@@ -283,6 +283,24 @@ type Row = {
   pool: number;
 };
 const lifetime = 15 * 60 * 1000;
+
+// The existing SQLite column has INTEGER affinity. Prefix text so even
+// "001" stays a message and never turns into an old preset number.
+function encodeHint(value: unknown) {
+  if (typeof value === "number" && Number.isInteger(value) && messages[value]) return value;
+  if (value == null || value === 0) return null;
+  if (typeof value !== "string" || value.length > 200)
+    throw new Problem("Keep your message within 200 characters.", 400);
+  const text = value.trim();
+  if (!text) return null;
+  if (unsuitable(text.replaceAll(String.fromCharCode(8205), "")))
+    throw new Problem("Please edit your message to remove links, contact details or inappropriate text.", 400);
+  return "msg:" + text;
+}
+function decodeHint(value: unknown) {
+  if (typeof value === "number") return value;
+  return typeof value === "string" && value.startsWith("msg:") ? value.slice(4) : undefined;
+}
 export function validate(raw: any, seat: number, final: boolean, bars: number) {
   const bad = () => {
     throw new Problem("Check your notes and sound preset.", 400);
@@ -836,11 +854,12 @@ export async function perform(
             );
         }
       }
-      if (action === "submit" && Number.isInteger(b.hint) && messages[b.hint])
+      const handoff = action === "submit" ? encodeHint(b.hint) : null;
+      if (handoff !== null)
         statements.push(
           q(
             "INSERT OR REPLACE INTO directions SELECT room,seat,? FROM seats WHERE room=? AND seat=? AND lease=? AND rev=? AND done=1",
-            b.hint,
+            handoff,
             room,
             seat.seat,
             b.lease,
@@ -928,10 +947,10 @@ export async function perform(
         : undefined,
     hint:
       mine && !mine.done
-        ? q(
+        ? decodeHint(q(
             "SELECT d.hint FROM seats s LEFT JOIN directions d USING(room,seat) WHERE s.room=? AND s.done=1 ORDER BY s.since DESC LIMIT 1",
             room,
-          ).first<{ hint: number }>()?.hint
+          ).first<{ hint: number | string }>()?.hint)
         : undefined,
     competition: !!release,
     cutoffPassed:

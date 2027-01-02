@@ -112,6 +112,7 @@ function DrumIcon({ p }: { p: number }) {
   );
 }
 type EditorProps = {
+  onHome?: () => void;
   soloTitle?: string;
   sourceCredits?: { seat: number; alias: string }[];
   idx: number;
@@ -126,6 +127,7 @@ type EditorProps = {
   saveStatus?: string;
 };
 export default function Editor({
+  onHome,
   soloTitle,
   sourceCredits,
   idx,
@@ -949,12 +951,23 @@ export default function Editor({
       style={accent(idx)}
     >
       <header>
-        <div className="brand">
+        <a
+          className="brand"
+          href="/"
+          aria-label="Oddband home"
+          title="Home"
+          style={{ textDecoration: "none" }}
+          onClick={(event) => {
+            if (!onHome || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            if (!loading) onHome();
+          }}
+        >
           <span>
             <AudioWaveform size={24} strokeWidth={2.8} />
           </span>
           Oddband
-        </div>
+        </a>
         <div className="transport">
           <button
             title="Stop and rewind"

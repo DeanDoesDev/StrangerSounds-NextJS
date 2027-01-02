@@ -14,7 +14,7 @@ type Part = {
 export class RevisionConflict extends Error {}
 export class TurnExpired extends Error {}
 export type Band = {
-  hint?: number;
+  hint?: number | string;
   invite?: string;
   competition: boolean;
   cutoffPassed?: boolean;

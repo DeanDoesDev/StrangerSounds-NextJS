@@ -54,13 +54,18 @@ export default function Multiplayer() {
     window.addEventListener("focus", refresh);
     return () => window.removeEventListener("focus", refresh);
   }, [member]);
-  const [hint, setHint] = useState(0);
+  const [hint, setHint] = useState("");
   const [alias, setAlias] = useState(""),
     [title, setTitle] = useState("");
   const [link, setLink] = useState("");
   const hasNotes = useStudio(
     (state) => !!band && !!state.song.tracks[band.mine]?.notes.length,
   );
+  function home() {
+    if (loading) return;
+    if (error) ask("discard");
+    else void control("exit");
+  }
   const panel = (pause: () => void) =>
     band ? (
       <div className="bandbar group25">
@@ -68,7 +73,7 @@ export default function Multiplayer() {
           disabled={loading}
           aria-label="Return home"
           title="Return home"
-          onClick={() => (error ? ask("discard") : control("exit"))}
+          onClick={home}
         >
           <ArrowLeft />
           <span className="return25">Return home</span>
@@ -82,8 +87,8 @@ export default function Multiplayer() {
               : "Turn " + (band.finished + 1) + " of 4"}{" "}
         </strong>
         {!!band.hint && !band.locked && (
-          <span style={{ color: "var(--gold)" }}>
-            Previous player · {messages[band.hint]}
+          <span style={{ color: "var(--gold)", overflowWrap: "anywhere", whiteSpace: "normal", maxWidth: "100%", minWidth: 0 }}>
+            Previous player · <bdi>{typeof band.hint === "string" ? band.hint : messages[band.hint]}</bdi>
           </span>
         )}
         {band.locked && band.finished < 4 && (
@@ -188,6 +193,7 @@ export default function Multiplayer() {
               className="gold"
               disabled={loading || !hasNotes}
               onClick={() => {
+                setHint("");
                 setTitle("");
                 setAlias("");
                 ask("submit");
@@ -207,7 +213,7 @@ export default function Multiplayer() {
     <div
       className="veil"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget && !loading) {
+        if (confirm !== "submit" && e.target === e.currentTarget && !loading) {
           ask("");
         }
       }}
@@ -215,6 +221,7 @@ export default function Multiplayer() {
       <div className="lobby" role="dialog" aria-label="Bands">
         <button
           className="close"
+          aria-label="Close confirmation"
           disabled={loading}
           onClick={() => {
             ask("");
@@ -254,23 +261,18 @@ export default function Multiplayer() {
             )}
             {band.finished < 3 && (
               <label>
-                Message for the next player
-                <select
+                Message for the next player (optional)
+                <textarea
+                  placeholder="Try a bass fill in bar 4…"
+                  aria-label="Message for the next player"
+                  rows={2}
+                  maxLength={200}
+                  disabled={loading}
                   value={hint}
-                  onChange={(e) => setHint(+e.target.value)}
-                  style={{
-                    display: "block",
-                    width: "100%",
-                    background: "#17181c",
-                    padding: 10,
-                  }}
-                >
-                  {messages.map((m, i) => (
-                    <option value={i} key={i}>
-                      {m || "No message"}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(e) => setHint(e.target.value)}
+                  style={{ display: "block", width: "100%", background: "#101a2d", color: "inherit", fontSize: 16, border: "1px solid var(--line)", borderRadius: 10, padding: 10, resize: "vertical" }}
+                />
+                <small>{hint.length}/200</small>
               </label>
             )}
             {band.finished === 3 && (
@@ -316,6 +318,12 @@ export default function Multiplayer() {
             )}
           </div>
         )}
+        {error && <p role="alert">{error}</p>}
+        {confirm === "submit" && seconds !== null && seconds <= 120 && (
+          <button type="button" disabled={loading || renewing || !seconds} onClick={extend}>
+            {seconds ? "Stay · " + clock(seconds) + " left" : "Checking your turn…"}
+          </button>
+        )}
         <button
           className="gold"
           disabled={
@@ -333,7 +341,7 @@ export default function Multiplayer() {
                   confirm === "submit"
                     ? {
                         alias: alias.trim(),
-                        hint,
+                        hint: band?.finished === 3 ? undefined : hint.trim() || undefined,
                         credit: !!band?.competition && credit,
                         title: band?.finished === 3 ? title.trim() : undefined,
                       }
@@ -421,7 +429,7 @@ export default function Multiplayer() {
       </div>
     );
   const notice =
-    !band.locked && (expired || (seconds !== null && seconds <= 120)) ? (
+    !band.locked && (expired || (confirm !== "submit" && seconds !== null && seconds <= 120)) ? (
       <TurnNotice
         hasUnsynced={hasUnsynced}
         leave={() => control("leave")}
@@ -440,6 +448,7 @@ export default function Multiplayer() {
   if (expired) return notice;
   return (
     <Editor
+      onHome={home}
       key={band.room + String(band.locked)}
       idx={idx}
       select={select}

@@ -115,27 +115,20 @@ export function useBandSession(member: string | undefined) {
     tick(left !== null && left <= 300 ? left : null);
     return left;
   }
+  const [confirm, ask] = useState("");
   useEffect(() => {
     function touch() {
-      // Interacting with the confirmation dialog must not renew a turn.
       const b = active.current;
-      if (
-        !b?.deadline ||
-        b.locked ||
-        document.hidden ||
-        b.deadline - Date.now() <= 120000
-      )
-        return;
+      if (!b?.deadline || b.locked || document.hidden || b.deadline <= Date.now()) return;
+      if (b.deadline - Date.now() <= 120000 && confirm !== "submit") return;
       activity.current = Date.now();
     }
-    window.addEventListener("pointerdown", touch);
-    window.addEventListener("keydown", touch);
+    const events = ["pointerdown", "keydown", "input", "wheel", "touchmove", "pointermove"];
+    for (const event of events) window.addEventListener(event, touch, { passive: true });
     return () => {
-      window.removeEventListener("pointerdown", touch);
-      window.removeEventListener("keydown", touch);
+      for (const event of events) window.removeEventListener(event, touch);
     };
-  }, []);
-  const [confirm, ask] = useState("");
+  }, [confirm]);
   function receive(b: Band, enter = false) {
     const prev = active.current;
     const song = structuredClone(enter ? initial : current());
@@ -246,7 +239,7 @@ export function useBandSession(member: string | undefined) {
   async function sync(
     action = "auto",
     credit?: {
-      hint?: number;
+      hint?: string;
       credit?: boolean;
       title?: string;
       alias?: string;
@@ -258,19 +251,12 @@ export function useBandSession(member: string | undefined) {
     const part = partAt(Math.max(b.mine, 0)),
       snapshot = JSON.stringify(part);
     const dirty = !b.locked && (snapshot !== last.current || !!attempt.current);
-    if (
-      action === "auto" &&
-      b.deadline &&
-      b.deadline - Date.now() <= 120000 &&
-      !dirty
-    )
-      action = "read";
     if (action === "auto")
       action = dirty
         ? "save"
         : !b.locked &&
             activity.current > renew.current &&
-            Date.now() - renew.current > 60000
+            (Date.now() - renew.current > 60000 || (b.deadline ?? Infinity) - Date.now() <= 120000)
           ? "renew"
           : "read";
     const goToBands = action === "bands";
@@ -366,7 +352,11 @@ export function useBandSession(member: string | undefined) {
       if (advanced) checkpoint(b, true);
       receive(next, advanced);
       checkpoint(next);
-      if (!b.locked && next.locked && !next.waiting) showSubmitted(next.room);
+      // Polls, autosaves and unsuccessful submissions must preserve the form.
+      if (!b.locked && next.locked) {
+        ask("");
+        if (!next.waiting) showSubmitted(next.room);
+      }
       if (
         leaving &&
         (next.locked || JSON.stringify(partAt(next.mine)) === last.current)
@@ -393,7 +383,6 @@ export function useBandSession(member: string | undefined) {
     } finally {
       inFlight.current = false;
       busy(false);
-      ask("");
     }
   }
   useEffect(() => {
@@ -450,11 +439,13 @@ export function useBandSession(member: string | undefined) {
       const left = updateClock(b);
       if (document.hidden || inFlight.current || pending.current || loading)
         return;
-      if (!force && (left !== 0 || Date.now() < retryAt)) return;
+      // Renew promptly for genuine activity near expiry, never for a poll.
+      const urgent = left !== null && left > 0 && left <= 120 && activity.current > renew.current;
+      if (!force && ((!urgent && left !== 0) || Date.now() < retryAt)) return;
       retryAt = Date.now() + 12000;
       if (left === 0) check(true);
       try {
-        await sync(force && left !== 0 ? "auto" : "read");
+        await sync(left !== 0 ? "auto" : "read");
       } finally {
         check(false);
       }
@@ -487,7 +478,7 @@ export function useBandSession(member: string | undefined) {
   async function control(
     action: string,
     credit?: {
-      hint?: number;
+      hint?: string;
       credit?: boolean;
       title?: string;
       alias?: string;
